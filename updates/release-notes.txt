@@ -1,11 +1,7 @@
-In-app updates
-• Check for new versions and view release notes.
-• Download and verify updates, then open Android’s installer.
-• Optional checks when the app opens.
+Small widget improvements
+• New one-row strip shows live temperature, heat-up/session time and two favourite-profile shortcuts when connected.
+• Keeps Start and End controls visible without enlarging the widget.
+• Quick profiles use the first two entries in your favourite order. Reorder them in the app.
+• Very narrow widgets retain the minimal temperature and controls layout.
 
-Responsive home-screen widget
-• Tiny, compact and full layouts adapt as you resize.
-• Smaller minimum size for short strips and Samsung widget stacks.
-• Essential controls stay visible; smaller layouts hide extra details.
-
-Bluetooth control still requires testing with your Peak Pro. Pause is not supported.
+Pause is not supported; the square control ends the heat cycle. Live Peak Pro behaviour still needs device testing.

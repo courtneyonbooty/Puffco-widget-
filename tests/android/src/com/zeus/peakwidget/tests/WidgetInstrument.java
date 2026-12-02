@@ -21,13 +21,18 @@ public final class WidgetInstrument extends Instrumentation {
  private void layouts()throws Exception {
   Context original=getTargetContext();Class<?> snapshot=Class.forName("com.zeus.peakwidget.Store$Snapshot");Constructor<?> ctor=snapshot.getDeclaredConstructor();ctor.setAccessible(true);Object s=ctor.newInstance();
   Class<?> provider=Class.forName("com.zeus.peakwidget.PeakWidget");Method create=provider.getDeclaredMethod("create",Context.class,snapshot,int.class);create.setAccessible(true);
-  int[][] cases={{140,64,0},{250,64,0},{350,100,0},{140,400,0},{250,150,1},{350,250,1},{250,400,2},{350,500,2}};
-  for(float font:new float[]{1f,1.3f})for(int[] test:cases){
+  int[][] cases={{140,64,0},{250,64,0},{140,400,0},{260,64,3},{300,64,3},{350,100,3},{250,150,1},{350,250,1},{250,400,2},{350,500,2}};
+  for(int phase=0;phase<3;phase++){
+   set(s,"connected",phase>0);set(s,"seen",SystemClock.elapsedRealtime());set(s,"state",phase==2?7:5);set(s,"temp",186f);set(s,"selected",0);set(s,"elapsed",18f);set(s,"total",45f);
+   Field pf=snapshot.getDeclaredField("profiles");pf.setAccessible(true);Object[] ps=(Object[])pf.get(s);for(int i=0;i<ps.length;i++){set(ps[i],"valid",true);set(ps[i],"temp",220f);set(ps[i],"duration",45);set(ps[i],"name",i==0?"Flavour":"Evening "+i);}
+   for(float font:new float[]{1f,1.3f})for(int[] test:cases){
    Configuration cfg=new Configuration(original.getResources().getConfiguration());cfg.fontScale=font;Context context=original.createConfigurationContext(cfg);
-   int w=Math.round(test[0]*context.getResources().getDisplayMetrics().density),h=Math.round((test[2]==0?test[1]:test[1]*font)*context.getResources().getDisplayMetrics().density);
-   if(test[2]!=0)w=Math.round(w*font);
-   RemoteViews rv=(RemoteViews)create.invoke(null,context,s,test[2]);FrameLayout parent=new FrameLayout(context);View root=rv.apply(context,parent);parent.addView(root,new FrameLayout.LayoutParams(-1,-1));parent.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));parent.layout(0,0,w,h);
-   for(String id:new String[]{"start","end"}){View v=root.findViewById(context.getResources().getIdentifier(id,"id",context.getPackageName()));if(v==null)throw new AssertionError("Missing "+id);int left=v.getLeft(),top=v.getTop();ViewParent p=v.getParent();while(p instanceof View&&p!=root){left+=((View)p).getLeft();top+=((View)p).getTop();p=p.getParent();}if(left<0||top<0||left+v.getMeasuredWidth()>w||top+v.getMeasuredHeight()>h)throw new AssertionError("Clipped "+id+" at "+test[0]+"x"+test[1]+" font="+font+" bottom="+(top+v.getMeasuredHeight())+"/"+h);checks++;}
+   int w=Math.round(test[0]*context.getResources().getDisplayMetrics().density),h=Math.round((test[2]==0||test[2]==3?test[1]:test[1]*font)*context.getResources().getDisplayMetrics().density);
+   if(test[2]==1||test[2]==2)w=Math.round(w*font);
+   set(s,"seen",SystemClock.elapsedRealtime());RemoteViews rv=(RemoteViews)create.invoke(null,context,s,test[2]);FrameLayout parent=new FrameLayout(context);View root=rv.apply(context,parent);parent.addView(root,new FrameLayout.LayoutParams(-1,-1));parent.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));parent.layout(0,0,w,h);
+   for(String id:test[2]==3&&phase>0?new String[]{"status","start","end","fav0","fav1"}:new String[]{"start","end"}){View v=root.findViewById(context.getResources().getIdentifier(id,"id",context.getPackageName()));if(v==null||v.getVisibility()!=View.VISIBLE)throw new AssertionError("Missing "+id);int left=v.getLeft(),top=v.getTop();ViewParent p=v.getParent();while(p instanceof View&&p!=root){left+=((View)p).getLeft();top+=((View)p).getTop();p=p.getParent();}if(left<0||top<0||left+v.getMeasuredWidth()>w||top+v.getMeasuredHeight()>h)throw new AssertionError("Clipped "+id+" at "+test[0]+"x"+test[1]+" font="+font+" bottom="+(top+v.getMeasuredHeight())+"/"+h);checks++;}
+   }
   }
  }
+ private static void set(Object target,String name,Object value)throws Exception{Field f=target.getClass().getDeclaredField(name);f.setAccessible(true);f.set(target,value);}
 }

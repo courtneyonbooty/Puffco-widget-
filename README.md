@@ -1,12 +1,14 @@
 # Peak Widget
 
-Independent native Android companion for a modern Lorax-capable Puffco Peak Pro. Android 12+, including Samsung S24. Version 0.3.0 adds in-app updates and responsive widget layouts. This remains a device-test build; live Bluetooth behaviour needs verification on the owner's Peak Pro.
+Independent native Android companion for a modern Lorax-capable Puffco Peak Pro. Android 12+, including Samsung S24. Version 0.4.0 adds a one-row connected strip with two favourite-profile shortcuts. In-app updates and responsive widget layouts are included. This remains a device-test build; live Bluetooth behaviour needs verification on the owner's Peak Pro.
 
-[Download the updater-enabled APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.3.0.apk)
+[Download the updater-enabled APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.4.0.apk)
 
 ## Setup
 
-Install this APK over your existing Peak Widget installation. The package and signing key are unchanged, so Android can preserve your settings. This one manual installation adds the updater; later builds can be downloaded inside the app.
+Already on 0.3.0 or newer? Open **App updates → Check for updates**, download the new version, then confirm installation.
+
+For an initial installation or manual fallback, install this APK over your existing Peak Widget installation. The package and signing key are unchanged, so Android can preserve your settings. This one manual installation adds the updater; later builds can be downloaded inside the app.
 
 Open Peak Widget, grant Nearby devices, close Puffco Connect, and choose your own Peak Pro. Readings and four on-device profiles appear after authentication. Check their names, temperatures and durations before the first heat cycle. Tap a profile to select it; tap Start to confirm heating. End sends an abort. No heating command is automatically replayed.
 
@@ -19,8 +21,11 @@ Tap Add widget, or use your launcher's Widgets picker. Long-press and drag the r
 | Layout | Minimum content size | Contents |
 | --- | --- | --- |
 | Tiny | 140 × 64 dp | Temperature/state/timer text, Start, End, reading age; tap text to open profiles |
+| Short strip | 260 × 64 dp | Live temperature/timer, first two favourites, Start and End; favourites appear when connected |
 | Compact | 250 × 150 dp | Battery, temperature/timer, favourite profiles, Start/End |
 | Full | 250 × 400 dp | Circular display plus favourite profiles and controls |
+
+The short strip uses your first two favourite profiles in their saved order. Pick and reorder favourites in the app. With fewer than two favourites selected, only those selected are shown. Tap a profile to select it; it does not heat until Start is confirmed. The square button is End, not Pause.
 
 Larger accessibility fonts raise the compact/full thresholds. At short or narrow sizes the widget uses the tiny layout; it does not squeeze a full panel into the space. Exact grid cell counts depend on your launcher and home-screen grid. The Compact home-screen widget toggle suppresses the full ring even when extra space is available.
 
@@ -52,7 +57,7 @@ Set `ANDROID_HOME`, `PEAK_KEYSTORE` and `PEAK_KEYSTORE_PASS` in your environment
 ./tests/run.sh
 ./build.sh
 python3 tests/check_apk.py
-python3 scripts/prepare_update.py dist/PeakWidget-0.3.0.apk
+python3 scripts/prepare_update.py dist/PeakWidget-0.4.0.apk
 ```
 
 See [VALIDATION.md](VALIDATION.md) for completed checks and remaining device tests. Protocol attribution and MIT notices are in `assets/THIRD_PARTY_NOTICES.txt` and inside the app. Peak Widget is not affiliated with or endorsed by Puffco.

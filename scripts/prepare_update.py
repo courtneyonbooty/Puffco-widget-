@@ -5,7 +5,8 @@ from pathlib import Path
 from datetime import datetime,timezone
 root=Path(__file__).resolve().parents[1]
 sdk=Path(os.environ['ANDROID_HOME'])/'build-tools/35.0.0'
-apk=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else root/'dist/PeakWidget-0.3.0.apk'
+source_version=ET.parse(root/'AndroidManifest.xml').getroot().get('{http://schemas.android.com/apk/res/android}versionName')
+apk=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else root/('dist/PeakWidget-'+source_version+'.apk')
 notes=(root/'updates/release-notes.txt').read_text().strip()
 assert len(notes)<=6000
 certs=subprocess.check_output([str(sdk/'apksigner'),'verify','--print-certs',str(apk)],text=True)

@@ -3,10 +3,11 @@ public class WidgetSizingTest {
  static int count;
  static void check(int w,int h,boolean compact,float font,int expected){count++;if(WidgetSizing.layout(w,h,compact,font)!=expected)throw new AssertionError(w+"x"+h+" font="+font+" compact="+compact);}
  public static void main(String[] args){
-  check(140,64,false,1,WidgetSizing.TINY);check(250,64,false,1,WidgetSizing.TINY);check(350,100,false,1,WidgetSizing.TINY);check(140,400,false,1,WidgetSizing.TINY);
+  check(140,64,false,1,WidgetSizing.TINY);check(250,64,false,1,WidgetSizing.TINY);check(350,100,false,1,WidgetSizing.STRIP);check(140,400,false,1,WidgetSizing.TINY);
   check(250,149,false,1,WidgetSizing.TINY);check(249,400,false,1,WidgetSizing.TINY);check(250,150,false,1,WidgetSizing.COMPACT);check(350,300,false,1,WidgetSizing.COMPACT);
   check(250,399,false,1,WidgetSizing.COMPACT);check(250,400,false,1,WidgetSizing.FULL);check(350,500,false,1,WidgetSizing.FULL);check(350,500,true,1,WidgetSizing.COMPACT);
   check(250,150,false,1.3f,WidgetSizing.TINY);check(325,195,false,1.3f,WidgetSizing.COMPACT);check(325,520,false,1.3f,WidgetSizing.FULL);
+  check(259,64,false,1,WidgetSizing.TINY);check(260,64,false,1,WidgetSizing.STRIP);check(260,63,false,1,WidgetSizing.TINY);check(350,100,true,1.3f,WidgetSizing.STRIP);
   System.out.println("PASS: "+count+" widget size and font-scale checks");
  }
 }
