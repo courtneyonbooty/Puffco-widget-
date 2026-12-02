@@ -34,3 +34,6 @@ assert 'command(c,PeakService.START,s.selected,200+s.selected)' in widget
 assert 'command(c,PeakService.END,-1,31)' in widget
 assert 'FLAG_MUTABLE' not in widget
 print('PASS: direct widget Start/End, selected-slot binding and immutable intents')
+
+assert 'live?"favourites":"connect"' not in widget
+print('PASS: unavailable connected profile tiles do not open an app activity')

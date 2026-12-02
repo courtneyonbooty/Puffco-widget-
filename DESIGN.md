@@ -47,3 +47,15 @@ Theme choices: Dark, Light, Phone. Default Dark. ThemeSpec.java is the source fo
 
 ## Verification notes
 The referenced web scanner does not support Android Java/XML (zero UI files scanned); its numeric score is not evidence for this app. Native layout/collection tests, explicit contrast math and screenshots are the delivery checks. Body text is >=4.5:1 in both palettes. Large and medium widgets use three individual favourite tiles with equal widths and flexible height. One Start/End control remains beneath them. Favourite selection is capped at three in both stored data and the app picker. Widget commands trigger directly without opening a confirmation screen; the existing service validates Start before heating.
+
+## Version 0.7 direction
+
+The supplied boards supersede the earlier monochrome-only ring. Neutral Dark/Light/System surfaces remain; confirmed device/profile colours, explicit custom colours and ordered local Experience palettes may accent the thin ring and external wisps. No coloured page gradients or heading gradients. A thin track, measured progress and a bright leading point follow the supplied motion recording. Static widgets share the renderer without smoke.
+
+Control hierarchy: compact mark/device header and corner battery; bounded ring with large temperature; up to three outlined neutral favourite tiles; one filled Start/End control; Device/Lighting shortcuts; plain labelled bottom navigation. Idle is omitted. Profile selection never uses the filled primary-action style.
+
+Known RGB colours receive a restrained palette indicator. Display accents are adjusted to >=3:1 against the actual base; text remains neutral at >=4.5:1. Adjustment does not modify saved/device colours. Palette order and app-only motion are explicit. Unknown animation tables do not become fabricated palettes.
+
+Local Experiences support palette order, mode, speed and app brightness. Their previews are explicitly approximate, physical apply is visibly unavailable pending schema/hardware evidence. Foreground drawing is bounded to the ring; hidden screens/reduced motion stop continuous redraw. Widgets have no continuous animation.
+
+Web-specific automatic audit scores remain inapplicable to this native project. Use native measurements, screenshots, data/encoding tests and contrast checks as evidence.

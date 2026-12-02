@@ -1,0 +1,10 @@
+package com.zeus.peakwidget;
+import android.content.*;import org.json.*;import java.util.*;
+final class Experience {
+ String id=UUID.randomUUID().toString(),name="New Experience",mode="Drift";int[] colors={0xff20b9cf,0xffe6bf50,0xffd8789f};int speed=50,brightness=80;
+ JSONObject json()throws JSONException{JSONObject o=new JSONObject();o.put("id",id);o.put("name",name);o.put("mode",mode);o.put("speed",speed);o.put("brightness",brightness);JSONArray c=new JSONArray();for(int x:colors)c.put(x);o.put("colors",c);return o;}
+ static Experience from(JSONObject o)throws JSONException{Experience e=new Experience();e.id=o.getString("id");e.name=o.getString("name");e.mode=o.optString("mode","Drift");e.speed=Math.max(1,Math.min(100,o.optInt("speed",50)));e.brightness=Math.max(10,Math.min(100,o.optInt("brightness",80)));JSONArray a=o.getJSONArray("colors");if(a.length()<1||a.length()>5)throw new JSONException("Palette must contain 1–5 colours");e.colors=new int[a.length()];for(int i=0;i<a.length();i++)e.colors[i]=a.getInt(i)|0xff000000;return e;}
+ static ArrayList<Experience> library(Context c){ArrayList<Experience> out=new ArrayList<>();String saved=Store.prefs(c).getString("experiences","");if(saved.isEmpty()){String[] names={"Colour Drift","Breathing Colours","Colour Wave"},modes={"Drift","Breathing","Wave"};for(int i=0;i<3;i++){Experience e=new Experience();e.id="built-in-"+i;e.name=names[i];e.mode=modes[i];out.add(e);}return out;}try{JSONArray a=new JSONArray(saved);for(int i=0;i<a.length();i++)out.add(from(a.getJSONObject(i)));}catch(Exception ignored){}return out;}
+ static void save(Context c,List<Experience> list){JSONArray a=new JSONArray();for(Experience e:list)try{a.put(e.json());}catch(Exception ignored){}Store.prefs(c).edit().putString("experiences",a.toString()).apply();}
+ static Experience selected(Context c){String id=Store.prefs(c).getString("experience","built-in-0");for(Experience e:library(c))if(e.id.equals(id))return e;Experience neutral=new Experience();neutral.colors=new int[]{Ui.colors(c).ink};neutral.mode="Solid";neutral.name="Neutral";return neutral;}
+}

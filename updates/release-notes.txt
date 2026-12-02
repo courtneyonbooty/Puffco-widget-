@@ -1,10 +1,17 @@
-Favourite tiles
-Medium and large widgets now show individual tiles for up to three favourite presets instead of a scrolling list. The short strip shows your first two favourites.
+New Control screen
+A thin progress ring, moving outer wisps, corner device battery and outlined favourite tiles. No Idle label. Dark, Light and System appearance are preserved.
 
-Choose your favourites
-Profiles now has a Favourites section. Add, remove and reorder up to three saved device profiles. Existing selections keep their order; if you had four, the first three are kept.
+Colour and Experiences
+Match readable device/profile colours, choose a custom accent or use an app Experience. Create, preview, edit, duplicate and delete local palettes with Drift, Breathing or Wave motion. Reduced motion keeps the readout static. Widgets use a still frame.
 
-One Start / End button
-The widget starts heating directly without opening the app or asking for confirmation. While heating it changes to End; when idle it returns to Start. The app also uses a single changing button. No Pause button.
+Preset library
+Editable Flavour rosin, Everyday and Resin balance starting points, with source notes. Save local presets and explicitly replace a saved device slot while idle. Writes use acknowledgement and readback; they have not been tested on your physical firmware. Three favourites, with replacement and reordering.
 
-The widget requires a connected device and fresh readings to start. Pairing or reconnecting still uses the app. Live Bluetooth and Samsung stack behaviour need checking on your device.
+Direct widget control
+Start and End still trigger directly. Pending labels and duplicate-tap guards are shared with the app. The foreground connection remains available when the app is swiped away. Optional reconnect makes up to three attempts and never replays heat commands.
+
+App updates
+Automatic checks on resume, real progress, cancellation, storage checks and installed-version reconciliation. Android still asks you to approve installation.
+
+Known limits
+Physical multicolour Experience apply is unavailable: its animation-table format is not verified. RGB metadata and local app effects are supported; precise Experience synchronisation is not claimed. Bluetooth, profile writes, reconnect and Samsung stacks still need your device test.

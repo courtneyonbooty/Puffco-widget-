@@ -1,40 +1,41 @@
-# Validation — Puffco+ 0.6.0
+# Puffco+ 0.7.0 verification
 
 Build date: 2 December 2026.
 
-## Completed host checks
+## Host checks
 
-- Native Java/resources compiled against API 35, minimum API 31; universal signed APK.
-- APK signature verified using Android SDK apksigner. Same original RSA signing certificate as versions 0.1.0 and 0.2.0.
-- 38 protocol checks: auth fixture, packet framing, response status/sequence, write whitelist, telemetry decoders, invalid numeric data and state semantics.
-- 24 Start eligibility checks: freshness, connection, in-flight operations, device state, valid profile and expected slot.
-- 28 update policy checks: pinned HTTPS repository, forbidden hosts/redirect targets/query/path traversal, package/version/SDK, maximum size and checksum rejection.
-- 21 layout selection checks: short/narrow, compact/full, compact preference and accessibility font scale.
-- Manifest and compiled APK checks: exact seven declared permissions, private service/widget receiver, private read-only APK provider with URI grants, backup disabled, widget component and dex/assets.
-- Prepared update feed checked against the signed APK's actual version, byte count, checksum and certificate.
+- Native Java/resources compile against API35, minimum API31; original package and signing identity retained.
+- 40 protocol framing/auth/decoder/write-whitelist checks.
+- 24 Start eligibility checks: freshness, connection, busy state, device state, selected/expected slot and profile validity.
+- 28 updater policy checks: pinned HTTPS repository, package/version/SDK, certificate, size/checksum and invalid paths.
+- 21 widget size/font-scale checks and theme resolution checks.
+- Favourite limit, legacy four-to-three migration and ordering checks.
+- 35 measured heating/session-progress, RGB versus animation-table metadata, duration encoding preservation and accent contrast checks.
+- Profile transaction fixtures cover successful readback, a device write with lost acknowledgement, restoring original values and End preempting rollback. These are simulated transport fixtures, not physical firmware tests.
+- 44 neutral body-contrast, tile and single-control layout checks; direct immutable widget Start/End intent checks.
+- Manifest/compiled APK checks: exact existing seven permissions, private service/lighting activity/widget receiver/APK provider, no runtime libraries, no cleartext traffic or backup.
+- Original certificate and signed update metadata are verified again after the final build.
 
-## Android and device validation
+## Android checks
 
-The prior version 0.3.0 installed successfully in an Android 35 software emulator. All 36 Android layout/signing checks passed: Start/End bounds in tiny, compact and full layouts at eight size cases with 1.0 and 1.3 font scales; installed/archive signing information; pinned certificate; private APK provider URI-grant configuration. This tests real RemoteViews inflation and measurement, not just XML parsing. No physical Peak Pro or S24 is attached here.
+The first API31 native run passed 346 layout/signing checks with the redesign: real RemoteViews inflation/measurement in ten size cases, two font scales, dark/light and offline/idle/heating fixtures, favourite tile presence and installed/archive signing/provider checks. App screenshots were inspected from that running build. These fixtures do not establish live Bluetooth compatibility.
 
-The 0.4.0 connected strip adds two favourite shortcuts at 260 × 64 dp. All 160 Android layout/signing checks passed for 0.4.0, including offline, connected-idle and connected-heating fixtures across ten widget sizes and two font scales. The strip checks verify that temperature text, both quick-profile buttons, Start and End are visible and remain inside the bounds at widths of 260, 300 and 350 dp. Fixtures simulate data and do not establish physical device connectivity.
+An actual signed 0.6.0 → 0.7.0 Android package upgrade passed: favourites/order, theme, units, pairing record, automatic-check opt-out and a local preset survived. Final candidate rebuilds were also installed in place. This is package upgrade evidence, not an assertion that the in-app installer approval journey has been exercised.
 
-Remaining hardware checks: pair/read-only telemetry and imported profiles; one attended Start/End with physical control available; widget updates/backgrounding; resize across the actual One UI grid and stack with a same-size widget; unknown-source permission and Android installer confirmation on the S24. No test count or emulator result establishes live Bluetooth compatibility or a security certification.
+## Hardware and unsupported features
 
-The updater is designed to reject invalid metadata/files and require Android approval. A real future-version installation on the S24 remains an acceptance test. The app never reconnects and replays a heating command, and updating requires the Bluetooth service to be disconnected.
+No physical Peak Pro or S24 is attached. BLE connection, RGB/charging metadata reads, profile configuration acknowledgement/readback, reconnect, action haptics, Samsung stack behaviour and physical timing remain device acceptance checks. Profile-write formats are grounded in inspected community code, preserve the readable duration encoding and use guarded readback/rollback, but firmware compatibility is not certified.
 
-## Version 0.5.0 redesign checks
+Physical multicolour Experience generation/apply/readback is blocked: the available code exposes table references but does not establish a verified encoder with palette/effect/timing limits. Brightness paths also conflict across clients. Those writes are absent from the whitelist and physical apply is disabled. Local Experiences are functional app-only approximations, not native device effects or frame-synchronised reproductions.
 
-Host checks pass for the existing Bluetooth protocol, Start eligibility and update validation. The 21 size-selection checks, theme resolution checks and 42 neutral-palette contrast/flexible-list checks pass. Both themes retain >=4.5:1 for body text on their actual neutral surfaces.
+The updater's network/parser/package/certificate/integrity code is implemented. A signed Android package upgrade/prefs-preservation test is distinct from the app's complete download → permission → installer user approval → relaunch journey; physical S24 installer approval remains unverified. Android user action is always required. No silent installation or device-command replay.
 
-The referenced web audit CLI does not scan Android Java/XML, so its zero-file numeric score is not used as evidence. The expanded native harness is included for collection inflation, list item counts, scrolling, scroll retention, bounds and both palettes. The 0.5.0 native run is incomplete: the API 35 emulator lost system services before app installation; an API 31 run exposed an invalid ordinary FrameLayout in the test harness, now replaced by AppWidgetHostView. These runs are not counted as passing native tests. The host tests and signed APK checks above passed; the physical S24/Peak Pro checks remain outstanding.
+## Research provenance
 
-## Puffco+ branding
+See RESEARCH.md for inspected repositories, official widget/installer guidance, Puffco support pages, Reddit starting-point reports, source conflicts and resulting design decisions. The referenced web CLI does not scan Java/XML, so no zero-file web score is reported as a native UI pass.
 
-The launcher/app label, update dialogs and connection notification now say Puffco+. The launcher artwork is the supplied P+ symbol with its wordmark removed using the built-in image editor. The prompt preserved the P/plus silhouette and spectral accent on black, with no text. Package ID, original signing certificate, stored preferences, update URL and Bluetooth command rules remain unchanged. Build and signature checks were repeated after adding the final symbol-only icon.
+## Final native candidate
 
-## Version 0.6.0 checks
+Final native fixture run passed 346 Android layout/signing checks again. Dark/light Control, Profiles and Settings were refreshed and inspected, and a 24-frame Android View ring capture was encoded as a short fixture clip. There were no app AndroidRuntime errors in that capture log. The software emulator displayed a System UI ANR during a later continuously animated Lighting preview; performance on representative hardware remains unverified. A reduced-motion static Lighting capture succeeded and was visually inspected. UI Automator returned a null root for that capture, so no interaction-automation success is inferred from it. No emulator result establishes physical BLE compatibility.
 
-All host suites pass after the favourite tile and single-control change: 38 protocol, 24 Start eligibility, 28 update-policy, 21 size-selection, theme checks, favourite limit/migration/order and Start/End state transitions, manifest and 44 contrast/tile/control checks. Widget Start and End are bound to immutable direct foreground-service intents; Start carries the expected selected slot into the existing worker validation. Ineligible connected Start has its click handler cleared. Stale connected states retain End. The signing identity and package remain unchanged.
-
-The Android instrumentation source was updated for fixed favourite tiles and one control; no new passing native/emulator result is claimed. Physical Bluetooth, launcher resizing and One UI stacks remain unverified on an attached device. The supplied symbol-only launcher icon and neutral themes are retained.
+Six additional native Experience data checks passed: persistence, palette ordering, edit, selection, duplicate identity and deletion, using the actual Android JSON/preferences implementation. Fixture preferences were restored afterwards. Final release APK metadata/signature checks passed after placing the original launcher raster in drawable-nodpi to avoid density upscaling and clearing unavailable connected-profile click handlers.

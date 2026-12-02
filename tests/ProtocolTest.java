@@ -16,7 +16,9 @@ public class ProtocolTest {
   check(hex(Protocol.write(Protocol.MODE,new byte[]{7})).equals("0000002f702f6170702f6d630007"),"start fixture");
   check(hex(Protocol.write(Protocol.MODE,new byte[]{8})).endsWith("0008"),"abort fixture");
   for(int slot=0;slot<4;slot++)check(Protocol.write(Protocol.PROFILE,new byte[]{(byte)slot}).length>0,"profile slot "+slot);
-  rejects(()->Protocol.write("/u/app/hc/0/temp",f(250)),"profile temperature writes blocked");
+  check(Protocol.write("/u/app/hc/0/temp",f(250)).length>0,"explicit profile temperature write");
+  rejects(()->Protocol.write("/u/app/hc/0/colr",new byte[8]),"unverified lighting write blocked");
+  rejects(()->Protocol.write("/u/app/hc/0/temp",f(450)),"out-of-range profile temperature blocked");
   rejects(()->Protocol.write(Protocol.MODE,new byte[]{9}),"unimplemented boost blocked");
   rejects(()->Protocol.write(Protocol.MODE,new byte[]{10}),"factory/test command blocked");
   rejects(()->Protocol.write(Protocol.PROFILE,new byte[]{4}),"out-of-range slot blocked");

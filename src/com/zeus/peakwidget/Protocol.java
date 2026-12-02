@@ -18,13 +18,15 @@ public final class Protocol {
   return ByteBuffer.allocate(p.length+4).order(ByteOrder.LITTLE_ENDIAN).putShort((short)0).putShort((short)64).put(p).array();
  }
  public static byte[] write(String path,byte[] value) {
-  // This app can only select a profile, start or abort. No configuration/firmware writes.
+  // Only explicit profile fields and heat commands; no lighting tables or firmware writes.
   boolean mode=MODE.equals(path)&&value.length==1&&(value[0]==7||value[0]==8);
   boolean profile=PROFILE.equals(path)&&value.length==1&&value[0]>=0&&value[0]<4;
-  if(!mode&&!profile)throw new IllegalArgumentException("Write is not allowed");
+  if(!mode&&!profile&&!profileSetting(path,value))throw new IllegalArgumentException("Write is not allowed");
   byte[] p=path.getBytes(StandardCharsets.UTF_8);
   return ByteBuffer.allocate(p.length+value.length+4).order(ByteOrder.LITTLE_ENDIAN).putShort((short)0).put((byte)0).put(p).put((byte)0).put(value).array();
  }
+ static boolean profileSetting(String path,byte[] value){if(!path.matches("/u/app/hc/[0-3]/(name|temp|time)"))return false;try{if(path.endsWith("/name")){String name=new String(value,StandardCharsets.UTF_8);return value.length>0&&value.length<=31&&name.equals(name(value));}if(path.endsWith("/temp")){float t=temperature(value);return t>=100&&t<=350;}int duration=duration(value);return duration>=1&&duration<=3600;}catch(Exception e){return false;}}
+ static byte[] durationLike(byte[] original,int seconds){if(seconds<15||seconds>120)throw new IllegalArgumentException("Duration must be 15–120 seconds");duration(original);ByteBuffer out=ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN);float f=ByteBuffer.wrap(original).order(ByteOrder.LITTLE_ENDIAN).getFloat();return Float.isFinite(f)&&f>=1&&f<=3600?out.putFloat(seconds).array():out.putInt(seconds).array();}
  public static byte[] auth(byte[] seed) throws Exception {
   if(seed.length!=16)throw new IllegalArgumentException("Invalid challenge length");
   byte[] key={(byte)0x64,(byte)0xc6,0x45,0x62,0x56,(byte)0xf2,0x6f,0x5b,0x1c,(byte)0xa1,0x27,0x37,(byte)0xa5,(byte)0xdd,0x71,(byte)0xfb};

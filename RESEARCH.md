@@ -1,0 +1,32 @@
+# Puffco+ implementation research — 2 December 2026
+
+Inspected existing 0.6.0 Java/RemoteViews app, BLE Lorax worker, bounded write whitelist, private preferences and signed GitHub updater before changes.
+
+## Evidence and implementation decisions
+
+- Puffco Mood Lights: https://www.puffco.com/pages/mood-lights and https://www.puffco.com/pages/app-experience confirm palettes, animations and profile assignment in the official app. They publish no independent BLE animation-table encoder. Native multicolour Experience writes remain unavailable until a payload schema and device readback are verified.
+- https://github.com/magikh0e/puffco-peak-control (js/device.js, js/fields.js) documents eight-byte RgbtColor: RGB, a kind tag and Luma animation byte. Read-only inspection distinguishes RGB, table and unsupported kinds; table references are not treated as RGB palettes. Its brightness path differs from puffco-py, so this update does not guess brightness writes. No source code copied from this GPL repository.
+- https://github.com/SoyMilkIsOk/puffco-py (constants.py, client.py) independently confirms profile temperature float32 Celsius, profile name paths and charge state. Its duration writer uses uint32, while peak-control uses float32; preserve the existing device-read duration encoding rather than selecting one by assumption. No effects are sent at a frame rate from the phone.
+- Android widgets overview: https://developer.android.com/develop/ui/views/appwidgets/overview — use bounded alternate layouts and direct immutable service intents. Widgets remain static, with one connection/worker and no continuous smoke rendering.
+- Apple widgets HIG: https://developer.apple.com/design/human-interface-guidelines/widgets.md — glanceable essentials, limited interactions and increasing detail as space allows. Apply those principles to Android sizing, not Apple grid dimensions.
+- PackageInstaller: https://developer.android.com/reference/android/content/pm/PackageInstaller — opening the Android installer is a handoff, not installation success. Reconcile installed version after resume and retain required user approval.
+- https://github.com/felipebasurto/unslop-ui and https://github.com/mocasus/unprompted — reviewed native-app-relevant copy/surface rules. Keep neutral surfaces, a distinct filled action, outlined selection and real state; remove Idle and repeated labels. Gradients/smoke are confined to the requested ring. Their web scanner does not test Java/XML.
+
+## Heat-preset starting points
+
+Puffco's guidance describes lower heat as flavour focused, medium as a flavour/vapour balance: https://puffco.zendesk.com/hc/en-us/articles/360057955373-What-heat-setting-is-appropriate-for-my-usage . Chamber generation matters; do not copy Proxy numbers as Peak Pro evidence.
+
+Read community reports at https://www.reddit.com/r/puffco/comments/1xaskze/recommended_temp_settings/ , https://www.reddit.com/r/puffco/comments/18ccj9x/ , https://www.reddit.com/r/puffco/comments/1fmzoir/ and https://www.reddit.com/r/puffco/comments/t8x95y/ via indexed Reddit content. Reports commonly place rosin around 475–495°F and resin around 510°F, with varying duration, chamber and vapour settings. These are anecdotes, not validated optimal or health-safe settings.
+
+Puffco+ proposed editable starting points: Flavour rosin 475°F/60s; Everyday 490°F/45s; Resin balance 510°F/45s. They are app suggestions, not automatic device settings; review before replacing any saved slot. Do not change vapour control or boost fields. Preserve full source links in the in-app preset details.
+
+## Reference assets
+
+Inspected supplied Control/Profiles/Edit, Lighting/Devices/Settings/Updates boards and dark/light widget board. Inspected the supplied 11.67-second Puffco recording: a fine advancing lit arc, bright tip and slowly changing external wisps. Reference numbers are illustrative, not telemetry. App ring uses actual device state and temperature; moving smoke stays outside the centre. No frame-accurate device Experience sync is claimed.
+
+## Source revisions inspected
+
+- puffco-py: 573b4b43eaa421eb7790c013a3cd0ec5aad25c6e
+- peak-control: 76c26556cfaa41f334aebab3e0e896bb15b7b48d
+- unslop-ui: 78cf65d311da128c7f0a9ea25f62731056834251
+- unprompted: 10cd9540403f389b618d216432f633f147726147
