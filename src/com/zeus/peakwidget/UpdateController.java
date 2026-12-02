@@ -42,7 +42,7 @@ final class UpdateController {
    if(r.version==current){text("You’re up to date • "+r.name);return;}
    UpdatePolicy.metadata(r.pkg,r.version,current,r.minSdk,Build.VERSION.SDK_INT,r.sha,r.size);UpdatePolicy.url(r.url,true);
    text("Update available • "+r.name);
-   ui(()->new AlertDialog.Builder(activity).setTitle("Peak Widget "+r.name).setMessage(r.notes+"\n\nDownload: "+Math.max(1,(r.size+1023)/1024)+" KB. Android will ask you to confirm installation. End any heat cycle and disconnect before installing.").setNegativeButton("Later",null).setPositiveButton("Download",(d,w)->download(r)).show());
+   ui(()->new AlertDialog.Builder(activity).setTitle("Puffco+ "+r.name).setMessage(r.notes+"\n\nDownload: "+Math.max(1,(r.size+1023)/1024)+" KB. Android will ask you to confirm installation. End any heat cycle and disconnect before installing.").setNegativeButton("Later",null).setPositiveButton("Download",(d,w)->download(r)).show());
   }catch(Exception e){text("Could not check updates: "+PeakService.rootMessage(e));}
   finally{busy.set(false);working(false);}});
  }
@@ -92,7 +92,7 @@ final class UpdateController {
  }
  private void requireCertificate(PackageInfo p)throws Exception {
   if(p.signingInfo==null)throw new SecurityException("Cannot verify APK signing information");android.content.pm.Signature[] signers=p.signingInfo.getApkContentsSigners();
-  if(signers==null||signers.length!=1||!UpdatePolicy.hashEquals(UpdatePolicy.CERT,MessageDigest.getInstance("SHA-256").digest(signers[0].toByteArray())))throw new SecurityException("APK signing certificate does not match Peak Widget");
+  if(signers==null||signers.length!=1||!UpdatePolicy.hashEquals(UpdatePolicy.CERT,MessageDigest.getInstance("SHA-256").digest(signers[0].toByteArray())))throw new SecurityException("APK signing certificate does not match Puffco+");
  }
  void requestInstall(){
   if(connected()){status.setText("End any heat cycle and tap Disconnect before installing an update.");return;}
@@ -106,9 +106,9 @@ final class UpdateController {
     if(connected()){status.setText("Disconnect your Peak Pro before installing.");return;}
     try{
      if(!activity.getPackageManager().canRequestPackageInstalls()){
-      new AlertDialog.Builder(activity).setTitle("Allow app updates").setMessage("Android requires permission for Peak Widget to open its installer. Enable ‘Allow from this source’ for Peak Widget, then return here. Each installation still asks for your confirmation.").setNegativeButton("Cancel",null).setPositiveButton("Open settings",(d,w)->{installAfterSettings=true;activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+activity.getPackageName())));}).show();return;
+      new AlertDialog.Builder(activity).setTitle("Allow app updates").setMessage("Android requires permission for Puffco+ to open its installer. Enable ‘Allow from this source’ for Puffco+, then return here. Each installation still asks for your confirmation.").setNegativeButton("Cancel",null).setPositiveButton("Open settings",(d,w)->{installAfterSettings=true;activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+activity.getPackageName())));}).show();return;
      }
-     Intent intent=new Intent(Intent.ACTION_VIEW).setDataAndType(ApkProvider.URI,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);intent.setClipData(ClipData.newRawUri("Peak Widget update",ApkProvider.URI));activity.startActivity(intent);status.setText("Android installer opened. Confirm the update there.");
+     Intent intent=new Intent(Intent.ACTION_VIEW).setDataAndType(ApkProvider.URI,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);intent.setClipData(ClipData.newRawUri("Puffco+ update",ApkProvider.URI));activity.startActivity(intent);status.setText("Android installer opened. Confirm the update there.");
     }catch(Exception e){status.setText("Could not open installer: "+PeakService.rootMessage(e));}
    });
   }catch(Exception e){text("Cannot install update: "+PeakService.rootMessage(e));}

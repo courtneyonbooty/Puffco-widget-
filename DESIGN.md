@@ -1,0 +1,49 @@
+# DESIGN.md — Peak Widget
+
+## 1. Aesthetic Point of View
+- Reference world: a compact audio/hardware controller. Temperature is the main instrument; configuration stays out of the control surface.
+- Surface polarity: architectural dark, solid neutral charcoal or warm off-white. No coloured accents, wallpaper blur or tinted-purple surfaces.
+- Density: balanced product. A working control screen, a separate profile list, a separate settings screen.
+- Research: https://github.com/felipebasurto/unslop-ui and https://github.com/mocasus/unprompted. Apply their restraint, real-state, hierarchy and accessibility guidance to native Android, not a web template.
+
+## 2. Color Tokens (Neutral only)
+| Role | Dark | Light |
+| --- | --- | --- |
+| Canvas | #151515 | #F4F3EF |
+| Surface | #222222 | #FFFFFF |
+| Control well | #303030 | #E8E7E3 |
+| Primary ink | #F3F3F0 | #202020 |
+| Secondary ink | #C3C3C0 | #505050 |
+| Muted ink | #AAAAA7 | #606060 |
+| Border | #606060 | #858585 |
+| Primary action | #F3F3F0 | #202020 |
+| Action ink | #202020 | #FFFFFF |
+
+Theme choices: Dark, Light, Phone. Default Dark. ThemeSpec.java is the source for runtime tokens; styles.xml supplies matching native dialogs. Labels, current state, checks and contrast distinguish selection. No green, coloured device-light syncing or arbitrary status hues.
+
+## 3. Typography & Optical Rules
+- Display: system sans-serif-condensed, regular; tight tracking for the temperature figure, no all-caps slogans.
+- UI: system sans-serif, regular/medium, 14–16sp; headings 22–26sp.
+- Metrics/time: system monospace with tabular numbers.
+- Controls use sentence case and an explicit action name. Accessible names stay on icon-only widget controls.
+
+## 4. Spatial Grid & Geometry
+- Phone gutter: 20dp. Internal grouping: 8/12/16/24/32dp. Content is width-constrained and vertically scrollable within each screen.
+- Main motif: one temperature instrument, one primary action, open specification/profile rows with dividers. No nested card stacks.
+- Radii: 12dp controls, 20dp panels, 24dp widget shell. No shadows or glows.
+- Bottom navigation stays outside the scroll container. Insets include status/navigation bars and display cutouts.
+- Touch targets: 48dp where space permits; widget profile chips >=44dp. Tiny widget still fits a 140 × 64dp content area. Every responsive layout remains independently measured.
+
+## 5. Motion & Affordances
+- Native bounded ripple and visible focus/selected treatment. No entrances, pulsing dots, counting numbers, bounce or automatic animation.
+- Temperature and time render from device data. A monochrome progress rail encodes a known temperature/target or remaining session fraction; no invented progress.
+- Offline, connecting, stale, busy and active heating have explicit text. Offline primary action connects; it never also starts heating.
+
+## 6. Anti-Patterns Specific to This Brand
+- No purple/orange gradient ring, decorative star badges, uppercase eyebrow labels or promotional subtitle.
+- No fake connected state, default temperature, estimated timer or unverified pause action.
+- No update, privacy and developer notes on the control page. Safety constraints and private-data details stay available in Settings.
+- Native app/widgets, not a WebView. Existing Bluetooth command gates and updater validation remain authoritative.
+
+## Verification notes
+The referenced web scanner does not support Android Java/XML (zero UI files scanned); its numeric score is not evidence for this app. Native layout/collection tests, explicit contrast math and screenshots are the delivery checks. Body text is >=4.5:1 in both palettes. The approved large and medium widgets use a native ListView with stable profile IDs and bounded touch rows. Its height is flexible; controls remain below it.

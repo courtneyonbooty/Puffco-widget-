@@ -1,13 +1,5 @@
 package com.zeus.peakwidget;
-import android.app.*;
-import android.appwidget.*;
-import android.content.*;
-import android.os.*;
-import android.util.SizeF;
-import android.view.View;
-import android.widget.RemoteViews;
-import java.util.*;
-
+import android.app.*;import android.appwidget.*;import android.content.*;import android.os.*;import android.util.SizeF;import android.view.View;import android.widget.RemoteViews;import java.util.*;
 public final class PeakWidget extends AppWidgetProvider {
  static PendingIntent open(Context c,String page,int request){return PendingIntent.getActivity(c,request,new Intent(c,MainActivity.class).setAction("com.zeus.peakwidget.OPEN_"+page).putExtra("page",page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
  static PendingIntent command(Context c,String action,int slot,int request){return PendingIntent.getForegroundService(c,request,new Intent(c,PeakService.class).setAction(action).putExtra("slot",slot),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
@@ -15,37 +7,31 @@ public final class PeakWidget extends AppWidgetProvider {
  static void updateAll(Context c){AppWidgetManager m=AppWidgetManager.getInstance(c);int[] ids=m.getAppWidgetIds(new ComponentName(c,PeakWidget.class));if(ids.length>0)render(c,m,ids);}
  @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){render(c,m,ids);}
  @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,Bundle options){render(c,m,new int[]{id});}
- static void render(Context c,AppWidgetManager m,int[] ids){
-  Store.Snapshot s=PeakService.snapshot(c);boolean compact=Store.prefs(c).getBoolean("compact_widget",false);float scale=Math.max(1,c.getResources().getConfiguration().fontScale);
-  // Android selects the best fitting layout locally during resize/rotation/stack changes.
-  // Never derive a portrait layout from MIN_HEIGHT, which can describe landscape instead.
-  Map<SizeF,RemoteViews> layouts=new LinkedHashMap<>();
-  layouts.put(new SizeF(140,64),create(c,s,WidgetSizing.layout(140,64,compact,scale)));
-  layouts.put(new SizeF(260,64),create(c,s,WidgetSizing.STRIP));
-  layouts.put(new SizeF(250*scale,150*scale),create(c,s,WidgetSizing.layout(250*scale,150*scale,compact,scale)));
-  if(!compact)layouts.put(new SizeF(250*scale,400*scale),create(c,s,WidgetSizing.layout(250*scale,400*scale,compact,scale)));
-  RemoteViews responsive=new RemoteViews(layouts);for(int id:ids)m.updateAppWidget(id,responsive);
- }
+ @Override public void onReceive(Context c,Intent i){super.onReceive(c,i);if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())||Intent.ACTION_CONFIGURATION_CHANGED.equals(i.getAction()))updateAll(c);}
+ static void render(Context c,AppWidgetManager m,int[] ids){Store.Snapshot s=PeakService.snapshot(c);boolean compact=Store.prefs(c).getBoolean("compact_widget",false);float scale=Math.max(1,c.getResources().getConfiguration().fontScale);Map<SizeF,RemoteViews> layouts=new LinkedHashMap<>();layouts.put(new SizeF(140,64),create(c,s,WidgetSizing.TINY));layouts.put(new SizeF(260,64),create(c,s,WidgetSizing.STRIP));layouts.put(new SizeF(250,160),create(c,s,WidgetSizing.COMPACT));if(!compact)layouts.put(new SizeF(250*scale,400*scale),create(c,s,WidgetSizing.FULL));RemoteViews responsive=new RemoteViews(layouts);for(int id:ids)m.updateAppWidget(id,responsive);}
  private static RemoteViews create(Context c,Store.Snapshot s,int type){
-  boolean strip=type==WidgetSizing.STRIP,tiny=type==WidgetSizing.TINY,minimal=tiny||strip,full=type==WidgetSizing.FULL,live=s.fresh(),f=Store.fahrenheit(c);
-  RemoteViews v=new RemoteViews(c.getPackageName(),strip?R.layout.widget_strip:tiny?R.layout.widget_tiny:full?R.layout.widget:R.layout.widget_compact);
-  Store.Profile p=s.current();String timer="";
-  if(live&&Float.isFinite(s.elapsed)){if(s.state==7)timer=" • "+Protocol.clock(s.elapsed)+" heat-up";else if(Protocol.active(s.state)&&Float.isFinite(s.total))timer=" • "+Protocol.clock(Math.max(0,s.total-s.elapsed))+" left";}
-  String reading=live?Store.formatTemp(s.temp,f)+" • "+Protocol.stateName(s.state)+timer+"\n"+(s.selected>=0?p.name:""):"Disconnected • tap to connect";
-  if(strip&&live){String detail=Protocol.stateName(s.state);if(s.state==7&&Float.isFinite(s.elapsed))detail="Heat "+Protocol.clock(s.elapsed);else if(Protocol.active(s.state)&&Float.isFinite(s.elapsed)&&Float.isFinite(s.total))detail="Left "+Protocol.clock(Math.max(0,s.total-s.elapsed));reading=Store.formatTemp(s.temp,f)+"\n"+detail;}
-  v.setTextViewText(R.id.status,full?(live?"Bluetooth connected":s.connected?"Readings stale • open app":"Disconnected • tap to connect"):reading);
-  v.setOnClickPendingIntent(R.id.status,open(c,"home",10));
+  boolean strip=type==WidgetSizing.STRIP,tiny=type==WidgetSizing.TINY,minimal=tiny||strip,full=type==WidgetSizing.FULL,live=s.fresh(),f=Store.fahrenheit(c),light=Ui.light(c);ThemeSpec.Palette p=Ui.colors(c);
+  RemoteViews v=new RemoteViews(c.getPackageName(),strip?R.layout.widget_strip:tiny?R.layout.widget_tiny:full?R.layout.widget:R.layout.widget_compact);v.setInt(R.id.widget_root,"setBackgroundResource",!full?(light?R.drawable.widget_small_bg_light:R.drawable.widget_small_bg):(light?R.drawable.widget_bg_light:R.drawable.widget_bg));
+  Store.Profile current=s.current();String timer="";if(live&&s.state==7&&Float.isFinite(s.elapsed))timer="Heat "+Protocol.clock(s.elapsed);else if(live&&Protocol.active(s.state)&&Float.isFinite(s.elapsed)&&Float.isFinite(s.total))timer="Left "+Protocol.clock(Math.max(0,s.total-s.elapsed));else if(live&&current.valid)timer=current.duration+" sec";
+  String reading=live?Store.formatTemp(s.temp,f)+"\n"+(timer.isEmpty()?Protocol.stateName(s.state):timer):"Not connected";v.setTextViewText(R.id.status,minimal?reading:full?(live?current.name:"Saved profiles"):live?Store.formatTemp(s.temp,f):"Not connected");v.setTextColor(R.id.status,p.ink);v.setOnClickPendingIntent(R.id.status,open(c,live?"home":"connect",10));
   if(!minimal){
-   v.setTextViewText(R.id.title,"PEAK PRO");v.setTextViewText(R.id.battery,live&&s.battery>=0?s.battery+"%":"—");v.setOnClickPendingIntent(R.id.title,open(c,"home",10));v.setOnClickPendingIntent(R.id.edit,open(c,"favourites",11));
-  }
-  if(!tiny){
-   int[] fav=Store.favourites(c),views={R.id.fav0,R.id.fav1,R.id.fav2,R.id.fav3};
-   for(int j=0;j<(strip?2:4);j++){int id=views[j];if(j<fav.length&&(!strip||live)){int slot=fav[j];Store.Profile x=s.profiles[slot];v.setViewVisibility(id,View.VISIBLE);v.setTextViewText(id,(s.selected==slot?"● ":"")+x.name);v.setTextColor(id,s.selected==slot?0xffdbaaff:0xffddd1e8);v.setContentDescription(id,"Select "+x.name+", "+x.details(f));v.setOnClickPendingIntent(id,live&&Protocol.idle(s.state)&&!s.busy?command(c,PeakService.SELECT,slot,110+slot):open(c,"profiles",20));}else v.setViewVisibility(id,View.GONE);}
-  }
-  if(full){v.setImageViewBitmap(R.id.ring,Ring.bitmap(s,f,400));v.setContentDescription(R.id.ring,live?Protocol.stateName(s.state)+", "+Store.formatTemp(s.temp,f):"Disconnected");v.setTextViewText(R.id.profile,s.selected>=0?p.name+" • "+p.details(f):"Saved profiles appear after connecting");v.setOnClickPendingIntent(R.id.ring,open(c,"home",10));v.setOnClickPendingIntent(R.id.open,open(c,"profiles",20));}
-  v.setOnClickPendingIntent(R.id.start,open(c,"start",12));v.setTextColor(R.id.start,live&&Protocol.idle(s.state)&&!s.busy?0xffdfc2ff:0xff81728d);v.setOnClickPendingIntent(R.id.end,s.connected?command(c,PeakService.END,-1,30):open(c,"home",10));
-  if(live)v.setChronometer(R.id.age,s.seen,minimal?"%s ago":"Last reading %s ago",true);
-  else{v.setChronometer(R.id.age,SystemClock.elapsedRealtime(),null,false);v.setTextViewText(R.id.age,minimal?"Offline":"Open app to reconnect • chamber may still be hot");}
-  return v;
+   v.setTextViewText(R.id.title,"Peak Pro");v.setTextColor(R.id.title,p.ink);v.setTextViewText(R.id.battery,live&&s.battery>=0?s.battery+"%":"");v.setTextColor(R.id.battery,p.secondary);v.setOnClickPendingIntent(R.id.title,open(c,"home",11));
+   if(full){v.setImageViewBitmap(R.id.ring,Ring.bitmap(s,f,600,light));v.setContentDescription(R.id.ring,reading);}else{v.setTextViewText(R.id.timer,live?Protocol.stateName(s.state)+"\n"+timer:"Connect to select");v.setTextColor(R.id.timer,p.secondary);}
+   v.setRemoteAdapter(R.id.profile_list,profileItems(c,s));v.setPendingIntentTemplate(R.id.profile_list,profileTemplate(c,s));
+  }else if(strip){int[] slots=Store.favourites(c),ids={R.id.fav0,R.id.fav1};for(int j=0;j<2;j++){if(j<slots.length&&live){int slot=slots[j];Store.Profile x=s.profiles[slot];boolean chosen=s.selected==slot;v.setViewVisibility(ids[j],View.VISIBLE);v.setTextViewText(ids[j],x.name);v.setTextColor(ids[j],chosen?p.actionInk:p.ink);v.setInt(ids[j],"setBackgroundResource",chosen?(light?R.drawable.selected_light:R.drawable.selected):(light?R.drawable.chip_light:R.drawable.chip));v.setContentDescription(ids[j],"Select "+x.name+", "+x.details(f));v.setOnClickPendingIntent(ids[j],live&&Protocol.idle(s.state)&&!s.busy?command(c,PeakService.SELECT,slot,110+slot):open(c,"profiles",30));}else v.setViewVisibility(ids[j],View.GONE);}}
+  boolean canStart=live&&!s.busy&&Protocol.idle(s.state)&&current.valid;
+  v.setTextColor(R.id.start,(s.connected&&!canStart)?p.disabled:p.actionInk);v.setTextColor(R.id.end,s.connected?(!live||Protocol.active(s.state)?p.actionInk:p.secondary):p.disabled);
+  if(!minimal){v.setTextViewText(R.id.start,s.connected?"Start":"Connect");v.setInt(R.id.start,"setBackgroundResource",canStart||!s.connected?(light?R.drawable.selected_light:R.drawable.selected):(light?R.drawable.chip_light:R.drawable.chip));v.setInt(R.id.end,"setBackgroundResource",s.connected&&(!live||Protocol.active(s.state))?(light?R.drawable.selected_light:R.drawable.selected):(light?R.drawable.chip_light:R.drawable.chip));}
+  else{v.setTextColor(R.id.start,canStart?p.ink:p.disabled);v.setTextColor(R.id.end,s.connected?p.ink:p.disabled);}
+  v.setOnClickPendingIntent(R.id.start,open(c,s.connected?"start":"connect",12));v.setOnClickPendingIntent(R.id.end,s.connected?command(c,PeakService.END,-1,31):open(c,"home",32));
+  v.setTextColor(R.id.age,p.muted);if(live)v.setChronometer(R.id.age,s.seen,minimal?"%s ago":"Reading %s ago",true);else{v.setChronometer(R.id.age,SystemClock.elapsedRealtime(),null,false);v.setTextViewText(R.id.age,minimal?"Offline":"Connect to select saved profiles");}return v;
+ }
+ static RemoteViews.RemoteCollectionItems profileItems(Context c,Store.Snapshot s){
+  boolean live=s.fresh(),light=Ui.light(c),f=Store.fahrenheit(c);ThemeSpec.Palette p=Ui.colors(c);RemoteViews.RemoteCollectionItems.Builder b=new RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1);
+  for(Store.Profile profile:s.profiles){boolean selected=live&&s.selected==profile.slot;RemoteViews row=new RemoteViews(c.getPackageName(),R.layout.widget_profile_row);row.setTextViewText(R.id.row_name,profile.name);row.setTextViewText(R.id.row_detail,profile.valid?Store.formatTemp(profile.temp,f)+"\n"+profile.duration+" sec":"Not read yet");row.setTextViewText(R.id.row_selected,selected?"✓":"");int ink=selected?p.actionInk:p.ink;row.setTextColor(R.id.row_name,ink);row.setTextColor(R.id.row_detail,selected?p.actionInk:p.secondary);row.setTextColor(R.id.row_selected,ink);row.setInt(R.id.profile_row,"setBackgroundResource",selected?(light?R.drawable.selected_light:R.drawable.selected):android.R.color.transparent);row.setContentDescription(R.id.profile_row,"Select "+profile.name+", "+profile.details(f)+(selected?", selected":""));row.setOnClickFillInIntent(R.id.profile_row,new Intent().putExtra("slot",profile.slot));b.addItem(profile.slot,row);}return b.build();
+ }
+ private static PendingIntent profileTemplate(Context c,Store.Snapshot s){boolean select=s.fresh()&&!s.busy&&Protocol.idle(s.state);Intent i=select?new Intent(c,PeakService.class).setAction(PeakService.SELECT):new Intent(c,MainActivity.class).setAction("com.zeus.peakwidget.PROFILES").putExtra("page",s.connected?"profiles":"connect").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
+  // Only collection fill-in extras are mutable; component and action are explicit and fixed.
+  int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE;return select?PendingIntent.getForegroundService(c,301,i,flags):PendingIntent.getActivity(c,302,i,flags);
  }
 }

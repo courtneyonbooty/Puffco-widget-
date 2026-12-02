@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 4,
-  "versionName": "0.4.0",
+  "versionCode": 5,
+  "versionName": "0.5.0",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.4.0.apk",
-  "sha256": "2f6fe5630b721e34f9e7c001044f1be57691c2f2ac925c75a7188d00ddfe008c",
-  "sizeBytes": 66759,
-  "releaseNotes": "Small widget improvements\n\u2022 New one-row strip shows live temperature, heat-up/session time and two favourite-profile shortcuts when connected.\n\u2022 Keeps Start and End controls visible without enlarging the widget.\n\u2022 Quick profiles use the first two entries in your favourite order. Reorder them in the app.\n\u2022 Very narrow widgets retain the minimal temperature and controls layout.\n\nPause is not supported; the square control ends the heat cycle. Live Peak Pro behaviour still needs device testing.",
-  "publishedAt": "2026-12-02T21:11:59.884102+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.5.0.apk",
+  "sha256": "378fbfa7a47174ce514c7c73d4fb5e65d1cf391c510fb319ee388c738b41186a",
+  "sizeBytes": 464682,
+  "releaseNotes": "Puffco+\nNew name and your new logo. Your existing settings and favourites are preserved.\n\nDark and light redesign\nChoose Dark, Light or Phone in Settings. The app and all widget sizes use the same neutral theme.\n\nControl, profiles and settings\nThe app now has separate screens. Temperature is the main readout; device settings and updates are in Settings.\n\nScrollable widget profiles\nMedium and large widgets show a scrollable list of the four saved device profiles. The list fills the available height, with Start/End controls kept at the bottom. Small strips keep two favourite shortcuts.\n\nStart still asks for confirmation. Pause is not supported. Live Bluetooth and One UI stack behaviour need checking on your own device.",
+  "publishedAt": "2026-12-02T22:39:37.701687+00:00"
 }

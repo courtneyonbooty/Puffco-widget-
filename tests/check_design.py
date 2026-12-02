@@ -1,0 +1,27 @@
+from pathlib import Path
+import re,xml.etree.ElementTree as ET
+source=Path('src/com/zeus/peakwidget/ThemeSpec.java').read_text()
+def luminance(rgb):
+ values=[]
+ for shift in (16,8,0):
+  c=((rgb>>shift)&255)/255
+  values.append(c/12.92 if c<=0.04045 else ((c+0.055)/1.055)**2.4)
+ return sum(a*b for a,b in zip(values,(.2126,.7152,.0722)))
+def ratio(a,b):
+ x,y=sorted((luminance(a),luminance(b)))
+ return (y+.05)/(x+.05)
+checks=0
+for name in ('DARK','LIGHT'):
+ colors=[int(h,16) for h in re.search(name+r'=new Palette\(([^;]+)\)',source)[1].split(',')]
+ bg,surface,well,ink,secondary,muted,line,action,action_ink,disabled=colors
+ for fg in (ink,secondary,muted):
+  for background in (bg,surface,well):
+   assert ratio(fg,background)>=4.5,(name,hex(fg),hex(background),ratio(fg,background));checks+=1
+ assert ratio(action,action_ink)>=4.5;checks+=1
+ for fg in (bg,surface,well,ink,secondary,muted,line,action,action_ink,disabled):
+  assert abs(((fg>>16)&255)-((fg>>8)&255))<=2 and abs(((fg>>8)&255)-(fg&255))<=4,'Non-neutral colour';checks+=1
+for file in Path('res/layout').glob('widget*.xml'):ET.parse(file)
+large=ET.parse('res/layout/widget.xml').getroot();medium=ET.parse('res/layout/widget_compact.xml').getroot();a='{http://schemas.android.com/apk/res/android}'
+for root in (large,medium):
+ lists=root.findall('ListView');assert len(lists)==1 and lists[0].get(a+'layout_weight')=='1' and lists[0].get(a+'layout_height')=='0dp';checks+=1
+print('PASS:',checks,'neutral-theme contrast and flexible-list checks')

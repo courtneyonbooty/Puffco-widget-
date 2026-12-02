@@ -1,7 +1,13 @@
-Small widget improvements
-• New one-row strip shows live temperature, heat-up/session time and two favourite-profile shortcuts when connected.
-• Keeps Start and End controls visible without enlarging the widget.
-• Quick profiles use the first two entries in your favourite order. Reorder them in the app.
-• Very narrow widgets retain the minimal temperature and controls layout.
+Puffco+
+New name and your new logo. Your existing settings and favourites are preserved.
 
-Pause is not supported; the square control ends the heat cycle. Live Peak Pro behaviour still needs device testing.
+Dark and light redesign
+Choose Dark, Light or Phone in Settings. The app and all widget sizes use the same neutral theme.
+
+Control, profiles and settings
+The app now has separate screens. Temperature is the main readout; device settings and updates are in Settings.
+
+Scrollable widget profiles
+Medium and large widgets show a scrollable list of the four saved device profiles. The list fills the available height, with Start/End controls kept at the bottom. Small strips keep two favourite shortcuts.
+
+Start still asks for confirmation. Pause is not supported. Live Bluetooth and One UI stack behaviour need checking on your own device.

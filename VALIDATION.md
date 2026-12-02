@@ -1,4 +1,4 @@
-# Validation — Peak Widget 0.4.0
+# Validation — Peak Widget 0.5.0
 
 Build date: 2 December 2026.
 
@@ -9,7 +9,7 @@ Build date: 2 December 2026.
 - 38 protocol checks: auth fixture, packet framing, response status/sequence, write whitelist, telemetry decoders, invalid numeric data and state semantics.
 - 24 Start eligibility checks: freshness, connection, in-flight operations, device state, valid profile and expected slot.
 - 28 update policy checks: pinned HTTPS repository, forbidden hosts/redirect targets/query/path traversal, package/version/SDK, maximum size and checksum rejection.
-- 19 layout selection checks: short/narrow, compact/full, compact preference and accessibility font scale.
+- 21 layout selection checks: short/narrow, compact/full, compact preference and accessibility font scale.
 - Manifest and compiled APK checks: exact seven declared permissions, private service/widget receiver, private read-only APK provider with URI grants, backup disabled, widget component and dex/assets.
 - Prepared update feed checked against the signed APK's actual version, byte count, checksum and certificate.
 
@@ -22,3 +22,13 @@ The 0.4.0 connected strip adds two favourite shortcuts at 260 × 64 dp. All 160 
 Remaining hardware checks: pair/read-only telemetry and imported profiles; one attended Start/End with physical control available; widget updates/backgrounding; resize across the actual One UI grid and stack with a same-size widget; unknown-source permission and Android installer confirmation on the S24. No test count or emulator result establishes live Bluetooth compatibility or a security certification.
 
 The updater is designed to reject invalid metadata/files and require Android approval. A real future-version installation on the S24 remains an acceptance test. The app never reconnects and replays a heating command, and updating requires the Bluetooth service to be disconnected.
+
+## Version 0.5.0 redesign checks
+
+Host checks pass for the existing Bluetooth protocol, Start eligibility and update validation. The 21 size-selection checks, theme resolution checks and 42 neutral-palette contrast/flexible-list checks pass. Both themes retain >=4.5:1 for body text on their actual neutral surfaces.
+
+The referenced web audit CLI does not scan Android Java/XML, so its zero-file numeric score is not used as evidence. The expanded native harness is included for collection inflation, list item counts, scrolling, scroll retention, bounds and both palettes. The 0.5.0 native run is incomplete: the API 35 emulator lost system services before app installation; an API 31 run exposed an invalid ordinary FrameLayout in the test harness, now replaced by AppWidgetHostView. These runs are not counted as passing native tests. The host tests and signed APK checks above passed; the physical S24/Peak Pro checks remain outstanding.
+
+## Puffco+ branding
+
+The launcher/app label, update dialogs and connection notification now say Puffco+. The launcher artwork is the supplied P+ symbol with its wordmark removed using the built-in image editor. The prompt preserved the P/plus silhouette and spectral accent on black, with no text. Package ID, original signing certificate, stored preferences, update URL and Bluetooth command rules remain unchanged. Build and signature checks were repeated after adding the final symbol-only icon.

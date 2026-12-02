@@ -1,113 +1,72 @@
 package com.zeus.peakwidget;
-import android.Manifest;
-import android.app.*;
-import android.appwidget.*;
-import android.bluetooth.*;
-import android.bluetooth.le.*;
-import android.content.*;
-import android.content.pm.PackageManager;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.os.*;
-import android.view.*;
-import android.widget.*;
-import java.util.*;
+import android.Manifest;import android.app.*;import android.appwidget.*;import android.bluetooth.*;import android.bluetooth.le.*;import android.content.*;import android.content.pm.PackageManager;import android.graphics.Typeface;import android.os.*;import android.view.*;import android.widget.*;import java.util.*;
 
 public final class MainActivity extends Activity {
  private final Handler handler=new Handler(Looper.getMainLooper());
- private TextView connection,battery,profile,message,footer;
- private ImageView ring;
- private Button connect,start,end,refresh;
- private LinearLayout profiles;
- private Switch units;
- private UpdateController updater;
- private boolean resumed,scanAfterPermission;
- private BluetoothLeScanner scanner;private ScanCallback scanCallback;
- private AlertDialog scanDialog,startDialog;
- private Runnable scanTimeout;
- private ArrayAdapter<String> scanAdapter;
- private final ArrayList<BluetoothDevice> devices=new ArrayList<>();
- private final HashSet<String> found=new HashSet<>();
- private long lastRendered=-1;private String lastSignature="";
- private final Runnable ticker=new Runnable(){public void run(){if(!resumed)return;render();handler.postDelayed(this,500);}};
- @Override public void onCreate(Bundle state){super.onCreate(state);build();render();
-  if(!Store.prefs(this).getBoolean("intro_seen",false))new AlertDialog.Builder(this).setTitle("Your Peak, one glance away")
-   .setMessage("Independent Peak Pro companion • first device-test build.\n\nPairs locally over Bluetooth. Reads your four on-device heat profiles, live temperature and timer. No account required. Internet is used only for GitHub app updates.\n\nLive hardware behaviour has not been verified on your Peak Pro yet. Start always asks you to confirm; End sends an abort. If Bluetooth drops, use the device button. Pause is not supported.\n\nClose Puffco Connect before connecting here.")
-   .setPositiveButton("Got it",(d,w)->{Store.prefs(this).edit().putBoolean("intro_seen",true).apply();handlePage(getIntent());}).show();
-  else handler.post(()->handlePage(getIntent()));
+ private ThemeSpec.Palette palette;
+ private TextView connection,battery,temperature,target,activeProfile,duration,sessionState,sessionTime,message;
+ private ProgressBar heatProgress;private Button start,end,refresh,deviceAction;
+ private LinearLayout profiles,quickProfiles;private FrameLayout pageHost;private ScrollView[] pages;private Button[] nav;
+ private UpdateController updater;private int selectedPage;private String lastSignature="";private boolean resumed,scanAfterPermission;
+ private BluetoothLeScanner scanner;private ScanCallback scanCallback;private AlertDialog scanDialog,startDialog;private Runnable scanTimeout;private ArrayAdapter<String> scanAdapter;
+ private final ArrayList<BluetoothDevice> devices=new ArrayList<>();private final HashSet<String> found=new HashSet<>();
+ private final Runnable ticker=new Runnable(){public void run(){if(!resumed)return;render();handler.postDelayed(this,700);}};
+ @Override public void onCreate(Bundle state){setTheme(Ui.light(this)?R.style.AppThemeLight:R.style.AppTheme);super.onCreate(state);palette=Ui.colors(this);selectedPage=state==null?0:state.getInt("page",0);build();render();showPage(selectedPage);
+  if(!Store.prefs(this).getBoolean("intro_seen",false))new AlertDialog.Builder(this).setTitle("Connect your Peak Pro").setMessage("Close Puffco Connect before pairing. Choose your device, then check its saved profiles before your first session.\n\nThis independent app has not been verified on your hardware. If Bluetooth drops, use the device button to end heating. Pause is not supported.").setPositiveButton("Continue",(d,w)->{Store.prefs(this).edit().putBoolean("intro_seen",true).apply();handlePage(getIntent());}).show();else handler.post(()->handlePage(getIntent()));
  }
+ @Override protected void onSaveInstanceState(Bundle state){state.putInt("page",selectedPage);super.onSaveInstanceState(state);}
  @Override public void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);handlePage(i);}
- @Override public void onResume(){super.onResume();resumed=true;ticker.run();if(updater!=null)updater.resume();}
+ @Override public void onResume(){super.onResume();resumed=true;ticker.run();if(updater!=null)updater.resume();PeakWidget.updateAll(this);}
  @Override public void onPause(){resumed=false;handler.removeCallbacks(ticker);stopScan();super.onPause();}
  @Override public void onDestroy(){if(updater!=null)updater.close();handler.removeCallbacksAndMessages(null);stopScan();super.onDestroy();}
- private void handlePage(Intent i){String page=i.getStringExtra("page");i.removeExtra("page");if("favourites".equals(page))editFavourites();else if("profiles".equals(page))profiles.requestFocus();else if("start".equals(page))confirmStart();}
- private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
- private TextView text(String value,int sp,int color){TextView t=new TextView(this);t.setText(value);t.setTextSize(sp);t.setTextColor(color);t.setPadding(0,dp(4),0,dp(4));return t;}
- private GradientDrawable bg(int color,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(22));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
- private Button button(String label){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(0xffead8ff);b.setTextSize(14);b.setBackground(bg(0xff30223e,0xff66417f));b.setMinHeight(dp(48));b.setPadding(dp(12),dp(8),dp(12),dp(8));return b;}
- private void add(LinearLayout parent,View v){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(8);parent.addView(v,lp);}
- private LinearLayout row(){LinearLayout r=new LinearLayout(this);r.setOrientation(LinearLayout.HORIZONTAL);r.setGravity(Gravity.CENTER_VERTICAL);return r;}
- private void rowButton(LinearLayout r,Button b){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(50),1);p.setMargins(dp(3),0,dp(3),0);r.addView(b,p);}
+ private void handlePage(Intent i){String page=i.getStringExtra("page");i.removeExtra("page");if("favourites".equals(page)){showPage(1);editFavourites();}else if("profiles".equals(page))showPage(1);else if("start".equals(page)){showPage(0);confirmStart();}else if("connect".equals(page)){showPage(0);connectSaved();}}
+ private int dp(float n){return Ui.dp(this,n);}private TextView text(String v,int sp,int color){return Ui.text(this,v,sp,color);}private Button button(String label){return Ui.button(this,label,false);}private void add(LinearLayout p,View v,int gap){Ui.add(p,v,gap);}private LinearLayout row(){return Ui.row(this);}
+ private void pair(LinearLayout r,View a,View b,int height){LinearLayout.LayoutParams x=new LinearLayout.LayoutParams(0,height<0?height:dp(height),1);x.setMarginEnd(dp(8));r.addView(a,x);r.addView(b,new LinearLayout.LayoutParams(0,height<0?height:dp(height),1));}
+ private LinearLayout page(int index){ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout body=Ui.column(this);body.setPadding(dp(20),dp(20),dp(20),dp(28));scroll.addView(body);pages[index]=scroll;pageHost.addView(scroll,new FrameLayout.LayoutParams(-1,-1));return body;}
+ private void heading(LinearLayout p,String title){TextView h=text(title,26,palette.ink);h.setTypeface(Typeface.create("sans-serif-medium",0));add(p,h,0);}
  private void build(){
-  LinearLayout outer=new LinearLayout(this);outer.setOrientation(1);outer.setBackgroundColor(0xff101018);
-  outer.setOnApplyWindowInsetsListener((v,in)->{android.graphics.Insets bars=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return in;});setContentView(outer);
-  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);outer.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
-  LinearLayout content=new LinearLayout(this);content.setOrientation(1);content.setPadding(dp(20),dp(14),dp(20),dp(28));scroll.addView(content);
-  TextView brand=text("PEAK WIDGET",28,0xfff7eeff);brand.setTypeface(null,Typeface.BOLD);add(content,brand);
-  add(content,text("Your session. One glance away.",14,0xffbcaecb));
-  LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(18),dp(16),dp(18),dp(16));card.setBackground(bg(0xff1d1827,0xff473450));add(content,card);
-  LinearLayout header=row();connection=text("Disconnected",14,0xffcc9bff);battery=text("—",14,0xffe6d8f5);header.addView(connection,new LinearLayout.LayoutParams(0,-2,1));header.addView(battery);add(card,header);
-  ring=new ImageView(this);ring.setAdjustViewBounds(true);ring.setScaleType(ImageView.ScaleType.FIT_CENTER);card.addView(ring,new LinearLayout.LayoutParams(-1,dp(280)));
-  profile=text("Connect to read saved profiles",14,0xffe4c9ff);profile.setGravity(Gravity.CENTER);add(card,profile);
-  LinearLayout controls=row();start=button("▶ Start");end=button("■ End");end.setTextColor(0xffffbdcf);rowButton(controls,start);rowButton(controls,end);add(card,controls);start.setOnClickListener(v->confirmStart());end.setOnClickListener(v->PeakService.request(this,PeakService.END,-1));
-  message=text("",13,0xffc7b8d4);add(card,message);
-  LinearLayout connectRow=row();connect=button("Connect");Button widget=button("Add widget");rowButton(connectRow,connect);rowButton(connectRow,widget);add(content,connectRow);
-  connect.setOnClickListener(v->{Store.Snapshot s=PeakService.snapshot(this);if(s.connected)PeakService.request(this,PeakService.DISCONNECT,-1);else connectSaved();});
-  widget.setOnClickListener(v->{AppWidgetManager m=getSystemService(AppWidgetManager.class);if(m.isRequestPinAppWidgetSupported())m.requestPinAppWidget(new ComponentName(this,PeakWidget.class),null,null);else new AlertDialog.Builder(this).setTitle("Add to home screen").setMessage("Long-press an empty area on your home screen, choose Widgets, then Peak Widget. Drag it onto the screen and resize it if needed.").setPositiveButton("OK",null).show();});
-  Button choose=button("Choose / change device");add(content,choose);choose.setOnClickListener(v->{if(PeakService.instance!=null){toast("Disconnect before choosing another device");return;}beginScan();});
-  add(content,text("SAVED DEVICE PROFILES",13,0xffc8b6d8));
-  add(content,text("Reads the four profiles stored on your Peak Pro. Cloud-only profiles must first be synced with Puffco Connect.",12,0xffaa9cb7));
-  profiles=new LinearLayout(this);profiles.setOrientation(1);profiles.setFocusableInTouchMode(true);add(content,profiles);
-  LinearLayout profileActions=row();Button fav=button("★ Favourites");refresh=button("Refresh profiles");rowButton(profileActions,fav);rowButton(profileActions,refresh);add(content,profileActions);fav.setOnClickListener(v->editFavourites());refresh.setOnClickListener(v->PeakService.request(this,PeakService.REFRESH,-1));
-  Switch compact=new Switch(this);compact.setText("Compact home-screen widget");compact.setTextColor(0xffd4c4df);compact.setChecked(Store.prefs(this).getBoolean("compact_widget",false));add(content,compact);
-  add(content,text("Resize freely: tiny controls, compact favourites, or the full ring. At the smallest size, tap the reading to open profiles. For a Samsung stack, resize both widgets to the same cell size, then long-press and choose Create stack / Edit stack.",12,0xffaa9cb7));
-  compact.setOnCheckedChangeListener((b,on)->{Store.prefs(this).edit().putBoolean("compact_widget",on).apply();PeakWidget.applyMode(this);PeakWidget.updateAll(this);toast(on?"Compact layout selected. Resize the widget on your home screen.":"Large layout selected. Enlarge the widget on your home screen.");});
-  units=new Switch(this);units.setText("Display in Fahrenheit");units.setTextColor(0xffd4c4df);units.setChecked(Store.fahrenheit(this));add(content,units);units.setOnCheckedChangeListener((b,on)->{Store.prefs(this).edit().putBoolean("fahrenheit",on).apply();lastSignature="";render();PeakWidget.updateAll(this);});
-  add(content,text("APP UPDATES • 0.4.0",13,0xffc8b6d8));
-  TextView updateStatus=text("Updates from GitHub. No device readings are uploaded.",12,0xffaa9cb7);add(content,updateStatus);
-  ProgressBar updateProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);updateProgress.setIndeterminate(true);updateProgress.setVisibility(View.GONE);add(content,updateProgress);
-  Button checkUpdates=button("Check for updates");add(content,checkUpdates);Button installUpdate=button("Install downloaded update");add(content,installUpdate);
-  updater=new UpdateController(this,updateStatus,checkUpdates,installUpdate,updateProgress);
-  Switch autoUpdates=new Switch(this);autoUpdates.setText("Check for updates when I open the app");autoUpdates.setTextColor(0xffd4c4df);autoUpdates.setChecked(Store.prefs(this).getBoolean("auto_updates",false));add(content,autoUpdates);
-  autoUpdates.setOnCheckedChangeListener((b,on)->Store.prefs(this).edit().putBoolean("auto_updates",on).apply());
-  if(Store.prefs(this).getBoolean("auto_updates",false)&&Store.prefs(this).getBoolean("intro_seen",false))handler.postDelayed(()->{if(resumed)updater.check(true);},800);
-  Button help=button("Connection help & privacy");add(content,help);help.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Connection & privacy").setMessage("1. Close Puffco Connect so it releases Bluetooth.\n2. Turn on your Peak Pro and enable pairing mode if needed (hold its button until it flashes blue).\n3. Choose your device and connect.\n4. Check the displayed profiles against the official app before the first heat cycle.\n\nAndroid Nearby devices permission is required. Notifications show an End control while connected. The widget updates while the connection service is running; disconnect when you are finished. Swiping this app away disconnects it.\n\nNo account, advertising, analytics or location collection. Internet is used to check and download app updates from our public GitHub repository. GitHub receives normal network request information such as your IP address; no device telemetry or profile data is uploaded. Android installation permission is requested only when you choose to install an update. The chosen Bluetooth address, cached profile names, units and favourites stay in app-private storage. Uninstalling deletes them.\n\nThis build supports modern Lorax firmware. Other firmware may fail to connect. No firmware flashing or changes to saved heat settings. The four stored profiles are read from the device, not your Puffco account. Pause is not supported.\n\nIf End cannot be confirmed, use your Peak Pro button. Disconnecting Bluetooth does not stop heating. Chamber temperature is a device reading, not confirmation it is safe to touch or clean.\n\nVersion 0.4.0 • Independent device-test build").setPositiveButton("OK",null).setNeutralButton("Licences",(d,w)->showLicences()).show());
-  footer=text("Device-test build • 0.4.0\nLive hardware validation pending",11,0xff93859f);add(content,footer);
+  LinearLayout outer=Ui.column(this);outer.setBackgroundColor(palette.bg);outer.setOnApplyWindowInsetsListener((v,in)->{android.graphics.Insets bars=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return in;});setContentView(outer);
+  pageHost=new FrameLayout(this);outer.addView(pageHost,new LinearLayout.LayoutParams(-1,0,1));pages=new ScrollView[3];
+  buildControl(page(0));buildProfiles(page(1));buildSettings(page(2));
+  Ui.line(outer,0);LinearLayout navigation=row();navigation.setPadding(dp(8),dp(8),dp(8),dp(8));nav=new Button[3];String[] names={"Control","Profiles","Settings"};for(int i=0;i<3;i++){final int index=i;nav[i]=button(names[i]);nav[i].setBackground(Ui.action(this,false));nav[i].setId(View.generateViewId());nav[i].setContentDescription(names[i]+" tab");nav[i].setOnClickListener(v->showPage(index));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.setMargins(dp(4),0,dp(4),0);navigation.addView(nav[i],lp);}outer.addView(navigation);
  }
- private void render(){
-  Store.Snapshot s=PeakService.snapshot(this);boolean live=s.fresh(),f=Store.fahrenheit(this);
-  connection.setText(live?"● Bluetooth connected":s.connected?"Readings stale":s.status);battery.setText(live&&s.battery>=0?s.battery+"%":"—");
-  ring.setImageBitmap(Ring.bitmap(s,f,640));ring.setContentDescription(live?Protocol.stateName(s.state)+", "+Store.formatTemp(s.temp,f):"Disconnected");
-  Store.Profile p=s.current();profile.setText(s.selected>=0?p.name+" • "+p.details(f):"Connect to read saved profiles");
-  String msg=s.message;if(msg.isEmpty())msg=Store.prefs(this).getString("last_message","Choose your device to get started.");message.setText(msg);
-  connect.setText(s.connected?"Disconnect":(s.busy?"Connecting…":"Connect"));connect.setEnabled(!s.busy||s.connected);
-  start.setEnabled(s.seen>0&&SessionGate.canStart(s.connected,s.busy,SystemClock.elapsedRealtime()-s.seen,s.state,s.selected,s.selected,p.valid));end.setEnabled(s.connected);refresh.setEnabled(live&&!s.busy);
-  if(startDialog!=null&&startDialog.isShowing()&&(!live||s.busy||!Protocol.idle(s.state)))startDialog.dismiss();
-  StringBuilder sig=new StringBuilder(s.selected+":"+live+":"+s.busy+":"+f+":"+Arrays.toString(Store.favourites(this)));
-  for(Store.Profile x:s.profiles)sig.append(x.name).append(x.temp).append(x.duration).append(x.valid);
-  if(!sig.toString().equals(lastSignature)){lastSignature=sig.toString();profiles.removeAllViews();int[] favourites=Store.favourites(this);
-   for(Store.Profile x:s.profiles){boolean starred=false;for(int z:favourites)if(z==x.slot)starred=true;
-    Button b=button((s.selected==x.slot?"● ":"")+x.name+(starred?" ★":"")+"\n"+x.details(f));b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setTextSize(14);b.setEnabled(live&&!s.busy&&Protocol.idle(s.state)&&x.valid);add(profiles,b);b.setOnClickListener(v->PeakService.request(this,PeakService.SELECT,x.slot));
-   }
-  }
+ private void buildControl(LinearLayout body){
+  LinearLayout header=row();TextView title=text("Puffco+",26,palette.ink);title.setTypeface(Typeface.create("sans-serif-medium",0));header.addView(title,new LinearLayout.LayoutParams(0,-2,1));deviceAction=button("Devices");deviceAction.setOnClickListener(v->chooseDevice());header.addView(deviceAction);add(body,header,0);
+  LinearLayout status=row();connection=text("Not connected",14,palette.secondary);battery=text("",14,palette.secondary);status.addView(connection,new LinearLayout.LayoutParams(0,-2,1));status.addView(battery);add(body,status,12);
+  LinearLayout instrument=row();instrument.setGravity(Gravity.TOP);temperature=text("—",76,palette.ink);temperature.setTypeface(Typeface.create("sans-serif-condensed",0));temperature.setLetterSpacing(-0.03f);temperature.setMaxLines(1);temperature.setAutoSizeTextTypeUniformWithConfiguration(40,76,2,android.util.TypedValue.COMPLEX_UNIT_SP);instrument.addView(temperature,new LinearLayout.LayoutParams(0,dp(132),1.45f));
+  LinearLayout details=Ui.column(this);details.setPadding(dp(16),0,0,0);target=text("—",22,palette.ink);activeProfile=text("—",17,palette.ink);duration=text("—",17,palette.ink);for(TextView t:new TextView[]{target,activeProfile,duration}){t.setMaxLines(2);t.setEllipsize(android.text.TextUtils.TruncateAt.END);}add(details,text("Target",12,palette.secondary),0);add(details,target,4);add(details,text("Profile",12,palette.secondary),12);add(details,activeProfile,4);add(details,text("Duration",12,palette.secondary),12);add(details,duration,4);instrument.addView(details,new LinearLayout.LayoutParams(0,-2,1));add(body,instrument,28);
+  LinearLayout timing=row();sessionState=text("Not connected",16,palette.secondary);sessionTime=text("—",24,palette.ink);sessionTime.setTypeface(Typeface.MONOSPACE);timing.addView(sessionState,new LinearLayout.LayoutParams(0,-2,1));timing.addView(sessionTime);add(body,timing,24);
+  heatProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);heatProgress.setMax(1000);heatProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(palette.ink));heatProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(palette.line));add(body,heatProgress,12);
+  LinearLayout controls=row();start=Ui.button(this,"Connect",true);end=button("End");pair(controls,start,end,56);add(body,controls,24);start.setOnClickListener(v->{if(!PeakService.snapshot(this).connected)connectSaved();else confirmStart();});end.setOnClickListener(v->PeakService.request(this,PeakService.END,-1));
+  message=text("",13,palette.secondary);message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);add(body,message,12);
+  LinearLayout favHeader=row();TextView fh=text("Favourites",20,palette.ink);favHeader.addView(fh,new LinearLayout.LayoutParams(0,-2,1));Button edit=button("Edit");edit.setOnClickListener(v->editFavourites());favHeader.addView(edit);add(body,favHeader,28);quickProfiles=Ui.column(this);add(body,quickProfiles,8);
  }
- private void confirmStart(){
-  Store.Snapshot s=PeakService.snapshot(this);
-  if(s.seen<=0||!SessionGate.canStart(s.connected,s.busy,SystemClock.elapsedRealtime()-s.seen,s.state,s.selected,s.selected,s.current().valid)){toast("Connect and select a profile while your Peak Pro is idle first");return;}
-  int selected=s.selected;Store.Profile p=s.current();if(startDialog!=null&&startDialog.isShowing())return;
-  startDialog=new AlertDialog.Builder(this).setTitle("Start "+p.name+"?").setMessage(p.details(Store.fahrenheit(this))+"\n\nThis will start heating your Peak Pro. Make sure it is upright and ready.").setNegativeButton("Cancel",null).setPositiveButton("Start heating",(d,w)->PeakService.request(this,PeakService.START,selected)).create();startDialog.show();
+ private void buildProfiles(LinearLayout body){heading(body,"Profiles");add(body,text("Stored on your Peak Pro",14,palette.secondary),8);profiles=Ui.column(this);add(body,profiles,24);Button fav=button("Edit favourites");add(body,fav,24);fav.setOnClickListener(v->editFavourites());refresh=button("Refresh profiles");add(body,refresh,8);refresh.setOnClickListener(v->PeakService.request(this,PeakService.REFRESH,-1));}
+ private void buildSettings(LinearLayout body){
+  heading(body,"Settings");add(body,text("Appearance",20,palette.ink),28);LinearLayout themes=row();String[] modes={"dark","light","system"},labels={"Dark","Light","Phone"};for(int i=0;i<3;i++){String mode=modes[i];Button b=button(labels[i]);b.setSelected(Store.prefs(this).getString("theme","dark").equals(mode));b.setOnClickListener(v->{if(mode.equals(Store.prefs(this).getString("theme","dark")))return;Store.prefs(this).edit().putString("theme",mode).apply();PeakWidget.updateAll(this);recreate();});LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(48),1);lp.setMarginEnd(dp(i==2?0:8));themes.addView(b,lp);}add(body,themes,12);
+  Switch compact=toggle(body,"Compact widget",Store.prefs(this).getBoolean("compact_widget",false),24);compact.setOnCheckedChangeListener((b,on)->{Store.prefs(this).edit().putBoolean("compact_widget",on).apply();PeakWidget.applyMode(this);PeakWidget.updateAll(this);});
+  Switch units=toggle(body,"Use Fahrenheit",Store.fahrenheit(this),12);units.setOnCheckedChangeListener((b,on)->{Store.prefs(this).edit().putBoolean("fahrenheit",on).apply();lastSignature="";render();PeakWidget.updateAll(this);});
+  Button widget=button("Add home-screen widget");add(body,widget,20);widget.setOnClickListener(v->addWidget());add(body,text("Resize the widget to show more profiles. Samsung stacks use widgets of the same size.",13,palette.secondary),12);
+  Ui.line(body,28);add(body,text("App updates",20,palette.ink),24);add(body,text("Version "+version(),13,palette.secondary),8);TextView updateStatus=text("",13,palette.secondary);add(body,updateStatus,12);ProgressBar progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setIndeterminate(true);progress.setVisibility(View.GONE);add(body,progress,8);Button check=button("Check for updates"),install=button("Install downloaded update");add(body,check,8);add(body,install,8);updater=new UpdateController(this,updateStatus,check,install,progress);
+  Switch auto=toggle(body,"Check updates on open",Store.prefs(this).getBoolean("auto_updates",false),12);auto.setOnCheckedChangeListener((b,on)->Store.prefs(this).edit().putBoolean("auto_updates",on).apply());if(Store.prefs(this).getBoolean("auto_updates",false)&&Store.prefs(this).getBoolean("intro_seen",false))handler.postDelayed(()->{if(resumed)updater.check(true);},800);
+  Ui.line(body,28);add(body,text("Device",20,palette.ink),24);Button choose=button("Choose device"),disconnect=button("Disconnect");add(body,choose,12);add(body,disconnect,8);choose.setOnClickListener(v->chooseDevice());disconnect.setOnClickListener(v->PeakService.request(this,PeakService.DISCONNECT,-1));Button help=button("Help & privacy");add(body,help,24);help.setOnClickListener(v->showHelp());Button licence=button("Open-source notices");add(body,licence,8);licence.setOnClickListener(v->showLicences());add(body,text("Independent app. Live hardware validation is pending.",12,palette.secondary),20);
  }
+ private Switch toggle(LinearLayout parent,String label,boolean checked,int top){Switch s=new Switch(this);s.setText(label);s.setTextSize(15);s.setTextColor(palette.ink);s.setMinHeight(dp(48));s.setChecked(checked);add(parent,s,top);return s;}
+ private String version(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "—";}}
+ private void chooseDevice(){if(PeakService.instance!=null){toast("Disconnect before choosing another device");return;}beginScan();}
+ private void addWidget(){AppWidgetManager m=getSystemService(AppWidgetManager.class);if(m.isRequestPinAppWidgetSupported())m.requestPinAppWidget(new ComponentName(this,PeakWidget.class),null,null);else new AlertDialog.Builder(this).setTitle("Add a widget").setMessage("Long-press your home screen, open Widgets and select Puffco+.").setPositiveButton("OK",null).show();}
+ private void showPage(int page){selectedPage=Math.max(0,Math.min(2,page));for(int i=0;i<3;i++){pages[i].setVisibility(i==selectedPage?View.VISIBLE:View.GONE);nav[i].setSelected(i==selectedPage);nav[i].setTextColor(i==selectedPage?palette.ink:palette.secondary);nav[i].setContentDescription(new String[]{"Control","Profiles","Settings"}[i]+(i==selectedPage?" tab, selected":" tab"));}}
+ private void render(){renderSnapshot(PeakService.snapshot(this));}
+ private void renderSnapshot(Store.Snapshot s){
+ boolean live=s.fresh(),f=Store.fahrenheit(this);Store.Profile p=s.current();connection.setText(live?"Connected":s.connected?"Readings unavailable":s.busy?"Connecting…":"Not connected");battery.setText(live&&s.battery>=0?s.battery+"%":"");temperature.setText(live?Store.formatTemp(s.temp,f):"—");target.setText(p.valid?Store.formatTemp(p.temp,f):"—");activeProfile.setText(s.selected>=0?p.name:"—");duration.setText(p.valid?p.duration+" sec":"—");sessionState.setText(live?Protocol.stateName(s.state):"Not connected");sessionTime.setText(live&&s.state==7&&Float.isFinite(s.elapsed)?Protocol.clock(s.elapsed):live&&Protocol.active(s.state)&&Float.isFinite(s.total)&&Float.isFinite(s.elapsed)?Protocol.clock(Math.max(0,s.total-s.elapsed)):live&&p.valid?Protocol.clock(p.duration):"—");
+  float fraction=0;if(live&&s.state==7&&p.valid)fraction=s.temp/p.temp;else if(live&&Protocol.active(s.state)&&s.total>0&&Float.isFinite(s.elapsed))fraction=(s.total-s.elapsed)/s.total;heatProgress.setProgress((int)(1000*Math.max(0,Math.min(1,fraction))));
+  start.setText(s.connected?"Start":s.busy?"Connecting…":"Connect");start.setEnabled(s.connected?(live&&!s.busy&&Protocol.idle(s.state)&&p.valid):!s.busy);end.setEnabled(s.connected);boolean heating=s.connected&&(!live||Protocol.active(s.state));end.setBackground(Ui.action(this,heating));end.setTextColor(s.connected?(heating?palette.actionInk:palette.secondary):palette.disabled);refresh.setEnabled(live&&!s.busy);if(startDialog!=null&&startDialog.isShowing()&&(!live||s.busy||!Protocol.idle(s.state)))startDialog.dismiss();
+  String msg=s.message;if(msg.isEmpty()&&!live)msg=Store.prefs(this).getString("last_message","");if(msg.equals("Disconnected")||msg.startsWith("Connected.")||msg.startsWith("Selected "))msg="";message.setText(msg);message.setVisibility(msg.isEmpty()?View.GONE:View.VISIBLE);
+  StringBuilder signature=new StringBuilder(s.selected+":"+s.state+":"+live+":"+s.busy+":"+f+Arrays.toString(Store.favourites(this)));for(Store.Profile x:s.profiles)signature.append(x.name).append(x.temp).append(x.duration).append(x.valid);if(!signature.toString().equals(lastSignature)){lastSignature=signature.toString();profiles.removeAllViews();quickProfiles.removeAllViews();for(Store.Profile x:s.profiles)addProfile(profiles,x,s);int[] favourites=Store.favourites(this);for(int j=0;j<Math.min(2,favourites.length);j++)addProfile(quickProfiles,s.profiles[favourites[j]],s);if(favourites.length==0)add(quickProfiles,text("Choose profiles with Edit.",14,palette.secondary),8);}
+ }
+ private void addProfile(LinearLayout parent,Store.Profile p,Store.Snapshot state){Button b=button(p.name+"\n"+p.details(Store.fahrenheit(this)));b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setSelected(state.selected==p.slot);b.setContentDescription("Select "+p.name+", "+p.details(Store.fahrenheit(this)));b.setEnabled(state.fresh()&&!state.busy&&Protocol.idle(state.state)&&p.valid);b.setOnClickListener(v->PeakService.request(this,PeakService.SELECT,p.slot));add(parent,b,8);}
+ private void confirmStart(){Store.Snapshot s=PeakService.snapshot(this);if(s.seen<=0||!SessionGate.canStart(s.connected,s.busy,SystemClock.elapsedRealtime()-s.seen,s.state,s.selected,s.selected,s.current().valid)){toast("Connect and select a profile while your Peak Pro is idle first");return;}int slot=s.selected;Store.Profile p=s.current();if(startDialog!=null&&startDialog.isShowing())return;startDialog=new AlertDialog.Builder(this).setTitle("Start "+p.name+"?").setMessage(p.details(Store.fahrenheit(this))+"\n\nYour Peak Pro will start heating.").setNegativeButton("Cancel",null).setPositiveButton("Start heating",(d,w)->PeakService.request(this,PeakService.START,slot)).create();startDialog.show();}
+ private void showHelp(){new AlertDialog.Builder(this).setTitle("Help & privacy").setMessage("Close Puffco Connect before pairing. Enable pairing mode on your Peak Pro if it does not appear. Nearby devices permission is required.\n\nEnd stops heating when the Bluetooth command succeeds. If the connection drops, use the device button. Disconnecting Bluetooth does not stop a heat cycle. Pause is not supported. Temperature is not a guarantee that the chamber is safe to touch or clean.\n\nOnly the four device profiles are read. Sync cloud-only profiles with Puffco Connect first. No firmware or saved heat-setting writes are made.\n\nDevice information and preferences stay in app-private storage. No analytics, advertising or location collection. Internet is used only for GitHub app updates; no device readings are uploaded. GitHub receives normal request data such as IP address. Android asks before installing an update.\n\nUninstalling clears local data. Backup is disabled. Live behaviour still needs verification on your hardware.").setPositiveButton("Close",null).show();}
  private boolean permissions(){return checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)==PackageManager.PERMISSION_GRANTED&&checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)==PackageManager.PERMISSION_GRANTED;}
  private void requestBluetooth(boolean scan){scanAfterPermission=scan;requestPermissions(new String[]{Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_CONNECT},10);}
  @Override public void onRequestPermissionsResult(int request,String[] names,int[] grants){super.onRequestPermissionsResult(request,names,grants);if(request==10){if(permissions()){if(scanAfterPermission)beginScan();else connectSaved();}else toast("Nearby devices permission is required to connect");}}

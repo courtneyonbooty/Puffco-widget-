@@ -17,7 +17,7 @@ public final class PeakService extends Service {
  private ScheduledFuture<?> polling;
  private long nextSlow,lastStartAttempt; private volatile boolean stopping;
  static Store.Snapshot snapshot(Context c){PeakService i=instance;return i==null?Store.cached(c):i.published;}
- static void request(Context c,String action,int slot){Intent i=new Intent(c,PeakService.class).setAction(action).putExtra("slot",slot);try{c.startForegroundService(i);}catch(Exception e){android.widget.Toast.makeText(c,"Open Peak Widget to reconnect first",android.widget.Toast.LENGTH_LONG).show();}}
+ static void request(Context c,String action,int slot){Intent i=new Intent(c,PeakService.class).setAction(action).putExtra("slot",slot);try{c.startForegroundService(i);}catch(Exception e){android.widget.Toast.makeText(c,"Open Puffco+ to reconnect first",android.widget.Toast.LENGTH_LONG).show();}}
  @Override public void onCreate(){super.onCreate();instance=this;state=Store.cached(this);publish();NotificationManager nm=getSystemService(NotificationManager.class);nm.createNotificationChannel(new NotificationChannel("connection","Peak Pro connection",NotificationManager.IMPORTANCE_LOW));}
  @Override public int onStartCommand(Intent intent,int flags,int id){
   if(checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){stopSelf();return START_NOT_STICKY;}
@@ -113,7 +113,7 @@ public final class PeakService extends Service {
   PendingIntent end=PendingIntent.getForegroundService(this,2,new Intent(this,PeakService.class).setAction(END),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
   PendingIntent disconnect=PendingIntent.getForegroundService(this,3,new Intent(this,PeakService.class).setAction(DISCONNECT),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
   String text=s.connected?Protocol.stateName(s.state)+" • "+Store.formatTemp(s.temp,Store.fahrenheit(this))+" • "+(s.battery>=0?s.battery+"%":"Battery —"):s.status;
-  return new Notification.Builder(this,"connection").setSmallIcon(R.drawable.ic_peak).setContentTitle("Peak Widget").setContentText(text).setContentIntent(pi).setOnlyAlertOnce(true).setOngoing(true).addAction(new Notification.Action.Builder(null,"End",end).build()).addAction(new Notification.Action.Builder(null,"Disconnect",disconnect).build()).build();
+  return new Notification.Builder(this,"connection").setSmallIcon(R.drawable.ic_peak).setContentTitle("Puffco+").setContentText(text).setContentIntent(pi).setOnlyAlertOnce(true).setOngoing(true).addAction(new Notification.Action.Builder(null,"End",end).build()).addAction(new Notification.Action.Builder(null,"Disconnect",disconnect).build()).build();
  }
  private void shutdown(String why){
   if(stopping)return;stopping=true;if(polling!=null)polling.cancel(false);if(ble!=null){ble.close();ble=null;}
