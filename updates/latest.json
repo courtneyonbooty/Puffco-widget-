@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "packageName": "com.zeus.peakwidget",
+  "versionCode": 3,
+  "versionName": "0.3.0",
+  "minSdk": 31,
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.3.0.apk",
+  "sha256": "0f9509a10da1427781ce96c99f626a2b465cec08cae95e0dac852993b00207c8",
+  "sizeBytes": 66686,
+  "releaseNotes": "In-app updates\n\u2022 Check for new versions and view release notes.\n\u2022 Download and verify updates, then open Android\u2019s installer.\n\u2022 Optional checks when the app opens.\n\nResponsive home-screen widget\n\u2022 Tiny, compact and full layouts adapt as you resize.\n\u2022 Smaller minimum size for short strips and Samsung widget stacks.\n\u2022 Essential controls stay visible; smaller layouts hide extra details.\n\nBluetooth control still requires testing with your Peak Pro. Pause is not supported.",
+  "publishedAt": "2026-12-02T20:36:00.078352+00:00"
+}

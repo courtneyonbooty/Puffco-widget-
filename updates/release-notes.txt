@@ -1,0 +1,11 @@
+In-app updates
+• Check for new versions and view release notes.
+• Download and verify updates, then open Android’s installer.
+• Optional checks when the app opens.
+
+Responsive home-screen widget
+• Tiny, compact and full layouts adapt as you resize.
+• Smaller minimum size for short strips and Samsung widget stacks.
+• Essential controls stay visible; smaller layouts hide extra details.
+
+Bluetooth control still requires testing with your Peak Pro. Pause is not supported.

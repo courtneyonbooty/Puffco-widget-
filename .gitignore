@@ -1,0 +1,10 @@
+build/
+dist/
+*.p12
+*.jks
+local.properties
+
+private/
+qa/
+*.idsig
+*signing_password*
