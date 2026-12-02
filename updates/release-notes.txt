@@ -1,13 +1,10 @@
-Puffco+
-New name and your new logo. Your existing settings and favourites are preserved.
+Favourite tiles
+Medium and large widgets now show individual tiles for up to three favourite presets instead of a scrolling list. The short strip shows your first two favourites.
 
-Dark and light redesign
-Choose Dark, Light or Phone in Settings. The app and all widget sizes use the same neutral theme.
+Choose your favourites
+Profiles now has a Favourites section. Add, remove and reorder up to three saved device profiles. Existing selections keep their order; if you had four, the first three are kept.
 
-Control, profiles and settings
-The app now has separate screens. Temperature is the main readout; device settings and updates are in Settings.
+One Start / End button
+The widget starts heating directly without opening the app or asking for confirmation. While heating it changes to End; when idle it returns to Start. The app also uses a single changing button. No Pause button.
 
-Scrollable widget profiles
-Medium and large widgets show a scrollable list of the four saved device profiles. The list fills the available height, with Start/End controls kept at the bottom. Small strips keep two favourite shortcuts.
-
-Start still asks for confirmation. Pause is not supported. Live Bluetooth and One UI stack behaviour need checking on your own device.
+The widget requires a connected device and fresh readings to start. Pairing or reconnecting still uses the app. Live Bluetooth and Samsung stack behaviour need checking on your device.

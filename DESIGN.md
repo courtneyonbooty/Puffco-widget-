@@ -29,7 +29,7 @@ Theme choices: Dark, Light, Phone. Default Dark. ThemeSpec.java is the source fo
 
 ## 4. Spatial Grid & Geometry
 - Phone gutter: 20dp. Internal grouping: 8/12/16/24/32dp. Content is width-constrained and vertically scrollable within each screen.
-- Main motif: one temperature instrument, one primary action, open specification/profile rows with dividers. No nested card stacks.
+- Main motif: one temperature instrument, one changing Start/End action, open specification/profile rows with dividers. No nested card stacks.
 - Radii: 12dp controls, 20dp panels, 24dp widget shell. No shadows or glows.
 - Bottom navigation stays outside the scroll container. Insets include status/navigation bars and display cutouts.
 - Touch targets: 48dp where space permits; widget profile chips >=44dp. Tiny widget still fits a 140 × 64dp content area. Every responsive layout remains independently measured.
@@ -46,4 +46,4 @@ Theme choices: Dark, Light, Phone. Default Dark. ThemeSpec.java is the source fo
 - Native app/widgets, not a WebView. Existing Bluetooth command gates and updater validation remain authoritative.
 
 ## Verification notes
-The referenced web scanner does not support Android Java/XML (zero UI files scanned); its numeric score is not evidence for this app. Native layout/collection tests, explicit contrast math and screenshots are the delivery checks. Body text is >=4.5:1 in both palettes. The approved large and medium widgets use a native ListView with stable profile IDs and bounded touch rows. Its height is flexible; controls remain below it.
+The referenced web scanner does not support Android Java/XML (zero UI files scanned); its numeric score is not evidence for this app. Native layout/collection tests, explicit contrast math and screenshots are the delivery checks. Body text is >=4.5:1 in both palettes. Large and medium widgets use three individual favourite tiles with equal widths and flexible height. One Start/End control remains beneath them. Favourite selection is capped at three in both stored data and the app picker. Widget commands trigger directly without opening a confirmation screen; the existing service validates Start before heating.

@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p build/test
-javac --release 8 -d build/test src/com/zeus/peakwidget/Protocol.java src/com/zeus/peakwidget/SessionGate.java src/com/zeus/peakwidget/UpdatePolicy.java src/com/zeus/peakwidget/WidgetSizing.java src/com/zeus/peakwidget/ThemeSpec.java tests/ProtocolTest.java tests/SessionGateTest.java tests/UpdatePolicyTest.java tests/WidgetSizingTest.java tests/ThemeSpecTest.java
+javac --release 8 -d build/test src/com/zeus/peakwidget/Protocol.java src/com/zeus/peakwidget/SessionGate.java src/com/zeus/peakwidget/UpdatePolicy.java src/com/zeus/peakwidget/WidgetSizing.java src/com/zeus/peakwidget/ThemeSpec.java tests/ProtocolTest.java tests/SessionGateTest.java tests/UpdatePolicyTest.java tests/WidgetSizingTest.java tests/ThemeSpecTest.java src/com/zeus/peakwidget/Favourites.java src/com/zeus/peakwidget/SessionControl.java tests/FavouritesTest.java
 fixture=$(python3 - <<'PY'
 import hashlib
 print(hashlib.sha256(bytes.fromhex('64c6456256f26f5b1ca12737a5dd71fb')+bytes(range(16))).digest()[:16].hex())
@@ -13,5 +13,6 @@ java -cp build/test com.zeus.peakwidget.SessionGateTest
 java -cp build/test com.zeus.peakwidget.UpdatePolicyTest
 java -cp build/test com.zeus.peakwidget.WidgetSizingTest
 java -cp build/test com.zeus.peakwidget.ThemeSpecTest
+java -cp build/test com.zeus.peakwidget.FavouritesTest
 python3 tests/check_manifest.py
 python3 tests/check_design.py

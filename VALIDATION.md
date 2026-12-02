@@ -1,4 +1,4 @@
-# Validation — Peak Widget 0.5.0
+# Validation — Puffco+ 0.6.0
 
 Build date: 2 December 2026.
 
@@ -32,3 +32,9 @@ The referenced web audit CLI does not scan Android Java/XML, so its zero-file nu
 ## Puffco+ branding
 
 The launcher/app label, update dialogs and connection notification now say Puffco+. The launcher artwork is the supplied P+ symbol with its wordmark removed using the built-in image editor. The prompt preserved the P/plus silhouette and spectral accent on black, with no text. Package ID, original signing certificate, stored preferences, update URL and Bluetooth command rules remain unchanged. Build and signature checks were repeated after adding the final symbol-only icon.
+
+## Version 0.6.0 checks
+
+All host suites pass after the favourite tile and single-control change: 38 protocol, 24 Start eligibility, 28 update-policy, 21 size-selection, theme checks, favourite limit/migration/order and Start/End state transitions, manifest and 44 contrast/tile/control checks. Widget Start and End are bound to immutable direct foreground-service intents; Start carries the expected selected slot into the existing worker validation. Ineligible connected Start has its click handler cleared. Stale connected states retain End. The signing identity and package remain unchanged.
+
+The Android instrumentation source was updated for fixed favourite tiles and one control; no new passing native/emulator result is claimed. Physical Bluetooth, launcher resizing and One UI stacks remain unverified on an attached device. The supplied symbol-only launcher icon and neutral themes are retained.

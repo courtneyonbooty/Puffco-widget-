@@ -1,8 +1,8 @@
 # Puffco+
 
-Independent native Android companion for a modern Lorax-capable Puffco Peak Pro. Android 12+, including Samsung S24. Version 0.5.0 redesigns the app and widgets in neutral dark and light themes. Medium and large widgets have scrollable profile lists. In-app updates and responsive small strips are included. This remains a device-test build; live Bluetooth behaviour needs verification on the owner's Peak Pro.
+Independent native Android companion for a modern Lorax-capable Puffco Peak Pro. Android 12+, including Samsung S24. Version 0.6.0 redesigns the app and widgets in neutral dark and light themes. Medium and large widgets have up to three favourite tiles. In-app updates and responsive small strips are included. This remains a device-test build; live Bluetooth behaviour needs verification on the owner's Peak Pro.
 
-[Download the updater-enabled APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.5.0.apk)
+[Download the updater-enabled APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.6.0.apk)
 
 ## Setup
 
@@ -10,7 +10,7 @@ Already on 0.3.0 or newer? Open **App updates → Check for updates**, download 
 
 For an initial installation or manual fallback, install this APK over your existing Puffco+ installation. The package and signing key are unchanged, so Android can preserve your settings. This one manual installation adds the updater; later builds can be downloaded inside the app.
 
-Open Puffco+, grant Nearby devices, close Puffco Connect, and choose your own Peak Pro. Readings and four on-device profiles appear after authentication. Check their names, temperatures and durations before the first heat cycle. Tap a profile to select it; tap Start to confirm heating. End sends an abort. No heating command is automatically replayed.
+Open Puffco+, grant Nearby devices, close Puffco Connect, and choose your own Peak Pro. Readings and four on-device profiles appear after authentication. Check their names, temperatures and durations before the first heat cycle. Tap a profile to select it; tap Start in the app to confirm heating (the widget starts directly). End sends an abort. No heating command is automatically replayed.
 
 Leave with Home to keep the Bluetooth connection running. Disconnect when finished. Swiping the app away disconnects the service. Bluetooth disconnection does not end a heating cycle: use the Peak Pro's physical control if the connection or End confirmation fails. A temperature reading does not certify that the chamber is safe to touch or clean.
 
@@ -18,7 +18,7 @@ Leave with Home to keep the Bluetooth connection running. Disconnect when finish
 
 Control, Profiles and Settings are separate screens with fixed bottom navigation. Choose Dark, Light or Phone in Settings. The app and widgets use the same choice; Dark is the default. Temperature remains the main readout. Device pairing, units, widget preferences, privacy and updates are available in Settings.
 
-Start still requires a fresh idle device, a validated selected profile and explicit confirmation. Theme changes and page navigation do not issue heat commands or reset saved profiles.
+Start requires a fresh idle device and a validated selected profile. Widget Start/End trigger directly through the connected service; app Start retains a confirmation. Theme changes and page navigation do not issue heat commands or reset saved profiles.
 
 ## Resize and Samsung stacks
 
@@ -26,14 +26,16 @@ Tap Add widget, or use your launcher's Widgets picker. Long-press and drag the r
 
 | Layout | Minimum content size | Contents |
 | --- | --- | --- |
-| Tiny | 140 × 64 dp | Temperature/state/timer text, Start, End, reading age; tap text to open profiles |
-| Short strip | 260 × 64 dp | Live temperature/timer, first two favourites, Start and End; favourites appear when connected |
-| Medium | 250 × 160 dp | Battery, temperature/timer, scrollable device-profile list, Connect or Start/End |
-| Large | 250 × 400 dp | Large temperature instrument, scrollable device-profile list and controls |
+| Tiny | 140 × 64 dp | Temperature/state/timer text, Start/End button, reading age; tap text to open profiles |
+| Short strip | 260 × 64 dp | Live temperature/timer, first two favourites, Start/End button; favourites appear when connected |
+| Medium | 250 × 160 dp | Battery, temperature/timer, three favourite tiles, Connect or Start/End button |
+| Large | 250 × 400 dp | Large temperature instrument, three favourite tiles and one Start/End button |
 
-The short strip uses your first two favourite profiles in their saved order. Pick and reorder favourites in the app. With fewer than two favourites selected, only those selected are shown. Tap a profile to select it; it does not heat until Start is confirmed. The square button is End, not Pause.
+The short strip uses your first two favourite profiles in their saved order. Pick and reorder favourites in the app. With fewer than two favourites selected, only those selected are shown. Tap a profile to select it; selecting it does not heat. Tap Start on the widget to heat immediately; that same button changes to End during a session. There is no Pause button.
 
-Larger accessibility fonts raise the large-widget threshold. At short or narrow sizes the widget uses the tiny layout; it does not squeeze a full panel into the space. Exact grid cell counts depend on your launcher and home-screen grid. The Compact widget toggle suppresses the large instrument even when extra space is available. Medium and large lists take the remaining height, with controls anchored below. They use the four device slots, stable row IDs and the native Android collection API. Tapping a row selects a profile; it never starts heating. While disconnected, a row opens pairing. During heating, profile changes remain blocked by the existing device-state gate.
+Larger accessibility fonts raise the large-widget threshold. At short or narrow sizes the widget uses the tiny layout; it does not squeeze a full panel into the space. Exact grid cell counts depend on your launcher and home-screen grid. The Compact widget toggle suppresses the large instrument even when extra space is available. Medium and large widgets use up to three individual favourite tiles that expand into the available height. Choose them in Profiles → Favourites, with Add / edit favourites and Reorder saved. The limit is three, including when migrating older four-favourite selections (the first three are retained). Only saved device profiles can be favourites. The short strip displays the first two, and the tiny layout prioritises its readout and Start/End control. Selecting a tile changes the profile without heating. During a session the existing service blocks profile changes.
+
+The widget Start control sends a command directly with the selected slot; the service rechecks connection, fresh telemetry, idle state and selected profile settings immediately before sending heat. No app page or confirmation opens. End is also direct, and remains available with stale telemetry while connected. If disconnected, Connect opens the app for pairing/reconnection. No command is saved for replay after reconnecting.
 
 On Samsung One UI, resize Puffco+ and the other widget to the same cell size, then long-press and choose Create stack / Edit stack, or add it to a matching stack. The app uses a normal resizable Android widget with a 140 × 64 dp resize minimum. Stack availability is controlled by Samsung's launcher; it has not been verified on the owner's physical S24.
 
@@ -63,7 +65,7 @@ Set `ANDROID_HOME`, `PEAK_KEYSTORE` and `PEAK_KEYSTORE_PASS` in your environment
 ./tests/run.sh
 ./build.sh
 python3 tests/check_apk.py
-python3 scripts/prepare_update.py dist/PeakWidget-0.5.0.apk
+python3 scripts/prepare_update.py dist/PeakWidget-0.6.0.apk
 ```
 
 See [VALIDATION.md](VALIDATION.md) for completed checks and remaining device tests. Protocol attribution and MIT notices are in `assets/THIRD_PARTY_NOTICES.txt` and inside the app. Puffco+ is not affiliated with or endorsed by Puffco.

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 5,
-  "versionName": "0.5.0",
+  "versionCode": 6,
+  "versionName": "0.6.0",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.5.0.apk",
-  "sha256": "378fbfa7a47174ce514c7c73d4fb5e65d1cf391c510fb319ee388c738b41186a",
-  "sizeBytes": 464682,
-  "releaseNotes": "Puffco+\nNew name and your new logo. Your existing settings and favourites are preserved.\n\nDark and light redesign\nChoose Dark, Light or Phone in Settings. The app and all widget sizes use the same neutral theme.\n\nControl, profiles and settings\nThe app now has separate screens. Temperature is the main readout; device settings and updates are in Settings.\n\nScrollable widget profiles\nMedium and large widgets show a scrollable list of the four saved device profiles. The list fills the available height, with Start/End controls kept at the bottom. Small strips keep two favourite shortcuts.\n\nStart still asks for confirmation. Pause is not supported. Live Bluetooth and One UI stack behaviour need checking on your own device.",
-  "publishedAt": "2026-12-02T22:39:37.701687+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.6.0.apk",
+  "sha256": "0103f882e95556a71f796f7f01bba224299658a07c51a9adce8d53d11112f964",
+  "sizeBytes": 464603,
+  "releaseNotes": "Favourite tiles\nMedium and large widgets now show individual tiles for up to three favourite presets instead of a scrolling list. The short strip shows your first two favourites.\n\nChoose your favourites\nProfiles now has a Favourites section. Add, remove and reorder up to three saved device profiles. Existing selections keep their order; if you had four, the first three are kept.\n\nOne Start / End button\nThe widget starts heating directly without opening the app or asking for confirmation. While heating it changes to End; when idle it returns to Start. The app also uses a single changing button. No Pause button.\n\nThe widget requires a connected device and fresh readings to start. Pairing or reconnecting still uses the app. Live Bluetooth and Samsung stack behaviour need checking on your device.",
+  "publishedAt": "2026-12-02T22:47:39.259760+00:00"
 }
