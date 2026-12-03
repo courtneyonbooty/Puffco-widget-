@@ -42,3 +42,11 @@ Implement only Solid=1, Breathing=5 and Circling=7 as selectable effects. Write 
 Reviewed the reference site https://puffsn0w.terpscoops.com/ public `puffco-ble.js`, `curve-governor.js` and `curves-data.js`, independent Peak Control field registry and puffco_py client. Used protocol facts, not copied reference-site implementation. `/p/app/thc/temp` is the volatile float32°C session target; `/p/app/htr/tcmd` is read-only heater target; `/p/app/tmpo` and `/p/app/timo` are bounded overrides. Stealth uses `/u/app/ui/stlm`, global brightness the four-byte `/u/app/ui/lbrt`. No guessed integer fallback, repeated flash writes, unverified zone mapping or arbitrary firmware writes are shipped. Physical response remains unverified.
 
 ZXing Core 3.5.4 supplies local typed QR decoding/encoding; source/hash and full Apache 2.0 license are bundled. QR payloads cannot execute URLs or start heating.
+
+## 0.11.0 focused parity and status work
+
+Exact reference tables and gesture observations were supplied in PuffcoPlus_Heating_Curves_1to1_Implementation_Prompt.md, describing the inspected demo at https://puffsn0w.terpscoops.com/demo. The five template tables are implemented as canonical double-Celsius data, with independent interpolation checks at 16.5/25/40 seconds. No third-party editor source/assets were copied. Local v2 QR format is not advertised as cross-app compatible.
+
+Physical stop guidance is grounded in Puffco's primary Peak Pro support article: https://puffco.zendesk.com/hc/en-us/articles/360056110534-How-do-I-use-my-Puffco-Peak-Pro (press and hold the device button to exit a heat cycle). No unsupported hold duration is invented.
+
+Device naming reads Android's Bluetooth peer name after connection and during existing profile refreshes. This is metadata access, not a new Lorax command or promise to decode firmware-only nicknames. Connection indicators and spinner drawing are local presentation. Analytics reuses observed state transitions in the existing owner service and never infers a dab from a Start request or decorative animation. The two-minute quiet polling policy limits detection of short physical-button sessions; this is disclosed in the UI.

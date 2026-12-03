@@ -126,7 +126,7 @@ public final class PeakService extends Service {
         this.state.state = Protocol.u8(this.ble.read(Protocol.STATE));
         this.state.connected = true;
         this.state.status = "Connected";
-        this.state.device = Store.prefs(this).getString("device_name", "Peak Pro");
+        this.state.device = DeviceNames.connected(this,string);
         readProfiles();
         poll();
         if (!this.endQueued.get()) {
@@ -587,6 +587,7 @@ public final class PeakService extends Service {
             throw new IllegalStateException("Device readings are too slow to validate");
         }
         this.state.seen = jElapsedRealtime;
+        AnalyticsStore.observe(this,this.state);
         this.idlePolicy.observe(iU8, iU82, SystemClock.elapsedRealtime());
         this.state.status = "Connected";
         int i = this.state.current().color;
@@ -675,6 +676,7 @@ public final class PeakService extends Service {
     }
 
     private void readProfiles() throws Exception {
+        this.state.device=DeviceNames.connected(this,Store.prefs(this).getString("address",""));
         this.state.busy = true;
         publish();
         for (int i = 0; i < 4 && !this.endQueued.get(); i++) {
@@ -943,6 +945,7 @@ public final class PeakService extends Service {
     }
 
     private void shutdown(String str) {
+        AnalyticsStore.disconnected(this);
         TraceStore.save(this, trace);
         if (this.stopping) {
             return;
@@ -1085,6 +1088,8 @@ public final class PeakService extends Service {
     private void tickCurve() throws Exception {
         final CurveRunner curveRunner = this.curve;
         curveRunner.tick(SystemClock.elapsedRealtime(), this.state.state, this.state.selected, this.state.elapsed, this.state.fresh(), this.state.deviceTarget, new CurveRunner.Io() {
+            @Override public boolean stopped(){return PeakService.this.state.connected&&PeakService.this.state.fresh()&&Protocol.idle(PeakService.this.state.state);}
+
             @Override
             public boolean cancelled() {
                 return PeakService.this.endQueued.get() || PeakService.this.stopping || PeakService.this.curve != curveRunner;
@@ -1278,6 +1283,7 @@ public final class PeakService extends Service {
 
     @Override
     public void onDestroy() {
+        AnalyticsStore.disconnected(this);
         boolean z = this.curve != null && this.curve.active;
         if (z) {
             this.curve.interrupted("Service stopped");

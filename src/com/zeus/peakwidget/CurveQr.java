@@ -28,12 +28,12 @@ final class CurveQr {
         enumMap.put(DecodeHintType.TRY_HARDER, Boolean.TRUE);
         enumMap.put(DecodeHintType.POSSIBLE_FORMATS, Collections.singletonList(BarcodeFormat.QR_CODE));
         String text = new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(luminanceSource)), enumMap).getText();
-        CurveStore.parse(text);
+        CurveProgramStore.parse(text);
         return text;
     }
 
     static Bitmap image(String str) throws Exception {
-        CurveStore.parse(str);
+        CurveProgramStore.parse(str);
         EnumMap enumMap = new EnumMap(EncodeHintType.class);
         enumMap.put(EncodeHintType.CHARACTER_SET, "UTF-8");
         enumMap.put(EncodeHintType.MARGIN, 3);

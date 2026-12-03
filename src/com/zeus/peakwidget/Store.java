@@ -86,6 +86,7 @@ final class Store {
 
     static Snapshot cached(Context context) {
         Snapshot snapshot = new Snapshot();
+        snapshot.device=DeviceNames.cached(context);
         snapshot.message = prefs(context).getString("last_message", "");
         try {
             JSONArray jSONArray = new JSONArray(prefs(context).getString("profiles", "[]"));

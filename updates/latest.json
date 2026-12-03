@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 11,
-  "versionName": "0.10.0",
+  "versionCode": 12,
+  "versionName": "0.11.0",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.10.0.apk",
-  "sha256": "729aed1e75812f0e376c2cd271ac65f520bea8b4b60ddb9fb9db455f02df7dc9",
-  "sizeBytes": 821504,
-  "releaseNotes": "Heating curves\nCreate, edit, preview and run bounded Linear or Hold curves. Playback sends live device targets and checks the reported heater response. Explicitly back up and prepare your selected profile before Start. Restore supported profile fields manually in Device & tools. Physical compatibility still needs confirmation on your Peak Pro.\n\nLive graph and sharing\nMeasured chamber and reported heater-target lines, gaps for missing data, peak/average statistics, local trace storage and JSON export. Curve JSON and local QR import/export never start heating.\n\nControl and device tools\nTarget editing, guarded session Boost, Stealth, global brightness, lantern timers, hardware metrics and supported-field backup/restore. Optional hold-to-start applies to Control only; widget actions remain direct. Unsupported lighting tables and individual zones remain unavailable.\n\nAppearance\n18 app palettes and 12 independent chart styles, with reduced motion. Widgets follow the selected surface theme and reported device profile colour during heating.\n\nPrivacy\nCamera permission is requested only when you choose Scan QR, with local decoding. Curves use a bounded wake lock. No analytics or device telemetry upload.",
-  "publishedAt": "2026-12-03T15:33:13.395454+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.0.apk",
+  "sha256": "c359aef7d4c8b20acc23b77064f7bdf1f110d619c8128e2ee6e79bfd23e94020",
+  "sizeBytes": 854272,
+  "releaseNotes": "Precise heating-curve editor\nFive exact reference templates, draggable nodes with time/temperature labels, synchronized numeric keyframes, tap-to-add, double-tap/remove and Undo. Templates stay protected; save custom copies, restore originals, rename, duplicate and share locally by JSON or QR. Off-grid values survive unit changes.\n\nClear playback controls\nPreheat and run readings sit above the graph, with Stop always accessible. Warm-up is excluded from the curve clock and completion requires confirmed device idle state. Physical firmware behaviour still needs confirmation on your Peak Pro.\n\nNamed widgets and status icons\nWidgets use the connected Bluetooth device's reported name. Compact connection/idle icons sit by the battery; connecting/reconnecting rotates locally. Removed the long idle-disconnect message. Reduced motion freezes the spinner and no extra Bluetooth polling is added.\n\nLocal dab analytics\nDaily counts, week/month/90-day views, daily breakdown and recent session history, with local export and clear controls. Counts come from observed device-ready transitions, not Start taps. Offline activity and short cycles between idle checks can be missed. History stays on your phone.",
+  "publishedAt": "2026-12-03T16:49:28.502960+00:00"
 }

@@ -1,10 +1,10 @@
 package com.zeus.peakwidget.tests;
 import android.app.*;import android.content.*;import android.content.res.Configuration;import android.content.pm.*;import android.os.*;import android.view.*;import android.widget.*;import java.lang.reflect.*;
 public final class WidgetInstrument extends Instrumentation {
- private int checks;private Throwable failure;private boolean dataOnly;
- @Override public void onCreate(Bundle args){super.onCreate(args);dataOnly=args!=null&&"true".equals(args.getString("dataOnly"));start();}
+ private int checks;private Throwable failure;private boolean dataOnly,layoutsOnly;
+ @Override public void onCreate(Bundle args){super.onCreate(args);dataOnly=args!=null&&"true".equals(args.getString("dataOnly"));layoutsOnly=args!=null&&"true".equals(args.getString("layoutsOnly"));start();}
  @Override public void onStart(){Bundle result=new Bundle();try{if(dataOnly){experienceData();result.putString("stream","PASS: "+checks+" native Experience persistence/selection checks\n");finish(Activity.RESULT_OK,result);return;}
-  runOnMainSync(()->{try{layouts();}catch(Throwable e){failure=e;}});if(failure!=null)throw new RuntimeException(failure);appScreens();lightingScreens();curveData();curveScreens();
+  runOnMainSync(()->{try{layouts();}catch(Throwable e){failure=e;}});if(failure!=null)throw new RuntimeException(failure);appScreens();lightingScreens();if(!layoutsOnly){curveData();curveScreens();}
   Context c=getTargetContext();Class<?> updater=Class.forName("com.zeus.peakwidget.UpdateController");Method cert=updater.getDeclaredMethod("requireCertificate",PackageInfo.class);cert.setAccessible(true);
 
   PackageInfo info=c.getPackageManager().getPackageInfo(c.getPackageName(),PackageManager.GET_SIGNING_CERTIFICATES);

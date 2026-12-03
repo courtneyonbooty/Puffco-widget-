@@ -12,3 +12,5 @@ assert m.find('uses-sdk').get(a+'targetSdkVersion')=='35'
 assert app.find('activity').get(a+'exported')=='true'
 provider=app.find('provider');assert provider.get(a+'exported')=='false' and provider.get(a+'grantUriPermissions')=='true'
 print('PASS: manifest permission and component checks')
+
+assert all(x.get(a+"exported")=="false" for x in app.findall("activity") if x.get(a+"name")!=".MainActivity")

@@ -17,22 +17,7 @@ final class HeatCurve {
     HeatCurve() {
     }
 
-    static ArrayList<HeatCurve> presets() {
-        ArrayList<HeatCurve> arrayList = new ArrayList<>();
-        String[] strArr = {"Step Down", "Decay", "Linear", "Dwell", "Temp Burst"};
-        float[][] fArr = {new float[]{0.0f, 18.0f, 60.0f}, new float[]{0.0f, 15.0f, 35.0f, 55.0f}, new float[]{0.0f, 60.0f}, new float[]{0.0f, 15.0f, 45.0f, 60.0f}, new float[]{0.0f, 15.0f, 25.0f, 55.0f}};
-        float[][] fArr2 = {new float[]{260.0f, 245.0f, 230.0f}, new float[]{260.0f, 248.0f, 236.0f, 225.0f}, new float[]{230.0f, 260.0f}, new float[]{230.0f, 246.0f, 246.0f, 230.0f}, new float[]{230.0f, 260.0f, 246.0f, 230.0f}};
-        for (int i = 0; i < 5; i++) {
-            HeatCurve heatCurve = new HeatCurve();
-            heatCurve.id = "preset-" + i;
-            heatCurve.name = strArr[i];
-            heatCurve.time = fArr[i];
-            heatCurve.temp = fArr2[i];
-            heatCurve.notes = "Editable example, not a validated optimal setting.";
-            arrayList.add(heatCurve);
-        }
-        return arrayList;
-    }
+    static ArrayList<HeatCurve> presets(){ArrayList<HeatCurve> out=new ArrayList<>();for(CurveProgram p:CurveProgram.presets())out.add(p.hardware());return out;}
 
     float at(float f) {
         validateGeometry();
