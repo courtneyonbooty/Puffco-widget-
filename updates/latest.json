@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 10,
-  "versionName": "0.9.0",
+  "versionCode": 11,
+  "versionName": "0.10.0",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.9.0.apk",
-  "sha256": "fc4668bf40dc23f52401015323a3ed223da2c500d5da3a25de1f74d7190d9e62",
-  "sizeBytes": 497850,
-  "releaseNotes": "Device lighting\nThe main-screen Lighting control now opens the Peak Pro lantern controls: choose a colour and Solid, Breathing or Circling, apply for ten minutes, or turn the lantern off. Changes require a connected idle device and readback checks. Unsupported lighting formats are refused. Firmware support varies.\n\nCircle effects moved\nThe app circle and widget colour effects now live in Settings \u2192 Appearance \u2192 Circle effects. Your existing palettes are preserved. These appearance effects are separate from physical device lighting.\n\nTighter Control screen\nSmaller favourite tiles, a direct Edit shortcut and a circle that sizes to the available screen. Small windows and larger text can still scroll to keep controls accessible.\n\nProfile sync\nProfiles update automatically during idle checks and after selection changes. Refresh updates the target, duration and favourite tiles together. Removed the Checked label and timestamp from the app and widgets.\n\nDevice colour matching\nRemoved the decorative rainbow strip. While heating, the app and widget use the device profile\u2019s reported RGB colour instead of a local circle palette. Unreadable multicolour effects fall back to neutral styling.",
-  "publishedAt": "2026-12-03T10:33:30.241424+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.10.0.apk",
+  "sha256": "729aed1e75812f0e376c2cd271ac65f520bea8b4b60ddb9fb9db455f02df7dc9",
+  "sizeBytes": 821504,
+  "releaseNotes": "Heating curves\nCreate, edit, preview and run bounded Linear or Hold curves. Playback sends live device targets and checks the reported heater response. Explicitly back up and prepare your selected profile before Start. Restore supported profile fields manually in Device & tools. Physical compatibility still needs confirmation on your Peak Pro.\n\nLive graph and sharing\nMeasured chamber and reported heater-target lines, gaps for missing data, peak/average statistics, local trace storage and JSON export. Curve JSON and local QR import/export never start heating.\n\nControl and device tools\nTarget editing, guarded session Boost, Stealth, global brightness, lantern timers, hardware metrics and supported-field backup/restore. Optional hold-to-start applies to Control only; widget actions remain direct. Unsupported lighting tables and individual zones remain unavailable.\n\nAppearance\n18 app palettes and 12 independent chart styles, with reduced motion. Widgets follow the selected surface theme and reported device profile colour during heating.\n\nPrivacy\nCamera permission is requested only when you choose Scan QR, with local decoding. Curves use a bounded wake lock. No analytics or device telemetry upload.",
+  "publishedAt": "2026-12-03T13:30:55.044444+00:00"
 }

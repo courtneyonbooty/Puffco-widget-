@@ -337,169 +337,30 @@ public final class PeakService extends Service {
         schedulePoll();
     }
 
-    public void m137lambda$onStartCommand$0$comzeuspeakwidgetPeakService(Intent intent, String str, int i) {
+    public void m137lambda$onStartCommand$0$comzeuspeakwidgetPeakService(Intent intent,String action,int slot){
+        state.pending=action;publish();
         try {
-            try {
-                this.state.pending = str;
-                publish();
-            } catch (Exception e) {
-                this.state.busy = false;
-                String strRootMessage = rootMessage(e);
-                if (CURVE_START.equals(str)) {
-                    boolean z = this.curveStartAttempted || (this.curve != null && this.curve.active);
-                    if (this.curve != null) {
-                        this.curve.active = false;
-                        this.curve.status = "Failed";
-                        this.curve.failure = strRootMessage;
-                    }
-                    releaseCurve();
-                    if (z && this.state.connected && !this.endQueued.get()) {
-                        try {
-                            this.ble.write(Protocol.MODE, new byte[]{8});
-                            poll();
-                        } catch (Exception e2) {
-                            shutdown("Curve start failed; End unconfirmed. Check the physical device. " + strRootMessage);
-                            this.state.pending = "";
-                            if (configAction(str)) {
-                                this.configQueued.set(false);
-                            }
-                            if (CURVE_START.equals(str)) {
-                                this.curveStartAttempted = false;
-                            }
-                            if (START.equals(str) || CURVE_START.equals(str)) {
-                                this.startQueued.set(false);
-                            }
-                            if (END.equals(str)) {
-                                this.endQueued.set(false);
-                            }
-                            if (LIGHT_APPLY.equals(str) || LIGHT_OFF.equals(str)) {
-                                this.lightQueued.set(false);
-                            }
-                            publish();
-                            if (!this.state.connected || this.stopping) {
-                                return;
-                            }
-                            schedulePoll();
-                            return;
-                        }
-                    }
-                    this.state.message = "Curve could not start: " + strRootMessage;
-                } else if (LIGHT_APPLY.equals(str) || LIGHT_OFF.equals(str)) {
-                    this.state.lanternUntil = 0L;
-                    this.state.lanternColor = 0;
-                    this.state.stealth = -1;
-                    this.state.lighting = "Lighting status unavailable";
-                    this.state.message = "Device lighting: " + strRootMessage;
-                    try {
-                        poll();
-                    } catch (Exception e3) {
-                    }
-                } else {
-                    this.state.message = "Device action not confirmed: " + strRootMessage;
-                }
-                publish();
-                this.state.pending = "";
-                if (configAction(str)) {
-                    this.configQueued.set(false);
-                }
-                if (CURVE_START.equals(str)) {
-                    this.curveStartAttempted = false;
-                }
-                if (START.equals(str) || CURVE_START.equals(str)) {
-                    this.startQueued.set(false);
-                }
-                if (END.equals(str)) {
-                    this.endQueued.set(false);
-                }
-                if (LIGHT_APPLY.equals(str) || LIGHT_OFF.equals(str)) {
-                    this.lightQueued.set(false);
-                }
-                publish();
-                if (!this.state.connected || this.stopping) {
-                    return;
-                }
-            }
-            if (this.curve != null && this.curve.active && !END.equals(str) && !DISCONNECT.equals(str)) {
-                this.state.message = "End the current curve before changing settings";
-                this.state.pending = "";
-                if (configAction(str)) {
-                    this.configQueued.set(false);
-                }
-                if (CURVE_START.equals(str)) {
-                    this.curveStartAttempted = false;
-                }
-                if (START.equals(str) || CURVE_START.equals(str)) {
-                    this.startQueued.set(false);
-                }
-                if (END.equals(str)) {
-                    this.endQueued.set(false);
-                }
-                if (LIGHT_APPLY.equals(str) || LIGHT_OFF.equals(str)) {
-                    this.lightQueued.set(false);
-                }
-                publish();
-                if (!this.state.connected || this.stopping) {
-                    return;
-                }
-                schedulePoll();
-                return;
-            }
-            if (CURVE_START.equals(str)) {
-                startCurve(CurveStore.parse(intent.getStringExtra("curve")), i);
-            } else if (CURVE_PREPARE.equals(str)) {
-                prepareCurve(CurveStore.parse(intent.getStringExtra("curve")), i);
-            } else if (BOOST.equals(str) || STEALTH.equals(str) || BACKUP.equals(str) || RESTORE.equals(str) || METRICS.equals(str) || TARGET_SET.equals(str) || BRIGHTNESS.equals(str)) {
-                deviceAction(str, intent.getBooleanExtra("enabled", false), i, intent.getFloatExtra("target", Float.NaN));
-            } else if (LIGHT_APPLY.equals(str) || LIGHT_OFF.equals(str)) {
-                lighting(LIGHT_OFF.equals(str), intent.getIntExtra("color", -1394564), intent.getIntExtra("effect", 1), intent.getIntExtra("sleep_seconds", 600));
-            } else if (SAVE_PROFILE.equals(str)) {
-                saveProfile(i, intent.getStringExtra("name"), intent.getFloatExtra("temp", Float.NaN), intent.getIntExtra("duration", 0));
-            } else {
-                handle(str, i);
-            }
-            this.state.pending = "";
-            if (configAction(str)) {
-                this.configQueued.set(false);
-            }
-            if (CURVE_START.equals(str)) {
-                this.curveStartAttempted = false;
-            }
-            if (START.equals(str) || CURVE_START.equals(str)) {
-                this.startQueued.set(false);
-            }
-            if (END.equals(str)) {
-                this.endQueued.set(false);
-            }
-            if (LIGHT_APPLY.equals(str) || LIGHT_OFF.equals(str)) {
-                this.lightQueued.set(false);
-            }
-            publish();
-            if (!this.state.connected || this.stopping) {
-                return;
-            }
-            schedulePoll();
-        } catch (Throwable th) {
-            this.state.pending = "";
-            if (configAction(str)) {
-                this.configQueued.set(false);
-            }
-            if (CURVE_START.equals(str)) {
-                this.curveStartAttempted = false;
-            }
-            if (START.equals(str) || CURVE_START.equals(str)) {
-                this.startQueued.set(false);
-            }
-            if (END.equals(str)) {
-                this.endQueued.set(false);
-            }
-            if (LIGHT_APPLY.equals(str) || LIGHT_OFF.equals(str)) {
-                this.lightQueued.set(false);
-            }
-            publish();
-            if (this.state.connected && !this.stopping) {
-                schedulePoll();
-            }
-            throw new RuntimeException(th);
+            if(curve!=null&&curve.active&&!END.equals(action)&&!DISCONNECT.equals(action)){state.message="End the current curve before changing settings";return;}
+            if(CURVE_START.equals(action))startCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);
+            else if(CURVE_PREPARE.equals(action))prepareCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);
+            else if(BOOST.equals(action)||STEALTH.equals(action)||BACKUP.equals(action)||RESTORE.equals(action)||METRICS.equals(action)||TARGET_SET.equals(action)||BRIGHTNESS.equals(action))deviceAction(action,intent.getBooleanExtra("enabled",false),slot,intent.getFloatExtra("target",Float.NaN));
+            else if(LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action))lighting(LIGHT_OFF.equals(action),intent.getIntExtra("color",0xffeab87c),intent.getIntExtra("effect",1),intent.getIntExtra("sleep_seconds",600));
+            else if(SAVE_PROFILE.equals(action))saveProfile(slot,intent.getStringExtra("name"),intent.getFloatExtra("temp",Float.NaN),intent.getIntExtra("duration",0));
+            else handle(action,slot);
+        } catch(Exception failure) {
+            state.busy=false;String reason=rootMessage(failure);
+            if(CURVE_START.equals(action)){
+                boolean attempted=curveStartAttempted||(curve!=null&&curve.active);
+                if(curve!=null){curve.active=false;curve.status="Failed";curve.failure=reason;}releaseCurve();
+                if(attempted&&state.connected&&!endQueued.get())try{ble.write(Protocol.MODE,new byte[]{8});poll();}catch(Exception cannotEnd){shutdown("Curve start failed; End unconfirmed. Check the physical device. "+reason);return;}
+                state.message="Curve could not start: "+reason;
+            } else if(LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action)){
+                state.lanternUntil=0;state.lanternColor=0;state.stealth=-1;state.lighting="Lighting status unavailable";state.message="Device lighting: "+reason;try{poll();}catch(Exception ignored){}
+            } else state.message="Device action not confirmed: "+reason;
+        } finally {
+            state.pending="";if(configAction(action))configQueued.set(false);if(CURVE_START.equals(action))curveStartAttempted=false;
+            if(START.equals(action)||CURVE_START.equals(action))startQueued.set(false);if(END.equals(action))endQueued.set(false);if(LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action))lightQueued.set(false);
+            publish();if(state.connected&&!stopping)schedulePoll();
         }
     }
 

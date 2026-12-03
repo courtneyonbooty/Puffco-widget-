@@ -63,3 +63,11 @@ The native candidate passed 916 layout/signing and lighting-screen fixture check
 Fourteen profile-sync policy checks cover the two-minute deadline, selected-slot changes, active/busy suppression and reconnect reset. Automatic sync shares idle wakeups without resetting the idle timer. The connected Checked label and timestamp are removed from all widget sizes and the app.
 
 Active-session colour resolution now takes precedence over local appearance effects, reading the confirmed selected profile colour at session entry/slot changes. Unknown tables remain neutral. No per-frame lighting reads or guessed table decoding are added.
+
+## Version 0.10.0 — candidate verification
+
+The workspace failed during the first upgrade attempt. The saved signed APK preserved the implementation; source was recovered from it, with chart drawing and command dispatch reconstructed as readable Java. The release must be built from this recovered source, not the earlier binary-only candidate. No missing decompiler methods or placeholder stubs remain.
+
+Host suites pass, including 2,960 curve/wire/trace assertions: dense preset interpolation, exact point boundaries, invalid geometry, copy isolation, no writes before confirmed session, cadence/coalescing, cancellation, state/slot/freshness failures, heater rejection, completion/End, strict runtime write formats and graph gap statistics. Existing protocol, session gate, updater, size/font, theme, profile transaction, motion, idle, lighting and automatic profile-sync suites also pass. Compile/signature and compiled manifest checks pass with the original package/certificate and nine explicit permissions. Camera is only requested for explicit scan; Wake Lock is bounded to active playback.
+
+An emulator package-service failure before installing the candidate is not counted as a pass. Native results are recorded below only after the final candidate succeeds. Physical Peak Pro/S24 behaviour, Samsung stacks, actual thermal curves, brightness/Stealth/Boost and camera optics remain unverified. Readback validates reported values, not physical outcomes. Supported-field restore is explicit/manual; full lighting-table or zone encodings remain unavailable.
