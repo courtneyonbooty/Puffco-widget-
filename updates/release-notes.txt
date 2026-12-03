@@ -1,7 +1,6 @@
-Puffco+ 0.11.1
+Puffco+ 0.11.2
 
-• Completely rebuilt Curves page with a glowing draggable graph and synced keyframe table.
-• New galleries for 18 app colour themes and 12 curve styles, with dark/light and animated/static filters.
-• Nine distinct animated styles and three static styles. Reduced motion freezes decoration.
-• Five pre-made curves plus your saved custom library, with save, duplicate, share, import and Undo.
-• Theme selections are remembered and apply across the app and widgets. Curves keep their original temperatures and timings.
+• Refined Curves layout with familiar dark/light styling, smaller graph points and grouped session controls.
+• Recently opened, started or saved curves now appear first in Library.
+• App and widget headings show Disconnected when offline. Connected device names omit serial-number suffixes and keep reported model/edition names.
+• All 18 colour themes, 12 curve styles, pre-made curves and saved custom curves remain available.

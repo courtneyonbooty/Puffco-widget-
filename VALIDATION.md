@@ -83,3 +83,7 @@ Signed 0.10.0 → 0.11.0 upgrade preserves seeded preferences and legacy curve b
 ## 0.11.1
 
 Full Curves page and appearance/library completion: host suites passed, including 15,883 canonical model and 2,966 runner/wire/trace checks. Scoped native checks passed 49 page and 26 gallery/render/selection assertions. All 18 palette mappings, 12 distinct skins, 9 animated/3 static categories, filters and saved selections verified. See [release verification](docs/0.11.1-curve-page.md). Firmware/heating acceptance remains unverified without the physical Peak Pro.
+
+## 0.11.2
+
+Approved hybrid preview released unchanged. Host suites passed, including 15 device-label cases. Scoped native suites passed 35 hybrid/device-title/recent-order assertions and 49 full-page regression assertions. Original signing certificate and approved APK SHA-256 verified before release. Physical device heating acceptance remains outstanding. See [0.11.2 verification](docs/0.11.2-preview.md).
