@@ -1,10 +1,10 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.11.0. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.11.1. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.1.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
 
-## Curve editor, named widgets and analytics (0.11.0)
+## Curve editor, named widgets and analytics (0.11.1)
 
 The curve library now contains the five exact reference-demo templates: Step Down, Decay, Linear, Dwell and Temp Burst. Built-ins are protected; Save creates a named custom copy or explicitly offers replacement of a custom curve. Restore Original, duplicate, rename/notes, deletion with Undo, versioned JSON and local QR sharing are available. The source uses original UI/code and treats reference values as examples, not recommendations.
 
@@ -78,7 +78,7 @@ No Puffco account, ads, analytics, microphone, location or accessibility collect
 
 JDK17+, Android platform35/build-tools35.0.0, Python3 and zip. Supply original private PEAK_KEYSTORE and PEAK_KEYSTORE_PASS. Never commit them.
 
-Run tests/run.sh, build.sh, tests/check_apk.py and scripts/prepare_update.py dist/PeakWidget-0.11.0.apk with ANDROID_HOME configured.
+Run tests/run.sh, build.sh, tests/check_apk.py and scripts/prepare_update.py dist/PeakWidget-0.11.1.apk with ANDROID_HOME configured.
 
 [Research decisions](RESEARCH.md), [design](DESIGN.md), [validation and dependencies](VALIDATION.md). Physical lighting tables and device-specific tests are not represented as complete.
 
@@ -93,3 +93,5 @@ Observed idle/off/sleep states use checks about every two minutes. After ten min
 Profile sync: saved device profiles refresh automatically on idle checks (about every two minutes) and after a detected selection change. Manual Refresh updates target, duration, names, favourites and widgets from the same newly published snapshot. Profile reads do not reset the idle disconnect timer. Connected screens no longer show a “Checked” label or timestamp.
 
 During a connected heating/session state, the app and widget override local decorative accents with the selected device profile’s freshly read RGB colour and recognised mode. An unreadable animation table uses neutral styling, never an unrelated local rainbow. Exact multicolour palette/phase matching remains unavailable. The decorative widget palette strip is removed.
+
+The Curves page includes a native theme gallery with 18 reference colour palettes and 12 distinct curve skins (9 animated, 3 static), grouped filters, persistent selection and previews rendered by the same engine as the live chart. The five original curves and saved custom curves remain in Library. Decorative styles never alter curve values or send device commands.

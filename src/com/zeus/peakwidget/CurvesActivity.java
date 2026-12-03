@@ -71,60 +71,8 @@ else if(page.equals("graph")){if(runEnd!=null)runEnd.setEnabled(s.connected&&(s.
 handler.postDelayed(this,page.equals("preview")?50:700);}};
 
     private void appearance(final boolean z) {
-        String str;
-        this.stylePage = z;
-        screen("appearance", z ? "Curve style" : "Appearance");
-        button(z ? "Switch to app themes" : "Switch to curve styles", false, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m6lambda$appearance$40$comzeuspeakwidgetCurvesActivity(z);
-            }
-        });
-        if (z) {
-            LinearLayout linearLayoutRow = Ui.row(this);
-            String[] strArr = {"All 12", "Animated 9", "Static 3"};
-            for (int loop_i = 0; loop_i < 3; loop_i++) { final int i=loop_i;
-                Button button = Ui.button(this, strArr[i], false);
-                button.setTextSize(12.0f);
-                linearLayoutRow.addView(button, new LinearLayout.LayoutParams(0, dp(48), 1.0f));
-                button.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public final void onClick(View view) {
-                        CurvesActivity.this.m7lambda$appearance$41$comzeuspeakwidgetCurvesActivity(i, view);
-                    }
-                });
-            }
-            Ui.add(this.body, linearLayoutRow, 12);
-            this.rows = Ui.column(this);
-            Ui.add(this.body, this.rows, 8);
-            styleCards(0);
-            str = "Style affects charts only. Reduced motion freezes decorative effects; execution timing is unchanged.";
-        } else {
-            button("Neutral · follow Dark / Light / System", false, new Runnable() {
-                @Override
-                public final void run() {
-                    CurvesActivity.this.m8lambda$appearance$42$comzeuspeakwidgetCurvesActivity();
-                }
-            });
-            LinearLayout linearLayoutRow2 = Ui.row(this);
-            for (int loop_i2 = 0; loop_i2 < 3; loop_i2++) { final int i2=loop_i2;
-                Button button2 = Ui.button(this, new String[]{"All 18", "Dark 14", "Light 4"}[i2], false);
-                button2.setTextSize(11.0f);button2.setPadding(dp(3),0,dp(3),0);button2.setMaxLines(1);
-                linearLayoutRow2.addView(button2, new LinearLayout.LayoutParams(0, dp(48), 1.0f));
-                button2.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public final void onClick(View view) {
-                        CurvesActivity.this.m9lambda$appearance$43$comzeuspeakwidgetCurvesActivity(i2, view);
-                    }
-                });
-            }
-            Ui.add(this.body, linearLayoutRow2, 12);
-            this.rows = Ui.column(this);
-            Ui.add(this.body, this.rows, 8);
-            themeCards(0);
-            str = "App themes and curve style are independent. Device profile colour takes priority during heating.";
-        }
-        label(str);
+        this.stylePage=z;this.page="appearance";this.previewing=false;this.chart=null;this.running=null;
+        setContentView(AppearanceGallery.page(this,z,this::finish));
     }
 
     private Button button(String str, boolean z, final Runnable runnable) {

@@ -79,3 +79,7 @@ The signed 0.9.0 → 0.10.0 package upgrade succeeded, installed versionName was
 ## 0.11.0
 
 Signed 0.10.0 → 0.11.0 upgrade preserves seeded preferences and legacy curve bytes. Host checks and scoped native suites passed; see [detailed verification](docs/0.11.0-verification.md) for counts, fixtures and physical hardware limits. Analytics uses observed ready transitions and phone-local calendar days. Device names and compact widget state indicators are covered by native RemoteViews checks. No physical Peak Pro/S24 was attached.
+
+## 0.11.1
+
+Full Curves page and appearance/library completion: host suites passed, including 15,883 canonical model and 2,966 runner/wire/trace checks. Scoped native checks passed 49 page and 26 gallery/render/selection assertions. All 18 palette mappings, 12 distinct skins, 9 animated/3 static categories, filters and saved selections verified. See [release verification](docs/0.11.1-curve-page.md). Firmware/heating acceptance remains unverified without the physical Peak Pro.

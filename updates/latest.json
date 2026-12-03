@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 12,
-  "versionName": "0.11.0",
+  "versionCode": 13,
+  "versionName": "0.11.1",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.0.apk",
-  "sha256": "c359aef7d4c8b20acc23b77064f7bdf1f110d619c8128e2ee6e79bfd23e94020",
-  "sizeBytes": 854272,
-  "releaseNotes": "Precise heating-curve editor\nFive exact reference templates, draggable nodes with time/temperature labels, synchronized numeric keyframes, tap-to-add, double-tap/remove and Undo. Templates stay protected; save custom copies, restore originals, rename, duplicate and share locally by JSON or QR. Off-grid values survive unit changes.\n\nClear playback controls\nPreheat and run readings sit above the graph, with Stop always accessible. Warm-up is excluded from the curve clock and completion requires confirmed device idle state. Physical firmware behaviour still needs confirmation on your Peak Pro.\n\nNamed widgets and status icons\nWidgets use the connected Bluetooth device's reported name. Compact connection/idle icons sit by the battery; connecting/reconnecting rotates locally. Removed the long idle-disconnect message. Reduced motion freezes the spinner and no extra Bluetooth polling is added.\n\nLocal dab analytics\nDaily counts, week/month/90-day views, daily breakdown and recent session history, with local export and clear controls. Counts come from observed device-ready transitions, not Start taps. Offline activity and short cycles between idle checks can be missed. History stays on your phone.",
-  "publishedAt": "2026-12-03T16:49:28.502960+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.1.apk",
+  "sha256": "b9275e629b856b97521517fb6a85187a4db9faa09ef3a7dd674305873f445298",
+  "sizeBytes": 866560,
+  "releaseNotes": "Puffco+ 0.11.1\n\n\u2022 Completely rebuilt Curves page with a glowing draggable graph and synced keyframe table.\n\u2022 New galleries for 18 app colour themes and 12 curve styles, with dark/light and animated/static filters.\n\u2022 Nine distinct animated styles and three static styles. Reduced motion freezes decoration.\n\u2022 Five pre-made curves plus your saved custom library, with save, duplicate, share, import and Undo.\n\u2022 Theme selections are remembered and apply across the app and widgets. Curves keep their original temperatures and timings.",
+  "publishedAt": "2026-12-03T20:48:29.674695+00:00"
 }

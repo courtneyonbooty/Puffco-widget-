@@ -1,11 +1,7 @@
-Precise heating-curve editor
-Five exact reference templates, draggable nodes with time/temperature labels, synchronized numeric keyframes, tap-to-add, double-tap/remove and Undo. Templates stay protected; save custom copies, restore originals, rename, duplicate and share locally by JSON or QR. Off-grid values survive unit changes.
+Puffco+ 0.11.1
 
-Clear playback controls
-Preheat and run readings sit above the graph, with Stop always accessible. Warm-up is excluded from the curve clock and completion requires confirmed device idle state. Physical firmware behaviour still needs confirmation on your Peak Pro.
-
-Named widgets and status icons
-Widgets use the connected Bluetooth device's reported name. Compact connection/idle icons sit by the battery; connecting/reconnecting rotates locally. Removed the long idle-disconnect message. Reduced motion freezes the spinner and no extra Bluetooth polling is added.
-
-Local dab analytics
-Daily counts, week/month/90-day views, daily breakdown and recent session history, with local export and clear controls. Counts come from observed device-ready transitions, not Start taps. Offline activity and short cycles between idle checks can be missed. History stays on your phone.
+• Completely rebuilt Curves page with a glowing draggable graph and synced keyframe table.
+• New galleries for 18 app colour themes and 12 curve styles, with dark/light and animated/static filters.
+• Nine distinct animated styles and three static styles. Reduced motion freezes decoration.
+• Five pre-made curves plus your saved custom library, with save, duplicate, share, import and Undo.
+• Theme selections are remembered and apply across the app and widgets. Curves keep their original temperatures and timings.

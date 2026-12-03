@@ -50,3 +50,7 @@ Exact reference tables and gesture observations were supplied in PuffcoPlus_Heat
 Physical stop guidance is grounded in Puffco's primary Peak Pro support article: https://puffco.zendesk.com/hc/en-us/articles/360056110534-How-do-I-use-my-Puffco-Peak-Pro (press and hold the device button to exit a heat cycle). No unsupported hold duration is invented.
 
 Device naming reads Android's Bluetooth peer name after connection and during existing profile refreshes. This is metadata access, not a new Lorax command or promise to decode firmware-only nicknames. Connection indicators and spinner drawing are local presentation. Analytics reuses observed state transitions in the existing owner service and never infers a dab from a Start request or decorative animation. The two-minute quiet polling policy limits detection of short physical-button sessions; this is disclosed in the UI.
+
+## 0.11.1 theme gallery reference
+
+On 3 December 2026 reviewed https://puffsn0w.terpscoops.com/ and its published services/theme-engine.js, services/curve-theme-engine.js and curves-data.js. Confirmed 18 palette entries, 12 curve skin names/categories and five original preset programs. Palette tokens/descriptions were mapped by stable existing name. Rendering and Android gallery code are original native implementations; the website's JavaScript runtime is not embedded. No additional BLE opcodes or firmware curve encoder were inferred from visual themes.
