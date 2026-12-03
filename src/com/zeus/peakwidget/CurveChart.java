@@ -5,7 +5,7 @@ import android.graphics.Paint;
 import android.view.MotionEvent;
 import android.view.View;
 
-final class CurveChart extends View {
+class CurveChart extends View {
     Changed changed;
     float cursor;
     HeatCurve curve;
@@ -31,11 +31,11 @@ final class CurveChart extends View {
         setContentDescription("Temperature chart. Numeric keyframe controls are available below.");
     }
 
-    private float bottom() {
+    protected float bottom() {
         return getHeight() - Ui.dp(getContext(), 36.0f);
     }
 
-    private float duration() {
+    protected float duration() {
         if (this.curve != null) {
             return this.curve.duration();
         }
@@ -45,34 +45,34 @@ final class CurveChart extends View {
         return Math.max(15.0f, this.trace.copy().get(this.trace.copy().size() - 1).t);
     }
 
-    private float left() {
+    protected float left() {
         return Ui.dp(getContext(), 42.0f);
     }
 
-    private float maximum() {
+    protected float maximum() {
         if (this.trace == null) {
             return 310.0f;
         }
         return Math.max(310.0f, Float.isFinite(this.trace.peak()) ? this.trace.peak() + 10.0f : 310.0f);
     }
 
-    private float minimum() {
+    protected float minimum() {
         return this.trace == null ? 204.5f : 0.0f;
     }
 
-    private float right() {
+    protected float right() {
         return getWidth() - Ui.dp(getContext(), 16.0f);
     }
 
-    private float top() {
+    protected float top() {
         return Ui.dp(getContext(), 20.0f);
     }
 
-    private float x(float f) {
+    protected float x(float f) {
         return left() + ((f / duration()) * (right() - left()));
     }
 
-    private float y(float f) {
+    protected float y(float f) {
         return bottom() - (((f - minimum()) / (maximum() - minimum())) * (bottom() - top()));
     }
 

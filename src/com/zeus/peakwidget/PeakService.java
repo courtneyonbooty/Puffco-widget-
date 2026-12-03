@@ -1085,6 +1085,8 @@ public final class PeakService extends Service {
     private void tickCurve() throws Exception {
         final CurveRunner curveRunner = this.curve;
         curveRunner.tick(SystemClock.elapsedRealtime(), this.state.state, this.state.selected, this.state.elapsed, this.state.fresh(), this.state.deviceTarget, new CurveRunner.Io() {
+            @Override public boolean stopped(){return PeakService.this.state.connected&&PeakService.this.state.fresh()&&Protocol.idle(PeakService.this.state.state);}
+
             @Override
             public boolean cancelled() {
                 return PeakService.this.endQueued.get() || PeakService.this.stopping || PeakService.this.curve != curveRunner;

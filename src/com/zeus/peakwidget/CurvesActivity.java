@@ -503,66 +503,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
     }
 
     public void library() {
-        screen("library", "Heating curves");
-        Store.Snapshot snapshot = PeakService.snapshot(this);
-        if (snapshot.curveActive) {
-            button("Running: " + snapshot.curveName + " · Return to controls", true, new Runnable() {
-                @Override
-                public final void run() {
-                    CurvesActivity.this.m50lambda$library$5$comzeuspeakwidgetCurvesActivity();
-                }
-            });
-        }
-        button("+ New curve", true, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m51lambda$library$6$comzeuspeakwidgetCurvesActivity();
-            }
-        });
-        Iterator<HeatCurve> it = CurveStore.library(this).iterator();
-        while (it.hasNext()) {
-            final HeatCurve next = it.next();
-            LinearLayout linearLayoutColumn = Ui.column(this);
-            linearLayoutColumn.setPadding(dp(12), dp(8), dp(12), dp(8));
-            linearLayoutColumn.setBackground(Ui.shape(this, Ui.colors(this).well, 12, Ui.colors(this).line));
-            CurveChart curveChart = new CurveChart(this);
-            curveChart.curve = next;
-            linearLayoutColumn.addView(curveChart, new LinearLayout.LayoutParams(-1, dp(90)));
-            Button button = Ui.button(this, next.name + " · " + Protocol.clock(next.duration()), false);
-            linearLayoutColumn.addView(button);
-            button.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public final void onClick(View view) {
-                    CurvesActivity.this.m52lambda$library$7$comzeuspeakwidgetCurvesActivity(next, view);
-                }
-            });
-            Ui.add(this.body, linearLayoutColumn, 12);
-        }
-        button("Import curve file", false, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m53lambda$library$8$comzeuspeakwidgetCurvesActivity();
-            }
-        });
-        button("Import QR image", false, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m54lambda$library$9$comzeuspeakwidgetCurvesActivity();
-            }
-        });
-        button("Scan QR with camera", false, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m48lambda$library$10$comzeuspeakwidgetCurvesActivity();
-            }
-        });
-        button("Curve appearance", false, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m49lambda$library$11$comzeuspeakwidgetCurvesActivity();
-            }
-        });
-        label("Examples are editable starting points, not validated optimal settings. All curve values stay in Celsius internally.");
+        startActivity(new Intent(this,CurveHubActivity.class));finish();
     }
 
     private void openFile(String str, int i) {
@@ -1488,6 +1429,7 @@ try(InputStream in=getContentResolver().openInputStream(data.getData())){ByteArr
                 }
             }
         }
+        if ("styles".equals(stringExtra)) { appearance(true); return; }
         if ("edit".equals(stringExtra) && this.draft != null) {
             edit();
             return;

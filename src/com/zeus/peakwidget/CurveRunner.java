@@ -18,6 +18,7 @@ final class CurveRunner {
 
     interface Io {
         boolean cancelled();
+        default boolean stopped(){return false;}
 
         void end() throws Exception;
 
@@ -64,7 +65,7 @@ final class CurveRunner {
                 }
                 if (i != 8) {
                     if (Protocol.active(i) || j - this.armed <= 7000) {
-                        this.status = "Heating";
+                        this.status = "Preheating";
                         return;
                     } else {
                         fail("Device did not confirm heating", io);
@@ -103,6 +104,7 @@ final class CurveRunner {
                 this.status = (Float.isFinite(this.commanded) && Float.isFinite(f2) && Math.abs(f2 - this.commanded) <= 1.5f) ? "Completed · End sent" : "Ended · last heater target unconfirmed";
                 try {
                     io.end();
+                    this.status=io.stopped()?(Float.isFinite(this.commanded)&&Float.isFinite(f2)&&Math.abs(f2-this.commanded)<=1.5f?"Completed · device idle confirmed":"Ended · last heater target unconfirmed"):"Stopping · End unconfirmed; check device";
                     return;
                 } catch (Exception e) {
                     this.status = "End unconfirmed · check device";

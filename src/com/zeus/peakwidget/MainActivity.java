@@ -1014,7 +1014,7 @@ public final class MainActivity extends Activity {
 
     void m89lambda$build$3$comzeuspeakwidgetMainActivity(int i, View view) {
         if (i == 1) {
-            startActivity(new Intent(this, (Class<?>) CurvesActivity.class));
+            startActivity(new Intent(this, (Class<?>) CurveHubActivity.class));
         } else {
             showPage(i == 0 ? 0 : i - 1);
         }

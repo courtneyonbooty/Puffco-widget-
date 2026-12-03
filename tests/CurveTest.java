@@ -1,7 +1,7 @@
 package com.zeus.peakwidget;
 public final class CurveTest {
  static int checks;static void ok(boolean value){checks++;if(!value)throw new AssertionError("Curve check "+checks);}static void bad(Runnable r){boolean failed=false;try{r.run();}catch(IllegalArgumentException e){failed=true;}ok(failed);}
- static final class Io implements CurveRunner.Io{int writes,ends;float target=246;boolean cancel,reject,freeze;public boolean cancelled(){return cancel;}public float setTarget(float value){writes++;if(!freeze)target=value;return reject?Float.NaN:value;}public void end(){ends++;}}
+ static final class Io implements CurveRunner.Io{int writes,ends;float target=246;boolean cancel,reject,freeze;public boolean cancelled(){return cancel;}public boolean stopped(){return ends>0;}public float setTarget(float value){writes++;if(!freeze)target=value;return reject?Float.NaN:value;}public void end(){ends++;}}
  public static void main(String[] args)throws Exception{
  for(HeatCurve c:HeatCurve.presets()){c.validate();for(float t=0;t<=c.duration();t+=.1f){float value=c.at(t);ok(value>=HeatCurve.MIN&&value<=HeatCurve.MAX);}for(int i=0;i<c.time.length;i++)ok(c.at(c.time[i])==c.temp[i]);}
  HeatCurve c=new HeatCurve();c.time=new float[]{0,18,60};c.temp=new float[]{260,245,230};ok(Math.abs(c.at(9)-252.5f)<.001f);c.mode="Hold";ok(c.at(17)==260&&c.at(18)==245);c.mode="Linear";HeatCurve copy=c.copy();copy.temp[0]=240;ok(c.temp[0]==260);HeatCurve draft=c.copy();draft.name="";bad(draft::validate);ok(draft.at(18)==245);
