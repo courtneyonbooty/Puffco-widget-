@@ -15,6 +15,7 @@ final class Store {
   float initialTemp=Float.NaN; float temp=Float.NaN,elapsed=Float.NaN,total=Float.NaN; long seen,lanternUntil;
   Profile[] profiles={new Profile(0),new Profile(1),new Profile(2),new Profile(3)};
   boolean fresh(){return seen>0&&SessionGate.fresh(connected,SystemClock.elapsedRealtime()-seen);}
+  boolean readable(){long age=SystemClock.elapsedRealtime()-seen;return seen>0&&connected&&age>=0&&(fresh()||IdlePolicy.quiet(state)&&age<=IdlePolicy.DISPLAY_AGE);}
   Profile current(){return selected>=0&&selected<4?profiles[selected]:new Profile(0);}
  }
  static String formatTemp(float c,boolean f){if(!Float.isFinite(c))return "—";return Math.round(f?c*1.8f+32:c)+(f?"°F":"°C");}
@@ -23,6 +24,6 @@ final class Store {
  static int[] favourites(Context c){return Favourites.parse(prefs(c).getString("favourites","0,1,2"));}
  static void favourites(Context c,List<Integer> slots){prefs(c).edit().putString("favourites",Favourites.encode(slots)).apply();}
  static void saveProfiles(Context c,Snapshot s){try{JSONArray a=new JSONArray();for(Profile p:s.profiles){JSONObject o=new JSONObject();o.put("slot",p.slot);o.put("name",p.name);o.put("valid",p.valid);o.put("color",p.color);o.put("lighting",p.lighting);if(p.valid){o.put("temp",p.temp);o.put("duration",p.duration);}a.put(o);}prefs(c).edit().putString("profiles",a.toString()).apply();}catch(Exception ignored){}}
- static Snapshot cached(Context c){Snapshot s=new Snapshot();try{JSONArray a=new JSONArray(prefs(c).getString("profiles","[]"));for(int i=0;i<Math.min(4,a.length());i++){JSONObject o=a.getJSONObject(i);Profile p=s.profiles[i];p.name=o.optString("name",p.name);p.color=o.optInt("color",0);p.lighting=o.optString("lighting","Lighting data unavailable");p.temp=(float)o.optDouble("temp",Double.NaN);p.duration=o.optInt("duration",0);p.valid=o.optBoolean("valid",false)&&Float.isFinite(p.temp)&&p.duration>0;}}catch(Exception ignored){}return s;}
+ static Snapshot cached(Context c){Snapshot s=new Snapshot();s.message=prefs(c).getString("last_message","");try{JSONArray a=new JSONArray(prefs(c).getString("profiles","[]"));for(int i=0;i<Math.min(4,a.length());i++){JSONObject o=a.getJSONObject(i);Profile p=s.profiles[i];p.name=o.optString("name",p.name);p.color=o.optInt("color",0);p.lighting=o.optString("lighting","Lighting data unavailable");p.temp=(float)o.optDouble("temp",Double.NaN);p.duration=o.optInt("duration",0);p.valid=o.optBoolean("valid",false)&&Float.isFinite(p.temp)&&p.duration>0;}}catch(Exception ignored){}return s;}
  private Store(){}
 }

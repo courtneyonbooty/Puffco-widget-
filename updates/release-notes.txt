@@ -1,5 +1,11 @@
-Smoother temperature and glow
-The app temperature readout and ring move smoothly between received device updates, including when cooling. The glow uses a precise local animation clock and frame-aligned drawing. Live state and Start/End still use actual device readings. Reduced motion remains available.
+Responsive widgets
+Six layouts adapt from a small strip to a full-height control panel. Larger circles, compact favourite tiles, aligned battery and clear target/duration fields replace stretched cards. Disconnected widgets show Reconnect and unknown live readings.
 
-Centred device battery
-The battery icon and percentage are centred as one group using measured text dimensions. Charging is shown inside the icon, and the same alignment is used in the larger widgets.
+Matching appearance
+Widgets share the app’s Dark, Light or System appearance and selected Experience palette.
+
+Smoother heating
+Temperature and circular progress ease between received readings. Active widgets receive finer visual steps without extra Bluetooth polling. Reduced motion is respected.
+
+Idle battery saving
+Idle checks run about every two minutes. After ten minutes of inactivity, a fresh device check confirms it is still idle before disconnecting. Start and End remain direct widget actions after setup.

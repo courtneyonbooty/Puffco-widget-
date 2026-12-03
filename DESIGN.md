@@ -59,3 +59,11 @@ Known RGB colours receive a restrained palette indicator. Display accents are ad
 Local Experiences support palette order, mode, speed and app brightness. Their previews are explicitly approximate, physical apply is visibly unavailable pending schema/hardware evidence. Foreground drawing is bounded to the ring; hidden screens/reduced motion stop continuous redraw. Widgets have no continuous animation.
 
 Web-specific automatic audit scores remain inapplicable to this native project. Use native measurements, screenshots, data/encoding tests and contrast checks as evidence.
+
+## Version 0.8.0 — 3 December 2026
+
+Six responsive native layouts replace stretched profile tiles with bounded-height favourites and circles that use the remaining space. Header battery alignment, labelled duration, unknown offline telemetry and direct reconnect are shared across layouts. App appearance and the selected Experience palette drive every widget; widget colours are contrast-adjusted against the actual surface. Continuous local Experience animation remains app-only.
+
+Active widgets interpolate bounded received values at about four visual frames per second, without additional BLE reads or predicted temperature. The foreground app retains frame-aligned drawing. Reduced motion disables interpolation.
+
+Idle checks use a two-minute cadence and ten-minute inactivity deadline. Automatic reads do not reset the deadline; interaction and observed activity do. A final fresh state read and pending-command check precede disconnect. Active checks and a fifteen-second command acknowledgement window remain fast. Cached quiet-state readings are display-only; strict Start freshness and immediate preflight reads remain required. Physical starts may have up to two-minute detection latency during idle polling. Android scheduling is not an exact timing guarantee.

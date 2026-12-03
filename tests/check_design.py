@@ -22,11 +22,13 @@ for name in ('DARK','LIGHT'):
   assert abs(((fg>>16)&255)-((fg>>8)&255))<=2 and abs(((fg>>8)&255)-(fg&255))<=4,'Non-neutral colour';checks+=1
 for file in Path('res/layout').glob('widget*.xml'):ET.parse(file)
 large=ET.parse('res/layout/widget.xml').getroot();medium=ET.parse('res/layout/widget_compact.xml').getroot();a='{http://schemas.android.com/apk/res/android}'
-for root in (large,medium):
+for root in (large,medium,ET.parse('res/layout/widget_medium.xml').getroot(),ET.parse('res/layout/widget_tall.xml').getroot()):
  assert not root.findall('ListView')
  tiles=[x for x in root.iter('TextView') if x.get(a+'id') in ('@+id/fav0','@+id/fav1','@+id/fav2')]
  assert len(tiles)==3 and all(x.get(a+'layout_weight')=='1' for x in tiles);checks+=1
  assert not any(x.get(a+'id')=='@+id/end' for x in root.iter());checks+=1
+ assert all(x.get(a+'layout_height') in ('48dp','60dp','64dp') for x in tiles);checks+=1
+ ring=next(x for x in root.iter() if x.get(a+'id')=='@+id/ring');assert ring.tag=='ImageView';checks+=1
 print('PASS:',checks,'neutral-theme contrast, favourite tiles and single-control checks')
 
 widget=Path('src/com/zeus/peakwidget/PeakWidget.java').read_text()
