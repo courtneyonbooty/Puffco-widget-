@@ -1,8 +1,24 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.9.0. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.10.0. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.9.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.10.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+
+## Heating curves, graph and tools (0.10.0)
+
+Curves send live target commands to compatible Lorax firmware. They are phone-driven, not autonomous firmware programs. Create/duplicate an example, edit two to ten keyframes numerically or by dragging, choose Linear or Hold, and preview locally without device commands. Targets are bounded to 204.5–310°C and duration to 15–120 seconds. All stored/imported values are Celsius; display units are independent.
+
+Connect an idle device and choose a profile. **Back up & prepare selected profile** explicitly backs up supported fields and changes that selected slot's start target/duration. Start curve is a separate action. **Restore manually in Device & tools → Restore one slot** after the session. Only names, targets and durations are backed up/restored; this is not a full device backup.
+
+Playback writes the documented volatile target as float32 Celsius, reads it back, and checks the actual reported heater target. It never rewrites saved profiles on every tick. The program starts its monotonic clock at confirmed session state. Targets are coalesced to at most one per 1.5 seconds with a 0.5°C change threshold. Heater confirmation has a three-second deadline; stale readings, a scheduler gap over five seconds, slot/state changes or connection loss stop playback. End remains available in app and widgets. Interrupted curves never replay/resume. The prepared native profile duration remains at most 120 seconds and the partial wake lock is capped at four minutes.
+
+No physical Peak Pro or Samsung S24 is attached for acceptance testing. Readback confirms reported setpoints, not exact bowl temperature or thermal performance. Firmware formats may differ; unsupported values fail closed. Keep Bluetooth connected for the first attended test. Losing Bluetooth cannot guarantee that End reaches the heater; use the physical control if necessary.
+
+The session graph plots actual measured chamber and reported heater-target samples, leaves gaps where readings are absent, and persists the last trace privately. Peak and time-weighted average use samples, not predictions. Export graph JSON or curve JSON/QR. Import/scan validates the typed local schema, saves a new curve only after confirmation, and never starts heating. Other apps' QR schemas are not advertised as compatible.
+
+Control adds target editing, graph/device shortcuts, guarded native-session Boost (+10°F and 15 seconds), Stealth, and optional hold-to-start. Widget Start/End stay direct. Device tools includes global brightness, lantern timers, reported hardware metrics, supported-field backups and sanitized status export. Target/Boost/lighting/profile changes are blocked during curve ownership. Unknown metrics remain unknown. Physical support for these documented fields still needs confirmation on your firmware.
+
+Appearance has eighteen app palettes and twelve independent chart styles (nine animated, three static). Reduced motion freezes decorative chart movement; offscreen charts stop drawing. Widget surfaces follow the app palette. Reported device profile colour takes priority during heating. Unreadable multicolour tables remain neutral; exact device-effect palette/phase matching is not available.
 
 ## Connect and control
 
@@ -18,9 +34,9 @@ The foreground ring shows actual chamber temperature. Heating fill uses a measur
 
 ## Device lighting and circle effects
 
-Control → Device lighting operates the physical lantern, with a colour picker, Solid, Breathing and Circling, and a separate Off button. Apply requests a ten-minute lantern interval; it never starts heating or changes a saved heat profile. The connected device must be idle. Commands run on the existing BLE worker, with fresh state checks, colour/time readback and a positive remaining-time check before success is shown. End preempts further lighting writes. Duplicate requests are suppressed and lighting commands are never replayed after reconnect.
+Control → Device lighting operates the physical lantern, with a colour picker, Solid, Breathing and Circling, and a separate Off button. Apply requests the chosen one-to-sixty-minute lantern interval; it never starts heating or changes a saved heat profile. The connected device must be idle. Commands run on the existing BLE worker, with fresh state checks, colour/time readback and a positive remaining-time check before success is shown. End preempts further lighting writes. Duplicate requests are suppressed and lighting commands are never replayed after reconnect.
 
-Only the recognised eight-byte single-colour RGB layout is writable. An existing animation-table or unknown/reserved-byte layout is refused before changes. On failure, the app attempts to restore the prior colour/time and stop the lantern while still idle. If activity, End or a lost connection prevents that, the device state is uncertain. Firmware support and physical behaviour remain unverified on the owner's Peak Pro. A successful byte readback is not a visual test. Multicolour tables and guessed brightness writes remain unavailable.
+Only the recognised eight-byte single-colour RGB layout is writable. An existing animation-table or unknown/reserved-byte layout is refused before changes. On failure, the app attempts to restore the prior colour/time and stop the lantern while still idle. If activity, End or a lost connection prevents that, the device state is uncertain. Firmware support and physical behaviour remain unverified on the owner's Peak Pro. A successful byte readback is not a visual test. Multicolour tables and individual-zone brightness remain unavailable. Global brightness uses the documented four-byte field with readback. Physical support remains unverified.
 
 Settings → Appearance → Circle effects contains Colour Drift, Breathing Colours and Colour Wave, plus the existing editor for palettes, speed and app brightness. These affect the app circle and widget palette only. Appearance preferences and existing local Experiences are preserved. Choosing a circle effect never sends a device lighting command.
 
@@ -44,17 +60,17 @@ Automatic metadata checks on resume are rate-limited to six hours, enabled if no
 
 Exact HTTPS GitHub repository/feed, SHA-256, size, package, version, SDK and original certificate are checked. A private provider grants read-only temporary installer access. No silent install, push service or automatic heating. See [UPDATING.md](UPDATING.md).
 
-No Puffco account, ads, analytics, camera, microphone, location or accessibility collection. Settings, palettes and presets stay in app-private storage; backup is disabled. Internet is used for GitHub updates, exposing normal request metadata to GitHub. No device telemetry is uploaded. [Protocol notices](assets/THIRD_PARTY_NOTICES.txt).
+No Puffco account, ads, analytics, microphone, location or accessibility collection. Camera permission is requested only for explicit local QR scanning; images are never uploaded. Active curves use a bounded wake lock. Settings, palettes and presets stay in app-private storage; backup is disabled. Internet is used for GitHub updates, exposing normal request metadata to GitHub. No device telemetry is uploaded. [Protocol notices](assets/THIRD_PARTY_NOTICES.txt).
 
 ## Build and validation
 
 JDK17+, Android platform35/build-tools35.0.0, Python3 and zip. Supply original private PEAK_KEYSTORE and PEAK_KEYSTORE_PASS. Never commit them.
 
-Run tests/run.sh, build.sh, tests/check_apk.py and scripts/prepare_update.py dist/PeakWidget-0.9.0.apk with ANDROID_HOME configured.
+Run tests/run.sh, build.sh, tests/check_apk.py and scripts/prepare_update.py dist/PeakWidget-0.10.0.apk with ANDROID_HOME configured.
 
 [Research decisions](RESEARCH.md), [design](DESIGN.md), [validation and dependencies](VALIDATION.md). Physical lighting tables and device-specific tests are not represented as complete.
 
-Version 0.9.0 adds foreground temperature/progress interpolation between received samples, with no extrapolation. Cold/reconnect/stale states snap rather than animating old data. The raw Snapshot and heat-command validation are unchanged. Widgets remain static, displaying exact received temperatures. Battery glyph and label are centred together using measured font metrics at the current density/font scale.
+Version 0.9.0 adds foreground temperature/progress interpolation between received samples, with no extrapolation. Cold/reconnect/stale states snap rather than animating old data. The raw Snapshot and heat-command validation are unchanged. Active widgets interpolate bounded received readings; idle widgets remain static. Battery glyph and label are centred together using measured font metrics at the current density/font scale.
 
 ## Idle battery saving
 

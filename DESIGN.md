@@ -73,3 +73,9 @@ Idle checks use a two-minute cadence and ten-minute inactivity deadline. Automat
 The Control ring uses available viewport height, with labelled target/duration underneath, a compact three-favourite row and Edit shortcut. Scrolling remains available for large text and small windows. Device lighting is a dedicated physical lantern screen; app circle effects move to Settings → Appearance. Native single-colour Solid, Breathing and Circling use a bounded ten-minute interval, with an explicit Off action and device readback. Offline controls are disabled. Existing appearance palettes remain local and preserve their identity/order. No simulated app effect is presented as a physical device Experience.
 
 Profile sync: saved device profiles refresh automatically on idle checks (about every two minutes) and after a detected selection change. Manual Refresh updates target, duration, names, favourites and widgets from the same newly published snapshot. Profile reads do not reset the idle disconnect timer. Connected screens no longer show a “Checked” label or timestamp.
+
+## 0.10.0 curves and tools
+
+Control, Curves, Profiles and Settings navigation. The curve editor has matching drag/numeric controls and a persistent Preview/Start footer; Run/Graph retain End. Large text and secondary settings can scroll. Preview is visibly separate from device playback. Draft/page/export state survives recreation. Target editing keeps canonical Celsius separate from formatted units.
+
+Chart styles and local circle effects are separate from physical lighting. Widget surfaces inherit the selected app palette. Reported device RGB takes priority during heating; unknown multicolour tables never become a decorative rainbow.

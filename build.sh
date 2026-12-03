@@ -10,9 +10,10 @@ rm -rf build/classes/* build/dex/*
 "$SDK_TOOLS/aapt2" compile --dir res -o build/resources.zip
 "$SDK_TOOLS/aapt2" link -o build/base.apk -I "$ANDROID_JAR" --manifest AndroidManifest.xml --java build/generated --min-sdk-version 31 --target-sdk-version 35 -A assets build/resources.zip
 find src build/generated -name '*.java' -print > build/sources.txt
-javac --release 8 -cp "$ANDROID_JAR" -d build/classes @build/sources.txt
+sha256sum -c vendor/SHA256SUMS
+javac --release 8 -cp "$ANDROID_JAR:vendor/zxing-core-3.5.4.jar" -d build/classes @build/sources.txt
 find build/classes -name '*.class' -print > build/classes.txt
-"$SDK_TOOLS/d8" --lib "$ANDROID_JAR" --min-api 31 --output build/dex @build/classes.txt
+"$SDK_TOOLS/d8" --lib "$ANDROID_JAR" --min-api 31 --output build/dex @build/classes.txt vendor/zxing-core-3.5.4.jar
 cp build/base.apk build/unsigned.apk
 (cd build/dex && zip -q ../unsigned.apk classes.dex)
 "$SDK_TOOLS/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
