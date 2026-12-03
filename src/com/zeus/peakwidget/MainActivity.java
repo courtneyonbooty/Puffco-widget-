@@ -287,11 +287,12 @@ public final class MainActivity extends Activity {
         Ui.line(linearLayoutColumn, 0);
         LinearLayout linearLayoutRow = row();
         linearLayoutRow.setPadding(dp(8.0f), dp(8.0f), dp(8.0f), dp(8.0f));
-        this.nav = new Button[4];
-        String[] strArr = {"Control", "Curves", "Profiles", "Settings"};
-        for (int navIndex = 0; navIndex < 4; navIndex++) { final int i=navIndex;
+        this.nav = new Button[5];
+        String[] strArr = {"Control", "Curves", "Profiles", "Analytics", "Settings"};
+        for (int navIndex = 0; navIndex < 5; navIndex++) { final int i=navIndex;
             this.nav[i] = button(strArr[i]);
             this.nav[i].setBackground(Ui.navigation(this));
+            this.nav[i].setTextSize(11);this.nav[i].setPadding(dp(3),0,dp(3),0);this.nav[i].setMaxLines(1);
             this.nav[i].setId(View.generateViewId());
             this.nav[i].setContentDescription(strArr[i] + " tab");
             this.nav[i].setTextSize(12.0f);
@@ -737,6 +738,7 @@ public final class MainActivity extends Activity {
     }
 
     private void handlePage(Intent intent) {
+        String requested=intent.getStringExtra("page");if("analytics".equals(requested)||"curves".equals(requested)){intent.removeExtra("page");startActivity(new Intent(this,"analytics".equals(requested)?AnalyticsActivity.class:CurveHubActivity.class));return;}
         String stringExtra = intent.getStringExtra("page");
         intent.removeExtra("page");
         int i = 1;
@@ -896,10 +898,10 @@ public final class MainActivity extends Activity {
             this.pages[i2].setVisibility(i2 == this.selectedPage ? 0 : 8);
             i2++;
         }
-        int i3 = this.selectedPage == 0 ? 0 : this.selectedPage + 1;
-        String[] strArr = {"Control", "Curves", "Profiles", "Settings"};
+        int i3 = this.selectedPage == 0 ? 0 : this.selectedPage == 1 ? 2 : 4;
+        String[] strArr = {"Control", "Curves", "Profiles", "Analytics", "Settings"};
         int i4 = 0;
-        while (i4 < 4) {
+        while (i4 < 5) {
             this.nav[i4].setSelected(i4 == i3);
             Button button = this.nav[i4];
             ThemeSpec.Palette palette = this.palette;
@@ -1016,7 +1018,7 @@ public final class MainActivity extends Activity {
         if (i == 1) {
             startActivity(new Intent(this, (Class<?>) CurveHubActivity.class));
         } else {
-            showPage(i == 0 ? 0 : i - 1);
+            if(i==3)startActivity(new Intent(this,AnalyticsActivity.class));else showPage(i==0?0:i==2?1:2);
         }
     }
 

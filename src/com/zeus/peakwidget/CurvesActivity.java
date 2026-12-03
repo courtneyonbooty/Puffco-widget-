@@ -109,7 +109,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
             LinearLayout linearLayoutRow2 = Ui.row(this);
             for (int loop_i2 = 0; loop_i2 < 3; loop_i2++) { final int i2=loop_i2;
                 Button button2 = Ui.button(this, new String[]{"All 18", "Dark 14", "Light 4"}[i2], false);
-                button2.setTextSize(12.0f);
+                button2.setTextSize(11.0f);button2.setPadding(dp(3),0,dp(3),0);button2.setMaxLines(1);
                 linearLayoutRow2.addView(button2, new LinearLayout.LayoutParams(0, dp(48), 1.0f));
                 button2.setOnClickListener(new View.OnClickListener() {
                     @Override
@@ -648,14 +648,14 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
         this.footer.setVisibility(8);
         linearLayoutColumn.addView(this.footer);
         LinearLayout linearLayoutRow2 = Ui.row(this);
-        String[] strArr = {"Control", "Curves", "Profiles", "Settings"};
-        String[] strArr2 = {"home", "curves", "profiles", "settings"};
+        String[] strArr = {"Control", "Curves", "Profiles", "Analytics", "Settings"};
+        String[] strArr2 = {"home", "curves", "profiles", "analytics", "settings"};
         int i = 0;
-        while (i < 4) {
+        while (i < 5) {
             final String str3 = strArr2[i];
             Button button2 = Ui.button(this, strArr[i], false);
-            button2.setTextSize(12.0f);
-            button2.setSelected(i == ((str.equals("appearance") || str.equals("device")) ? 3 : (str.equals("target") || str.equals("graph")) ? 0 : 1));
+            button2.setTextSize(11.0f);button2.setPadding(dp(3),0,dp(3),0);button2.setMaxLines(1);
+            button2.setSelected(i == ((str.equals("appearance") || str.equals("device")) ? 4 : (str.equals("target") || str.equals("graph")) ? 0 : 1));
             linearLayoutRow2.addView(button2, new LinearLayout.LayoutParams(0, dp(48), 1.0f));
             button2.setOnClickListener(new View.OnClickListener() {
                 @Override
