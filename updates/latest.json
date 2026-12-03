@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 7,
-  "versionName": "0.7.0",
+  "versionCode": 8,
+  "versionName": "0.7.1",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.7.0.apk",
-  "sha256": "612a1f5c61bef9d4a6c6030c1a8f9529c4f5e58408ca695c76155d90b5613862",
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.7.1.apk",
+  "sha256": "3431f82cc84a3874e34163d0cdbc3c6711141449f692fa0afecf26aa04a2473a",
   "sizeBytes": 485416,
-  "releaseNotes": "New Control screen\nA thin progress ring, moving outer wisps, corner device battery and outlined favourite tiles. No Idle label. Dark, Light and System appearance are preserved.\n\nColour and Experiences\nMatch readable device/profile colours, choose a custom accent or use an app Experience. Create, preview, edit, duplicate and delete local palettes with Drift, Breathing or Wave motion. Reduced motion keeps the readout static. Widgets use a still frame.\n\nPreset library\nEditable Flavour rosin, Everyday and Resin balance starting points, with source notes. Save local presets and explicitly replace a saved device slot while idle. Writes use acknowledgement and readback; they have not been tested on your physical firmware. Three favourites, with replacement and reordering.\n\nDirect widget control\nStart and End still trigger directly. Pending labels and duplicate-tap guards are shared with the app. The foreground connection remains available when the app is swiped away. Optional reconnect makes up to three attempts and never replays heat commands.\n\nApp updates\nAutomatic checks on resume, real progress, cancellation, storage checks and installed-version reconciliation. Android still asks you to approve installation.\n\nKnown limits\nPhysical multicolour Experience apply is unavailable: its animation-table format is not verified. RGB metadata and local app effects are supported; precise Experience synchronisation is not claimed. Bluetooth, profile writes, reconnect and Samsung stacks still need your device test.",
-  "publishedAt": "2026-12-02T23:46:14.546481+00:00"
+  "releaseNotes": "Smoother temperature and glow\nThe app temperature readout and ring move smoothly between received device updates, including when cooling. The glow uses a precise local animation clock and frame-aligned drawing. Live state and Start/End still use actual device readings. Reduced motion remains available.\n\nCentred device battery\nThe battery icon and percentage are centred as one group using measured text dimensions. Charging is shown inside the icon, and the same alignment is used in the larger widgets.",
+  "publishedAt": "2026-12-03T00:02:07.126069+00:00"
 }

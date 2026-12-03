@@ -1,17 +1,5 @@
-New Control screen
-A thin progress ring, moving outer wisps, corner device battery and outlined favourite tiles. No Idle label. Dark, Light and System appearance are preserved.
+Smoother temperature and glow
+The app temperature readout and ring move smoothly between received device updates, including when cooling. The glow uses a precise local animation clock and frame-aligned drawing. Live state and Start/End still use actual device readings. Reduced motion remains available.
 
-Colour and Experiences
-Match readable device/profile colours, choose a custom accent or use an app Experience. Create, preview, edit, duplicate and delete local palettes with Drift, Breathing or Wave motion. Reduced motion keeps the readout static. Widgets use a still frame.
-
-Preset library
-Editable Flavour rosin, Everyday and Resin balance starting points, with source notes. Save local presets and explicitly replace a saved device slot while idle. Writes use acknowledgement and readback; they have not been tested on your physical firmware. Three favourites, with replacement and reordering.
-
-Direct widget control
-Start and End still trigger directly. Pending labels and duplicate-tap guards are shared with the app. The foreground connection remains available when the app is swiped away. Optional reconnect makes up to three attempts and never replays heat commands.
-
-App updates
-Automatic checks on resume, real progress, cancellation, storage checks and installed-version reconciliation. Android still asks you to approve installation.
-
-Known limits
-Physical multicolour Experience apply is unavailable: its animation-table format is not verified. RGB metadata and local app effects are supported; precise Experience synchronisation is not claimed. Bluetooth, profile writes, reconnect and Samsung stacks still need your device test.
+Centred device battery
+The battery icon and percentage are centred as one group using measured text dimensions. Charging is shown inside the icon, and the same alignment is used in the larger widgets.
