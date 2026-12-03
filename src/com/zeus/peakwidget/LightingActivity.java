@@ -1,17 +1,497 @@
 package com.zeus.peakwidget;
-import android.app.*;import android.os.*;import android.graphics.Color;import android.widget.*;import java.util.*;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.WindowInsets;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Spinner;
+import android.widget.SpinnerAdapter;
+import android.widget.TextView;
+import android.widget.Toast;
+import com.zeus.peakwidget.Store;
+import com.zeus.peakwidget.ThemeSpec;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.UUID;
+import java.util.function.Predicate;
+
 public final class LightingActivity extends Activity {
- private SessionRing preview,editingPreview;private LinearLayout body;private boolean resumed,circleEffects;private TextView deviceStatus;private Button applyLight,offLight;private final Handler handler=new Handler(Looper.getMainLooper());private final Runnable deviceTicker=new Runnable(){public void run(){if(!resumed||circleEffects)return;renderDevice();handler.postDelayed(this,700);}};
- @Override public void onCreate(Bundle state){setTheme(Ui.light(this)?R.style.AppThemeLight:R.style.AppTheme);super.onCreate(state);circleEffects=getIntent().getBooleanExtra("circle_effects",false);if(circleEffects)showLibrary();else showDevice();}
- @Override public void onResume(){super.onResume();resumed=true;if(!circleEffects)deviceTicker.run();if(preview!=null)preview.running(true);if(editingPreview!=null)editingPreview.running(true);}
- @Override public void onPause(){resumed=false;handler.removeCallbacks(deviceTicker);if(preview!=null)preview.running(false);if(editingPreview!=null)editingPreview.running(false);super.onPause();}
- private void showDevice(){ThemeSpec.Palette p=Ui.colors(this);ScrollView scroll=new ScrollView(this);LinearLayout content=Ui.column(this);content.setBackgroundColor(p.bg);content.setPadding(Ui.dp(this,20),Ui.dp(this,20),Ui.dp(this,20),Ui.dp(this,28));scroll.setOnApplyWindowInsetsListener((v,in)->{android.graphics.Insets bars=in.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return in;});scroll.addView(content);setContentView(scroll);Button back=Ui.button(this,"Back",false);Ui.add(content,back,0);back.setOnClickListener(v->finish());Ui.add(content,Ui.text(this,"Device lighting",26,p.ink),20);Ui.add(content,Ui.text(this,"Lantern · lights only",16,p.secondary),8);deviceStatus=Ui.text(this,"",14,p.secondary);deviceStatus.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);Ui.add(content,deviceStatus,16);
-  Ui.add(content,Ui.text(this,"Colour",16,p.ink),20);EditText hex=new EditText(this);hex.setSingleLine(true);hex.setText(Store.prefs(this).getString("device_light_color","#EAB87C"));hex.setTextColor(p.ink);hex.setHint("#RRGGBB");hex.setContentDescription("Device light colour in hex");Ui.add(content,hex,8);LinearLayout swatches=Ui.row(this);for(String value:new String[]{"#EAB87C","#EC7695","#69ABDC","#FFFFFF"}){Button chip=Ui.button(this,"●",false);chip.setTextColor(Color.parseColor(value));chip.setContentDescription("Choose "+value);chip.setOnClickListener(v->hex.setText(value));swatches.addView(chip,new LinearLayout.LayoutParams(0,Ui.dp(this,48),1));}Ui.add(content,swatches,8);
-  Ui.add(content,Ui.text(this,"Device animation",16,p.ink),20);Spinner effect=new Spinner(this);String[] labels={"Solid","Breathing","Circling"};effect.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,labels));effect.setSelection(Math.max(0,Math.min(2,Store.prefs(this).getInt("device_light_effect",0))));Ui.add(content,effect,8);Ui.add(content,Ui.text(this,"Runs on the device for 10 minutes. Applying a light never starts heating. Firmware support varies; changes must be read back before confirmation.",14,p.secondary),16);
-  applyLight=Ui.button(this,"Apply to device",true);offLight=Ui.button(this,"Turn lantern off",false);Ui.add(content,applyLight,20);Ui.add(content,offLight,8);applyLight.setOnClickListener(v->{String value=hex.getText().toString().trim();if(!value.matches("#[0-9a-fA-F]{6}")){Toast.makeText(this,"Enter a colour like #EAB87C",Toast.LENGTH_LONG).show();return;}int index=effect.getSelectedItemPosition();Store.prefs(this).edit().putString("device_light_color",value).putInt("device_light_effect",index).apply();sendLight(PeakService.LIGHT_APPLY,Color.parseColor(value),new int[]{1,5,7}[index]);});offLight.setOnClickListener(v->sendLight(PeakService.LIGHT_OFF,0,1));Ui.add(content,Ui.text(this,"Multicolour device Experiences are not supported yet. Circle effects are in Settings → Appearance.",13,p.secondary),20);renderDevice();}
- private void sendLight(String action,int color,int effect){Store.Snapshot s=PeakService.snapshot(this);if(!s.connected||s.busy||!Protocol.idle(s.state))return;applyLight.setEnabled(false);offLight.setEnabled(false);deviceStatus.setText("Sending device lighting command…");try{startForegroundService(new android.content.Intent(this,PeakService.class).setAction(action).putExtra("color",color).putExtra("effect",effect));}catch(Exception e){deviceStatus.setText("Reconnect in Control first");}}
- private void renderDevice(){if(deviceStatus==null)return;Store.Snapshot s=PeakService.snapshot(this);boolean enabled=s.connected&&!s.busy&&Protocol.idle(s.state);applyLight.setEnabled(enabled);offLight.setEnabled(enabled);String status=!s.connected?"Reconnect in Control to change device lights":s.busy?"Updating device…":!Protocol.idle(s.state)?"End the current session before changing lights":s.lanternUntil>SystemClock.elapsedRealtime()?s.lighting+" · "+Protocol.clock((s.lanternUntil-SystemClock.elapsedRealtime())/1000f)+" left":s.lighting.equals("Lantern off")||s.lighting.equals("No active lantern reported")?"Lantern off · last checked":"Lantern status unavailable";if(s.message.startsWith("Device lighting:")||s.message.startsWith("Device confirmed"))status+="\n"+s.message;deviceStatus.setText(status);}
- private void showLibrary(){ThemeSpec.Palette p=Ui.colors(this);ScrollView scroll=new ScrollView(this);body=Ui.column(this);body.setPadding(Ui.dp(this,20),Ui.dp(this,24),Ui.dp(this,20),Ui.dp(this,32));body.setBackgroundColor(p.bg);body.setOnApplyWindowInsetsListener((v,in)->{android.graphics.Insets bars=in.getInsets(android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout());body.setPadding(Ui.dp(this,20)+bars.left,Ui.dp(this,24)+bars.top,Ui.dp(this,20)+bars.right,Ui.dp(this,32)+bars.bottom);return in;});scroll.addView(body);setContentView(scroll);Button back=Ui.button(this,"Back",false);Ui.add(body,back,0);back.setOnClickListener(v->finish());Ui.add(body,Ui.text(this,"Circle effects",26,p.ink),20);Store.Snapshot s=PeakService.snapshot(this);Ui.add(body,Ui.text(this,"Appearance · app and widget",14,p.secondary),12);Ui.add(body,Ui.text(this,"These effects change the app circle and widget palette. They do not control device LEDs.",14,p.secondary),12);preview=new SessionRing(this);body.addView(preview,new LinearLayout.LayoutParams(-1,Ui.dp(this,240)));preview.preview(Experience.selected(this));preview.running(resumed);ArrayList<Experience> list=Experience.library(this);for(Experience e:list){Button item=Ui.button(this,e.name+"\n"+e.mode,false);Ui.add(body,item,8);item.setOnClickListener(v->actions(e));}Button create=Ui.button(this,"Create circle effect",true);Ui.add(body,create,20);create.setOnClickListener(v->edit(new Experience(),true));}
- private void actions(Experience e){preview.preview(e);new AlertDialog.Builder(this).setTitle(e.name).setItems(new String[]{"Use for circle and widget","Edit","Duplicate","Delete"},(d,which)->{ArrayList<Experience> list=Experience.library(this);if(which==0){Store.prefs(this).edit().putString("experience",e.id).putString("accent_source","experience").apply();PeakWidget.updateAll(this);preview.preview(e);}else if(which==1)edit(e,false);else if(which==2){try{Experience copy=Experience.from(e.json());copy.id=UUID.randomUUID().toString();copy.name=e.name+" copy";edit(copy,true);}catch(Exception ignored){}}else{list.removeIf(x->x.id.equals(e.id));Experience.save(this,list);showLibrary();}}).setNegativeButton("Close",null).show();}
- private void edit(Experience e,boolean create){ThemeSpec.Palette p=Ui.colors(this);SessionRing editorPreview=new SessionRing(this);editingPreview=editorPreview;editorPreview.preview(e);editorPreview.running(true);LinearLayout form=Ui.column(this);form.setPadding(Ui.dp(this,20),0,Ui.dp(this,20),Ui.dp(this,20));form.addView(editorPreview,new LinearLayout.LayoutParams(-1,Ui.dp(this,180)));EditText name=new EditText(this),colors=new EditText(this);name.setSingleLine();name.setText(e.name);StringBuilder palette=new StringBuilder();for(int c:e.colors){if(palette.length()>0)palette.append(", ");palette.append(String.format("#%06X",c&0xffffff));}colors.setText(palette.toString());Ui.add(form,Ui.text(this,"Name",14,p.ink),12);Ui.add(form,name,8);Ui.add(form,Ui.text(this,"Palette · 1–5 hex colours in order",14,p.ink),12);Ui.add(form,colors,8);Spinner mode=new Spinner(this);String[] modes={"Solid","Drift","Breathing","Wave"};mode.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,modes));for(int i=0;i<modes.length;i++)if(modes[i].equals(e.mode))mode.setSelection(i);Ui.add(form,Ui.text(this,"App animation",14,p.ink),12);Ui.add(form,mode,8);Ui.add(form,Ui.text(this,"Speed",14,p.ink),12);SeekBar speed=new SeekBar(this);speed.setMax(99);speed.setProgress(e.speed-1);Ui.add(form,speed,8);Ui.add(form,Ui.text(this,"App brightness",14,p.ink),12);SeekBar brightness=new SeekBar(this);brightness.setMax(90);brightness.setProgress(e.brightness-10);Ui.add(form,brightness,8);Button reverse=Ui.button(this,"Reverse palette order",false);Ui.add(form,reverse,8);reverse.setOnClickListener(v->{String[] entries=colors.getText().toString().split(",");Collections.reverse(Arrays.asList(entries));colors.setText(String.join(",",entries));});ScrollView scroll=new ScrollView(this);scroll.addView(form);AlertDialog dialog=new AlertDialog.Builder(this).setTitle(create?"Create circle effect":"Edit Experience").setView(scroll).setNegativeButton("Cancel",null).setNeutralButton("Preview",null).setPositiveButton("Save",null).create();dialog.setOnDismissListener(v->editorPreview.running(false));dialog.setOnShowListener(v->{android.view.View.OnClickListener read=b->{try{Experience changed=new Experience();changed.id=e.id;changed.name=name.getText().toString().trim();if(changed.name.isEmpty()||changed.name.length()>40)throw new Exception();String[] values=colors.getText().toString().split(",");if(values.length<1||values.length>5)throw new Exception();changed.colors=new int[values.length];for(int i=0;i<values.length;i++){String hex=values[i].trim();if(!hex.matches("#[A-Fa-f0-9]{6}"))throw new Exception();changed.colors[i]=Color.parseColor(hex);}changed.mode=modes[mode.getSelectedItemPosition()];changed.speed=speed.getProgress()+1;changed.brightness=brightness.getProgress()+10;if(b==dialog.getButton(-3)){editorPreview.preview(changed);return;}ArrayList<Experience> library=Experience.library(this);library.removeIf(x->x.id.equals(changed.id));library.add(changed);Experience.save(this,library);dialog.dismiss();showLibrary();}catch(Exception error){Toast.makeText(this,"Enter a name and 1–5 colours, such as #3FAACC, #E5BB44",Toast.LENGTH_LONG).show();}};dialog.getButton(-1).setOnClickListener(read);dialog.getButton(-3).setOnClickListener(read);});dialog.show();}
+    private Button applyLight;
+    private LinearLayout body;
+    private boolean circleEffects;
+    private TextView deviceStatus;
+    private SessionRing editingPreview;
+    private Button offLight;
+    private SessionRing preview;
+    private boolean resumed;
+    private Spinner sleepTimer;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable deviceTicker = new Runnable() {
+        @Override
+        public void run() {
+            if (!LightingActivity.this.resumed || LightingActivity.this.circleEffects) {
+                return;
+            }
+            LightingActivity.this.renderDevice();
+            LightingActivity.this.handler.postDelayed(this, 700L);
+        }
+    };
+
+    private void actions(final Experience experience) {
+        this.preview.preview(experience);
+        new AlertDialog.Builder(this).setTitle(experience.name).setItems(new String[]{"Use for circle and widget", "Edit", "Duplicate", "Delete"}, new DialogInterface.OnClickListener() {
+            @Override
+            public final void onClick(DialogInterface dialogInterface, int i) {
+                LightingActivity.this.m71lambda$actions$11$comzeuspeakwidgetLightingActivity(experience, dialogInterface, i);
+            }
+        }).setNegativeButton("Close", (DialogInterface.OnClickListener) null).show();
+    }
+
+    private void edit(final Experience experience, boolean z) {
+        ThemeSpec.Palette paletteColors = Ui.colors(this);
+        final SessionRing sessionRing = new SessionRing(this);
+        this.editingPreview = sessionRing;
+        sessionRing.preview(experience);
+        sessionRing.running(true);
+        LinearLayout linearLayoutColumn = Ui.column(this);
+        linearLayoutColumn.setPadding(Ui.dp(this, 20.0f), 0, Ui.dp(this, 20.0f), Ui.dp(this, 20.0f));
+        linearLayoutColumn.addView(sessionRing, new LinearLayout.LayoutParams(-1, Ui.dp(this, 180.0f)));
+        final EditText editText = new EditText(this);
+        final EditText editText2 = new EditText(this);
+        editText.setSingleLine();
+        editText.setText(experience.name);
+        StringBuilder sb = new StringBuilder();
+        for (int i : experience.colors) {
+            if (sb.length() > 0) {
+                sb.append(", ");
+            }
+            sb.append(String.format("#%06X", Integer.valueOf(i & 16777215)));
+        }
+        editText2.setText(sb.toString());
+        Ui.add(linearLayoutColumn, Ui.text(this, "Name", 14, paletteColors.ink), 12);
+        Ui.add(linearLayoutColumn, editText, 8);
+        Ui.add(linearLayoutColumn, Ui.text(this, "Palette · 1–5 hex colours in order", 14, paletteColors.ink), 12);
+        Ui.add(linearLayoutColumn, editText2, 8);
+        final Spinner spinner = new Spinner(this);
+        final String[] strArr = {"Solid", "Drift", "Breathing", "Wave"};
+        spinner.setAdapter((SpinnerAdapter) new ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, strArr));
+        for (int i2 = 0; i2 < 4; i2++) {
+            if (strArr[i2].equals(experience.mode)) {
+                spinner.setSelection(i2);
+            }
+        }
+        Ui.add(linearLayoutColumn, Ui.text(this, "App animation", 14, paletteColors.ink), 12);
+        Ui.add(linearLayoutColumn, spinner, 8);
+        Ui.add(linearLayoutColumn, Ui.text(this, "Speed", 14, paletteColors.ink), 12);
+        final SeekBar seekBar = new SeekBar(this);
+        seekBar.setMax(99);
+        seekBar.setProgress(experience.speed - 1);
+        Ui.add(linearLayoutColumn, seekBar, 8);
+        Ui.add(linearLayoutColumn, Ui.text(this, "App brightness", 14, paletteColors.ink), 12);
+        final SeekBar seekBar2 = new SeekBar(this);
+        seekBar2.setMax(90);
+        seekBar2.setProgress(experience.brightness - 10);
+        Ui.add(linearLayoutColumn, seekBar2, 8);
+        Button button = Ui.button(this, "Reverse palette order", false);
+        Ui.add(linearLayoutColumn, button, 8);
+        button.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public final void onClick(View view) {
+                LightingActivity.lambda$edit$12(editText2, view);
+            }
+        });
+        ScrollView scrollView = new ScrollView(this);
+        scrollView.addView(linearLayoutColumn);
+        final AlertDialog alertDialogCreate = new AlertDialog.Builder(this).setTitle(z ? "Create circle effect" : "Edit Experience").setView(scrollView).setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setNeutralButton("Preview", (DialogInterface.OnClickListener) null).setPositiveButton("Save", (DialogInterface.OnClickListener) null).create();
+        alertDialogCreate.setOnDismissListener(new DialogInterface.OnDismissListener() {
+            @Override
+            public final void onDismiss(DialogInterface dialogInterface) {
+                sessionRing.running(false);
+            }
+        });
+        alertDialogCreate.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override
+            public final void onShow(DialogInterface dialogInterface) {
+                LightingActivity.this.m73lambda$edit$16$comzeuspeakwidgetLightingActivity(experience, editText, editText2, strArr, spinner, seekBar, seekBar2, alertDialogCreate, sessionRing, dialogInterface);
+            }
+        });
+        alertDialogCreate.show();
+    }
+
+    static void lambda$edit$12(EditText editText, View view) {
+        String[] strArrSplit = editText.getText().toString().split(",");
+        Collections.reverse(Arrays.asList(strArrSplit));
+        editText.setText(String.join(",", strArrSplit));
+    }
+
+    static WindowInsets lambda$showDevice$0(View view, WindowInsets windowInsets) {
+        Insets insets = windowInsets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+        view.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+        return windowInsets;
+    }
+
+    public void renderDevice() {
+        if (this.deviceStatus == null) {
+            return;
+        }
+        Store.Snapshot snapshot = PeakService.snapshot(this);
+        boolean z = snapshot.connected && !snapshot.busy && Protocol.idle(snapshot.state);
+        this.applyLight.setEnabled(z);
+        this.offLight.setEnabled(z);
+        String str = !snapshot.connected ? "Reconnect in Control to change device lights" : snapshot.busy ? "Updating device…" : !Protocol.idle(snapshot.state) ? "End the current session before changing lights" : snapshot.lanternUntil > SystemClock.elapsedRealtime() ? snapshot.lighting + " · " + Protocol.clock((snapshot.lanternUntil - SystemClock.elapsedRealtime()) / 1000.0f) + " left" : (snapshot.lighting.equals("Lantern off") || snapshot.lighting.equals("No active lantern reported")) ? "Lantern off · last checked" : "Lantern status unavailable";
+        if (snapshot.message.startsWith("Device lighting:") || snapshot.message.startsWith("Device confirmed")) {
+            str = str + "\n" + snapshot.message;
+        }
+        this.deviceStatus.setText(str);
+    }
+
+    private void sendLight(String str, int i, int i2) {
+        Store.Snapshot snapshot = PeakService.snapshot(this);
+        if (snapshot.connected && !snapshot.busy && Protocol.idle(snapshot.state)) {
+            this.applyLight.setEnabled(false);
+            this.offLight.setEnabled(false);
+            this.deviceStatus.setText("Sending device lighting command…");
+            try {
+                startForegroundService(new Intent(this, (Class<?>) PeakService.class).setAction(str).putExtra("color", i).putExtra("effect", i2).putExtra("sleep_seconds", new int[]{60, 300, 600, 1800, 3600}[this.sleepTimer.getSelectedItemPosition()]));
+            } catch (Exception e) {
+                this.deviceStatus.setText("Reconnect in Control first");
+            }
+        }
+    }
+
+    private void showDevice() {
+        ThemeSpec.Palette paletteColors = Ui.colors(this);
+        ScrollView scrollView = new ScrollView(this);
+        LinearLayout linearLayoutColumn = Ui.column(this);
+        linearLayoutColumn.setBackgroundColor(paletteColors.bg);
+        linearLayoutColumn.setPadding(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 28.0f));
+        scrollView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public final WindowInsets onApplyWindowInsets(View view, WindowInsets windowInsets) {
+                return LightingActivity.lambda$showDevice$0(view, windowInsets);
+            }
+        });
+        scrollView.addView(linearLayoutColumn);
+        setContentView(scrollView);
+        Button button = Ui.button(this, "Back", false);
+        Ui.add(linearLayoutColumn, button, 0);
+        button.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public final void onClick(View view) {
+                LightingActivity.this.m74lambda$showDevice$1$comzeuspeakwidgetLightingActivity(view);
+            }
+        });
+        Ui.add(linearLayoutColumn, Ui.text(this, "Device lighting", 26, paletteColors.ink), 20);
+        Ui.add(linearLayoutColumn, Ui.text(this, "Lantern · lights only", 16, paletteColors.secondary), 8);
+        this.deviceStatus = Ui.text(this, "", 14, paletteColors.secondary);
+        this.deviceStatus.setAccessibilityLiveRegion(1);
+        Ui.add(linearLayoutColumn, this.deviceStatus, 16);
+        Ui.add(linearLayoutColumn, Ui.text(this, "Colour", 16, paletteColors.ink), 20);
+        final EditText editText = new EditText(this);
+        editText.setSingleLine(true);
+        editText.setText(Store.prefs(this).getString("device_light_color", "#EAB87C"));
+        editText.setTextColor(paletteColors.ink);
+        editText.setHint("#RRGGBB");
+        editText.setContentDescription("Device light colour in hex");
+        Ui.add(linearLayoutColumn, editText, 8);
+        LinearLayout linearLayoutRow = Ui.row(this);
+        String[] strArr = {"#EAB87C", "#EC7695", "#69ABDC", "#FFFFFF"};
+        for (int i = 0; i < 4; i++) {
+            final String str = strArr[i];
+            Button button2 = Ui.button(this, "●", false);
+            button2.setTextColor(Color.parseColor(str));
+            button2.setContentDescription("Choose " + str);
+            button2.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public final void onClick(View view) {
+                    editText.setText(str);
+                }
+            });
+            linearLayoutRow.addView(button2, new LinearLayout.LayoutParams(0, Ui.dp(this, 48.0f), 1.0f));
+        }
+        Ui.add(linearLayoutColumn, linearLayoutRow, 8);
+        Ui.add(linearLayoutColumn, Ui.text(this, "Device animation", 16, paletteColors.ink), 20);
+        final Spinner spinner = new Spinner(this);
+        spinner.setAdapter((SpinnerAdapter) new ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, new String[]{"Solid", "Breathing", "Circling"}));
+        spinner.setSelection(Math.max(0, Math.min(2, Store.prefs(this).getInt("device_light_effect", 0))));
+        Ui.add(linearLayoutColumn, spinner, 8);
+        Ui.add(linearLayoutColumn, Ui.text(this, "Sleep timer", 16, paletteColors.ink), 20);
+        this.sleepTimer = new Spinner(this);
+        this.sleepTimer.setAdapter((SpinnerAdapter) new ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, new String[]{"1 minute", "5 minutes", "10 minutes", "30 minutes", "60 minutes"}));
+        this.sleepTimer.setSelection(Math.max(0, Math.min(4, Store.prefs(this).getInt("device_light_timer", 2))));
+        Ui.add(linearLayoutColumn, this.sleepTimer, 8);
+        Ui.add(linearLayoutColumn, Ui.text(this, "Runs on the device with the chosen sleep timer. An unlimited timer is not verified. The effect can continue after Bluetooth disconnects. Applying a light never starts heating. Firmware support varies; changes must be read back before confirmation.", 14, paletteColors.secondary), 16);
+        this.applyLight = Ui.button(this, "Apply to device", true);
+        this.offLight = Ui.button(this, "Turn lantern off", false);
+        Ui.add(linearLayoutColumn, this.applyLight, 20);
+        Ui.add(linearLayoutColumn, this.offLight, 8);
+        this.applyLight.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public final void onClick(View view) {
+                LightingActivity.this.m75lambda$showDevice$3$comzeuspeakwidgetLightingActivity(editText, spinner, view);
+            }
+        });
+        this.offLight.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public final void onClick(View view) {
+                LightingActivity.this.m76lambda$showDevice$4$comzeuspeakwidgetLightingActivity(view);
+            }
+        });
+        Ui.add(linearLayoutColumn, Ui.text(this, "Multicolour device Experiences are not supported yet. Circle effects are in Settings → Appearance.", 13, paletteColors.secondary), 20);
+        final SeekBar seekBar = new SeekBar(this);
+        seekBar.setMax(255);
+        seekBar.setProgress(128);
+        Ui.add(linearLayoutColumn, Ui.text(this, "Global LED brightness", 16, paletteColors.ink), 20);
+        Ui.add(linearLayoutColumn, seekBar, 8);
+        Button button3 = Ui.button(this, "Apply brightness to all LEDs", false);
+        Ui.add(linearLayoutColumn, button3, 8);
+        button3.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public final void onClick(View view) {
+                LightingActivity.this.m77lambda$showDevice$5$comzeuspeakwidgetLightingActivity(seekBar, view);
+            }
+        });
+        Ui.add(linearLayoutColumn, Ui.text(this, "Individual LED zone mapping is not verified. Ember, Aurora, Flash and other multicolour table effects remain unavailable.", 13, paletteColors.secondary), 16);
+        renderDevice();
+    }
+
+    private void showLibrary() {
+        ThemeSpec.Palette paletteColors = Ui.colors(this);
+        ScrollView scrollView = new ScrollView(this);
+        this.body = Ui.column(this);
+        this.body.setPadding(Ui.dp(this, 20.0f), Ui.dp(this, 24.0f), Ui.dp(this, 20.0f), Ui.dp(this, 32.0f));
+        this.body.setBackgroundColor(paletteColors.bg);
+        this.body.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            public final WindowInsets onApplyWindowInsets(View view, WindowInsets windowInsets) {
+                return LightingActivity.this.m78lambda$showLibrary$6$comzeuspeakwidgetLightingActivity(view, windowInsets);
+            }
+        });
+        scrollView.addView(this.body);
+        setContentView(scrollView);
+        Button button = Ui.button(this, "Back", false);
+        Ui.add(this.body, button, 0);
+        button.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public final void onClick(View view) {
+                LightingActivity.this.m79lambda$showLibrary$7$comzeuspeakwidgetLightingActivity(view);
+            }
+        });
+        Ui.add(this.body, Ui.text(this, "Circle effects", 26, paletteColors.ink), 20);
+        PeakService.snapshot(this);
+        Ui.add(this.body, Ui.text(this, "Appearance · app and widget", 14, paletteColors.secondary), 12);
+        Ui.add(this.body, Ui.text(this, "These effects change the app circle and widget palette. They do not control device LEDs.", 14, paletteColors.secondary), 12);
+        this.preview = new SessionRing(this);
+        this.body.addView(this.preview, new LinearLayout.LayoutParams(-1, Ui.dp(this, 240.0f)));
+        this.preview.preview(Experience.selected(this));
+        this.preview.running(this.resumed);
+        Iterator<Experience> it = Experience.library(this).iterator();
+        while (it.hasNext()) {
+            final Experience next = it.next();
+            Button button2 = Ui.button(this, next.name + "\n" + next.mode, false);
+            Ui.add(this.body, button2, 8);
+            button2.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public final void onClick(View view) {
+                    LightingActivity.this.m80lambda$showLibrary$8$comzeuspeakwidgetLightingActivity(next, view);
+                }
+            });
+        }
+        Button button3 = Ui.button(this, "Create circle effect", true);
+        Ui.add(this.body, button3, 20);
+        button3.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public final void onClick(View view) {
+                LightingActivity.this.m81lambda$showLibrary$9$comzeuspeakwidgetLightingActivity(view);
+            }
+        });
+    }
+
+    void m71lambda$actions$11$comzeuspeakwidgetLightingActivity(final Experience experience, DialogInterface dialogInterface, int i) {
+        ArrayList<Experience> arrayListLibrary = Experience.library(this);
+        if (i == 0) {
+            Store.prefs(this).edit().putString("experience", experience.id).putString("accent_source", "experience").apply();
+            PeakWidget.updateAll(this);
+            this.preview.preview(experience);
+        } else {
+            if (i == 1) {
+                edit(experience, false);
+                return;
+            }
+            if (i != 2) {
+                arrayListLibrary.removeIf(new Predicate() {
+                    @Override
+                    public final boolean test(Object obj) {
+                        return ((Experience) obj).id.equals(experience.id);
+                    }
+                });
+                Experience.save(this, arrayListLibrary);
+                showLibrary();
+            } else {
+                try {
+                    Experience experienceFrom = Experience.from(experience.json());
+                    experienceFrom.id = UUID.randomUUID().toString();
+                    experienceFrom.name = experience.name + " copy";
+                    edit(experienceFrom, true);
+                } catch (Exception e) {
+                }
+            }
+        }
+    }
+
+    void m72lambda$edit$15$comzeuspeakwidgetLightingActivity(Experience experience, EditText editText, EditText editText2, String[] strArr, Spinner spinner, SeekBar seekBar, SeekBar seekBar2, AlertDialog alertDialog, SessionRing sessionRing, View view) {
+        try {
+            final Experience experience2 = new Experience();
+            experience2.id = experience.id;
+            experience2.name = editText.getText().toString().trim();
+            if (experience2.name.isEmpty() || experience2.name.length() > 40) {
+                throw new Exception();
+            }
+            String[] strArrSplit = editText2.getText().toString().split(",");
+            if (strArrSplit.length < 1 || strArrSplit.length > 5) {
+                throw new Exception();
+            }
+            experience2.colors = new int[strArrSplit.length];
+            for (int i = 0; i < strArrSplit.length; i++) {
+                String strTrim = strArrSplit[i].trim();
+                if (!strTrim.matches("#[A-Fa-f0-9]{6}")) {
+                    throw new Exception();
+                }
+                experience2.colors[i] = Color.parseColor(strTrim);
+            }
+            experience2.mode = strArr[spinner.getSelectedItemPosition()];
+            experience2.speed = seekBar.getProgress() + 1;
+            experience2.brightness = seekBar2.getProgress() + 10;
+            if (view == alertDialog.getButton(-3)) {
+                sessionRing.preview(experience2);
+                return;
+            }
+            ArrayList<Experience> arrayListLibrary = Experience.library(this);
+            arrayListLibrary.removeIf(new Predicate() {
+                @Override
+                public final boolean test(Object obj) {
+                    return ((Experience) obj).id.equals(experience2.id);
+                }
+            });
+            arrayListLibrary.add(experience2);
+            Experience.save(this, arrayListLibrary);
+            alertDialog.dismiss();
+            showLibrary();
+        } catch (Exception e) {
+            Toast.makeText(this, "Enter a name and 1–5 colours, such as #3FAACC, #E5BB44", 1).show();
+        }
+    }
+
+    void m73lambda$edit$16$comzeuspeakwidgetLightingActivity(final Experience experience, final EditText editText, final EditText editText2, final String[] strArr, final Spinner spinner, final SeekBar seekBar, final SeekBar seekBar2, final AlertDialog alertDialog, final SessionRing sessionRing, DialogInterface dialogInterface) {
+        View.OnClickListener onClickListener = new View.OnClickListener() {
+            @Override
+            public final void onClick(View view) {
+                LightingActivity.this.m72lambda$edit$15$comzeuspeakwidgetLightingActivity(experience, editText, editText2, strArr, spinner, seekBar, seekBar2, alertDialog, sessionRing, view);
+            }
+        };
+        alertDialog.getButton(-1).setOnClickListener(onClickListener);
+        alertDialog.getButton(-3).setOnClickListener(onClickListener);
+    }
+
+    void m74lambda$showDevice$1$comzeuspeakwidgetLightingActivity(View view) {
+        finish();
+    }
+
+    void m75lambda$showDevice$3$comzeuspeakwidgetLightingActivity(EditText editText, Spinner spinner, View view) {
+        String strTrim = editText.getText().toString().trim();
+        if (!strTrim.matches("#[0-9a-fA-F]{6}")) {
+            Toast.makeText(this, "Enter a colour like #EAB87C", 1).show();
+            return;
+        }
+        int selectedItemPosition = spinner.getSelectedItemPosition();
+        Store.prefs(this).edit().putString("device_light_color", strTrim).putInt("device_light_effect", selectedItemPosition).putInt("device_light_timer", this.sleepTimer.getSelectedItemPosition()).apply();
+        sendLight("light_apply", Color.parseColor(strTrim), new int[]{1, 5, 7}[selectedItemPosition]);
+    }
+
+    void m76lambda$showDevice$4$comzeuspeakwidgetLightingActivity(View view) {
+        sendLight("light_off", 0, 1);
+    }
+
+    void m77lambda$showDevice$5$comzeuspeakwidgetLightingActivity(SeekBar seekBar, View view) {
+        Store.Snapshot snapshot = PeakService.snapshot(this);
+        if (snapshot.connected && !snapshot.curveActive && Protocol.idle(snapshot.state)) {
+            startForegroundService(new Intent(this, (Class<?>) PeakService.class).setAction("brightness").putExtra("target", seekBar.getProgress()));
+        } else {
+            Toast.makeText(this, "Connect an idle device first", 1).show();
+        }
+    }
+
+    WindowInsets m78lambda$showLibrary$6$comzeuspeakwidgetLightingActivity(View view, WindowInsets windowInsets) {
+        Insets insets = windowInsets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+        this.body.setPadding(Ui.dp(this, 20.0f) + insets.left, Ui.dp(this, 24.0f) + insets.top, Ui.dp(this, 20.0f) + insets.right, Ui.dp(this, 32.0f) + insets.bottom);
+        return windowInsets;
+    }
+
+    void m79lambda$showLibrary$7$comzeuspeakwidgetLightingActivity(View view) {
+        finish();
+    }
+
+    void m80lambda$showLibrary$8$comzeuspeakwidgetLightingActivity(Experience experience, View view) {
+        actions(experience);
+    }
+
+    void m81lambda$showLibrary$9$comzeuspeakwidgetLightingActivity(View view) {
+        edit(new Experience(), true);
+    }
+
+    @Override
+    public void onCreate(Bundle bundle) {
+        setTheme(Ui.light(this) ? R.style.AppThemeLight : R.style.AppTheme);
+        super.onCreate(bundle);
+        this.circleEffects = getIntent().getBooleanExtra("circle_effects", false);
+        if (this.circleEffects) {
+            showLibrary();
+        } else {
+            showDevice();
+        }
+    }
+
+    @Override
+    public void onPause() {
+        this.resumed = false;
+        this.handler.removeCallbacks(this.deviceTicker);
+        if (this.preview != null) {
+            this.preview.running(false);
+        }
+        if (this.editingPreview != null) {
+            this.editingPreview.running(false);
+        }
+        super.onPause();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        this.resumed = true;
+        if (!this.circleEffects) {
+            this.deviceTicker.run();
+        }
+        if (this.preview != null) {
+            this.preview.running(true);
+        }
+        if (this.editingPreview != null) {
+            this.editingPreview.running(true);
+        }
+    }
 }

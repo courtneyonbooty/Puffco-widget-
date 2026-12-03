@@ -1,29 +1,158 @@
 package com.zeus.peakwidget;
-import android.content.*;
+
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.SystemClock;
-import org.json.*;
-import java.util.*;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 final class Store {
- static final class Profile {
-  int slot,duration,color; String lighting="Lighting data unavailable"; String name; float temp; boolean valid;
-  Profile(int s){slot=s;name="Profile "+(s+1);temp=Float.NaN;}
-  String details(boolean fahrenheit){return valid?formatTemp(temp,fahrenheit)+" • "+duration+" sec":"Not read yet";}
- }
- static final class Snapshot {
-  boolean connected,busy; String status="Disconnected",message="",device="Peak Pro"; int state=-1,battery=-1,selected=-1,charging=-1,lanternColor; String lighting="Lighting data unavailable",pending="";
-  float initialTemp=Float.NaN; float temp=Float.NaN,elapsed=Float.NaN,total=Float.NaN; long seen,lanternUntil;int activeColor,activeLightSlot=-1;String activeLighting="Lighting data unavailable";
-  Profile[] profiles={new Profile(0),new Profile(1),new Profile(2),new Profile(3)};
-  boolean fresh(){return seen>0&&SessionGate.fresh(connected,SystemClock.elapsedRealtime()-seen);}
-  boolean readable(){long age=SystemClock.elapsedRealtime()-seen;return seen>0&&connected&&age>=0&&(fresh()||IdlePolicy.quiet(state)&&age<=IdlePolicy.DISPLAY_AGE);}
-  Profile current(){return selected>=0&&selected<4?profiles[selected]:new Profile(0);}
- }
- static String formatTemp(float c,boolean f){if(!Float.isFinite(c))return "—";return Math.round(f?c*1.8f+32:c)+(f?"°F":"°C");}
- static SharedPreferences prefs(Context c){return c.getSharedPreferences("peak_widget_private",Context.MODE_PRIVATE);}
- static boolean fahrenheit(Context c){return prefs(c).getBoolean("fahrenheit",false);}
- static int[] favourites(Context c){return Favourites.parse(prefs(c).getString("favourites","0,1,2"));}
- static void favourites(Context c,List<Integer> slots){prefs(c).edit().putString("favourites",Favourites.encode(slots)).apply();}
- static void saveProfiles(Context c,Snapshot s){try{JSONArray a=new JSONArray();for(Profile p:s.profiles){JSONObject o=new JSONObject();o.put("slot",p.slot);o.put("name",p.name);o.put("valid",p.valid);o.put("color",p.color);o.put("lighting",p.lighting);if(p.valid){o.put("temp",p.temp);o.put("duration",p.duration);}a.put(o);}prefs(c).edit().putString("profiles",a.toString()).apply();}catch(Exception ignored){}}
- static Snapshot cached(Context c){Snapshot s=new Snapshot();s.message=prefs(c).getString("last_message","");try{JSONArray a=new JSONArray(prefs(c).getString("profiles","[]"));for(int i=0;i<Math.min(4,a.length());i++){JSONObject o=a.getJSONObject(i);Profile p=s.profiles[i];p.name=o.optString("name",p.name);p.color=o.optInt("color",0);p.lighting=o.optString("lighting","Lighting data unavailable");p.temp=(float)o.optDouble("temp",Double.NaN);p.duration=o.optInt("duration",0);p.valid=o.optBoolean("valid",false)&&Float.isFinite(p.temp)&&p.duration>0;}}catch(Exception ignored){}return s;}
- private Store(){}
+
+    static final class Profile {
+        int color;
+        int duration;
+        String name;
+        int slot;
+        boolean valid;
+        String lighting = "Lighting data unavailable";
+        float temp = Float.NaN;
+
+        Profile(int i) {
+            this.slot = i;
+            this.name = "Profile " + (i + 1);
+        }
+
+        String details(boolean z) {
+            return this.valid ? Store.formatTemp(this.temp, z) + " • " + this.duration + " sec" : "Not read yet";
+        }
+    }
+
+    static final class Snapshot {
+        int activeColor;
+        boolean busy;
+        boolean connected;
+        boolean curveActive;
+        float curveDuration;
+        float curveElapsed;
+        int lanternColor;
+        long lanternUntil;
+        long seen;
+        String status = "Disconnected";
+        String message = "";
+        String device = "Peak Pro";
+        int state = -1;
+        int battery = -1;
+        int selected = -1;
+        int charging = -1;
+        String lighting = "Lighting data unavailable";
+        String pending = "";
+        int stealth = -1;
+        String curveStatus = "";
+        String curveName = "";
+        String metrics = "Not read";
+        String firmware = "";
+        String serial = "";
+        float curveTarget = Float.NaN;
+        float deviceTarget = Float.NaN;
+        float initialTemp = Float.NaN;
+        float temp = Float.NaN;
+        float elapsed = Float.NaN;
+        float total = Float.NaN;
+        int activeLightSlot = -1;
+        String activeLighting = "Lighting data unavailable";
+        Profile[] profiles = {new Profile(0), new Profile(1), new Profile(2), new Profile(3)};
+
+        Snapshot() {
+        }
+
+        Profile current() {
+            return (this.selected < 0 || this.selected >= 4) ? new Profile(0) : this.profiles[this.selected];
+        }
+
+        boolean fresh() {
+            return this.seen > 0 && SessionGate.fresh(this.connected, SystemClock.elapsedRealtime() - this.seen);
+        }
+
+        boolean readable() {
+            long jElapsedRealtime = SystemClock.elapsedRealtime() - this.seen;
+            return this.seen > 0 && this.connected && jElapsedRealtime >= 0 && (fresh() || (IdlePolicy.quiet(this.state) && jElapsedRealtime <= 130000));
+        }
+    }
+
+    private Store() {
+    }
+
+    static Snapshot cached(Context context) {
+        Snapshot snapshot = new Snapshot();
+        snapshot.message = prefs(context).getString("last_message", "");
+        try {
+            JSONArray jSONArray = new JSONArray(prefs(context).getString("profiles", "[]"));
+            for (int i = 0; i < Math.min(4, jSONArray.length()); i++) {
+                JSONObject jSONObject = jSONArray.getJSONObject(i);
+                Profile profile = snapshot.profiles[i];
+                profile.name = jSONObject.optString("name", profile.name);
+                profile.color = jSONObject.optInt("color", 0);
+                profile.lighting = jSONObject.optString("lighting", "Lighting data unavailable");
+                profile.temp = (float) jSONObject.optDouble("temp", Double.NaN);
+                profile.duration = jSONObject.optInt("duration", 0);
+                profile.valid = jSONObject.optBoolean("valid", false) && Float.isFinite(profile.temp) && profile.duration > 0;
+            }
+        } catch (Exception e) {
+        }
+        if (prefs(context).getBoolean("curve_journal", false)) {
+            snapshot.message = "Curve interrupted. Check the device; it was not resumed.";
+            snapshot.curveStatus = "Interrupted";
+        }
+        return snapshot;
+    }
+
+    static boolean fahrenheit(Context context) {
+        return prefs(context).getBoolean("fahrenheit", false);
+    }
+
+    static void favourites(Context context, List<Integer> list) {
+        prefs(context).edit().putString("favourites", Favourites.encode(list)).apply();
+    }
+
+    static int[] favourites(Context context) {
+        return Favourites.parse(prefs(context).getString("favourites", "0,1,2"));
+    }
+
+    static String formatTemp(float f, boolean z) {
+        if (!Float.isFinite(f)) {
+            return "—";
+        }
+        StringBuilder sb = new StringBuilder();
+        if (z) {
+            f = (f * 1.8f) + 32.0f;
+        }
+        return sb.append(Math.round(f)).append(z ? "°F" : "°C").toString();
+    }
+
+    static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences("peak_widget_private", 0);
+    }
+
+    static void saveProfiles(Context context, Snapshot snapshot) {
+        try {
+            JSONArray jSONArray = new JSONArray();
+            for (Profile profile : snapshot.profiles) {
+                JSONObject jSONObject = new JSONObject();
+                jSONObject.put("slot", profile.slot);
+                jSONObject.put("name", profile.name);
+                jSONObject.put("valid", profile.valid);
+                jSONObject.put("color", profile.color);
+                jSONObject.put("lighting", profile.lighting);
+                if (profile.valid) {
+                    jSONObject.put("temp", profile.temp);
+                    jSONObject.put("duration", profile.duration);
+                }
+                jSONArray.put(jSONObject);
+            }
+            prefs(context).edit().putString("profiles", jSONArray.toString()).apply();
+        } catch (Exception e) {
+        }
+    }
 }

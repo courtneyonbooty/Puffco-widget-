@@ -50,3 +50,6 @@ SOFTWARE.
 
 
 No official app code or artwork is included.
+
+ZXing Core 3.5.4 — Copyright ZXing authors, Apache License 2.0. https://github.com/zxing/zxing
+The bundled library performs local QR encoding/decoding. Full licence is in ZXING_LICENSE.txt.

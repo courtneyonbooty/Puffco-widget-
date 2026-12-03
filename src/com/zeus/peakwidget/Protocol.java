@@ -21,7 +21,7 @@ public final class Protocol {
   // Explicit profile, heat and bounded native lantern commands; no tables or firmware writes.
   boolean mode=MODE.equals(path)&&value.length==1&&(value[0]==7||value[0]==8);
   boolean profile=PROFILE.equals(path)&&value.length==1&&value[0]>=0&&value[0]<4;
-  if(!mode&&!profile&&!profileSetting(path,value)&&!DeviceLights.allowed(path,value))throw new IllegalArgumentException("Write is not allowed");
+  if(!mode&&!profile&&!profileSetting(path,value)&&!DeviceLights.allowed(path,value)&&!SessionWire.allowed(path,value))throw new IllegalArgumentException("Write is not allowed");
   byte[] p=path.getBytes(StandardCharsets.UTF_8);
   return ByteBuffer.allocate(p.length+value.length+4).order(ByteOrder.LITTLE_ENDIAN).putShort((short)0).put((byte)0).put(p).put((byte)0).put(value).array();
  }
@@ -54,5 +54,6 @@ public final class Protocol {
  public static boolean idle(int state){return state==5||state==6;}
  public static String stateName(int state){switch(state){case 3:return "Off";case 4:return "Sleeping";case 5:return "Idle";case 6:return "Profile selected";case 7:return "Heating";case 8:return "Session";case 9:return "Finishing";case 13:return "Pairing";default:return "Device state "+state;}}
  public static String clock(float seconds){int s=Math.max(0,Math.round(seconds));return String.format(java.util.Locale.UK,"%02d:%02d",s/60,s%60);}
+ static byte[] restoreDurationLike(byte[] current,int seconds){if(seconds<1||seconds>3600)throw new IllegalArgumentException("Invalid backup duration");duration(current);float f=f32(current);ByteBuffer b=ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN);return (f>=1&&f<=3600?b.putFloat(seconds):b.putInt(seconds)).array();}
  private Protocol(){}
 }
