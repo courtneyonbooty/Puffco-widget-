@@ -12,7 +12,7 @@ final class Store {
  }
  static final class Snapshot {
   boolean connected,busy; String status="Disconnected",message="",device="Peak Pro"; int state=-1,battery=-1,selected=-1,charging=-1,lanternColor; String lighting="Lighting data unavailable",pending="";
-  float initialTemp=Float.NaN; float temp=Float.NaN,elapsed=Float.NaN,total=Float.NaN; long seen,lanternUntil;
+  float initialTemp=Float.NaN; float temp=Float.NaN,elapsed=Float.NaN,total=Float.NaN; long seen,lanternUntil;int activeColor,activeLightSlot=-1;String activeLighting="Lighting data unavailable";
   Profile[] profiles={new Profile(0),new Profile(1),new Profile(2),new Profile(3)};
   boolean fresh(){return seen>0&&SessionGate.fresh(connected,SystemClock.elapsedRealtime()-seen);}
   boolean readable(){long age=SystemClock.elapsedRealtime()-seen;return seen>0&&connected&&age>=0&&(fresh()||IdlePolicy.quiet(state)&&age<=IdlePolicy.DISPLAY_AGE);}

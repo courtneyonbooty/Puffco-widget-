@@ -1,11 +1,14 @@
-Responsive widgets
-Six layouts adapt from a small strip to a full-height control panel. Larger circles, compact favourite tiles, aligned battery and clear target/duration fields replace stretched cards. Disconnected widgets show Reconnect and unknown live readings.
+Device lighting
+The main-screen Lighting control now opens the Peak Pro lantern controls: choose a colour and Solid, Breathing or Circling, apply for ten minutes, or turn the lantern off. Changes require a connected idle device and readback checks. Unsupported lighting formats are refused. Firmware support varies.
 
-Matching appearance
-Widgets share the app’s Dark, Light or System appearance and selected Experience palette.
+Circle effects moved
+The app circle and widget colour effects now live in Settings → Appearance → Circle effects. Your existing palettes are preserved. These appearance effects are separate from physical device lighting.
 
-Smoother heating
-Temperature and circular progress ease between received readings. Active widgets receive finer visual steps without extra Bluetooth polling. Reduced motion is respected.
+Tighter Control screen
+Smaller favourite tiles, a direct Edit shortcut and a circle that sizes to the available screen. Small windows and larger text can still scroll to keep controls accessible.
 
-Idle battery saving
-Idle checks run about every two minutes. After ten minutes of inactivity, a fresh device check confirms it is still idle before disconnecting. Start and End remain direct widget actions after setup.
+Profile sync
+Profiles update automatically during idle checks and after selection changes. Refresh updates the target, duration and favourite tiles together. Removed the Checked label and timestamp from the app and widgets.
+
+Device colour matching
+Removed the decorative rainbow strip. While heating, the app and widget use the device profile’s reported RGB colour instead of a local circle palette. Unreadable multicolour effects fall back to neutral styling.

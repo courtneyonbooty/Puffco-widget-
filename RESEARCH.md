@@ -30,3 +30,9 @@ Inspected supplied Control/Profiles/Edit, Lighting/Devices/Settings/Updates boar
 - peak-control: 76c26556cfaa41f334aebab3e0e896bb15b7b48d
 - unslop-ui: 78cf65d311da128c7f0a9ea25f62731056834251
 - unprompted: 10cd9540403f389b618d216432f633f147726147
+
+## 0.9.0 native lantern commands — 3 December 2026
+
+Rechecked the local primary-source snapshots: peak-control js/device.js encodeColor/decodeColor and LUMA; js/fields.js pikachoid lanternStart, lanternTime, lanternRemainingTime and lanternColorApi2; its app.js lantern activation flow. The Lorax paths use an eight-byte RGB payload with kind=0 and Luma animation at byte 4, uint8 lantern command, and float32 duration/remaining seconds. puffco-py client.py/constants.py independently confirms the one-byte on/off command. The earlier legacy writeup https://github.com/Fr0st3h/Puffco-Reverse-Engineering-Writeup describes Breathing=5 and Circling=7 for the RGB layout; it is corroborating format evidence, not proof of Lorax compatibility on current hardware. No proprietary app bundle was used.
+
+Implement only Solid=1, Breathing=5 and Circling=7 as selectable effects. Write a single RGB setting and bounded 600-second interval, with no per-frame BLE colour writes. Preserve the current canonical RGB colour/time for rollback; refuse animation-table/unknown/reserved-byte originals. Check fresh idle state before each mutation and verify colour/time/remaining interval. No physical firmware acceptance or exact animation appearance has been verified. This supersedes the blanket no-lighting-writes statement above only for these bounded native lantern operations; custom multicolour tables and brightness writes remain blocked.

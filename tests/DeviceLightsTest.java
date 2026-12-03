@@ -1,0 +1,17 @@
+package com.zeus.peakwidget;
+import java.util.*;
+public final class DeviceLightsTest {
+ static int checks;static void check(boolean b){checks++;if(!b)throw new AssertionError("Check "+checks);}
+ static class Io implements DeviceLights.Io {Map<String,byte[]> data=new HashMap<>();List<String> writes=new ArrayList<>();boolean allowed=true,lostAck,wrongReadback,refuseActivation;int writesBeforeEnd=-1;Io(){data.put(DeviceLights.COLOR,DeviceLights.color(0x123456,1));data.put(DeviceLights.TIME,DeviceLights.seconds(300));data.put(DeviceLights.REMAINING,DeviceLights.seconds(0));}public byte[] read(String path){if(wrongReadback&&path.equals(DeviceLights.COLOR)&&!writes.isEmpty()){wrongReadback=false;return DeviceLights.color(0,1);}return data.get(path).clone();}public void write(String path,byte[] b)throws Exception{check(DeviceLights.allowed(path,b));writes.add(path);data.put(path,b.clone());if(path.equals(DeviceLights.TIME)&&!refuseActivation)data.put(DeviceLights.REMAINING,b.clone());if(path.equals(DeviceLights.COMMAND)&&b[0]==0)data.put(DeviceLights.REMAINING,DeviceLights.seconds(0));if(lostAck){lostAck=false;throw new Exception("Lost ack");}}public boolean mayWrite(){return allowed&&(writesBeforeEnd<0||writes.size()<writesBeforeEnd);}}
+ public static void main(String[] args)throws Exception {
+  for(int mode:new int[]{1,5,7}){byte[] c=DeviceLights.color(0x12abef,mode);check(Arrays.equals(c,new byte[]{0x12,(byte)0xab,(byte)0xef,0,(byte)mode,0,0,0}));check(DeviceLights.allowed(DeviceLights.COLOR,c));Io io=new Io();check(DeviceLights.apply(io,0x12abef,mode)==600);check(io.writes.equals(Arrays.asList(DeviceLights.COLOR,DeviceLights.COMMAND,DeviceLights.TIME)));DeviceLights.off(io);check(Protocol.seconds(io.read(DeviceLights.REMAINING))==0);}
+  for(String p:new String[]{Protocol.MODE,Protocol.PROFILE,"/u/app/hc/0/colr","/p/app/ltrn/anim"})check(!DeviceLights.allowed(p,new byte[]{1}));
+  check(!DeviceLights.allowed(DeviceLights.COMMAND,new byte[]{7}));check(!DeviceLights.allowed(DeviceLights.TIME,DeviceLights.seconds(7201)));check(!DeviceLights.allowed(DeviceLights.TIME,DeviceLights.seconds(Float.NaN)));byte[] table=new byte[8];table[3]=1;check(!DeviceLights.allowed(DeviceLights.COLOR,table));
+  for(int failure=0;failure<3;failure++){Io io=new Io();byte[] original=io.read(DeviceLights.COLOR);if(failure==0)io.lostAck=true;if(failure==1)io.wrongReadback=true;if(failure==2)io.refuseActivation=true;try{DeviceLights.apply(io,0xffaabb,5);throw new AssertionError("Expected failure");}catch(IllegalStateException expected){check(Arrays.equals(original,io.read(DeviceLights.COLOR)));check(io.writes.contains(DeviceLights.COMMAND));check(Protocol.seconds(io.read(DeviceLights.REMAINING))==0);}}
+  Io io=new Io();io.data.put(DeviceLights.COLOR,table);try{DeviceLights.apply(io,0,1);throw new AssertionError();}catch(IllegalStateException expected){check(io.writes.isEmpty());}
+  io=new Io();io.writesBeforeEnd=1;try{DeviceLights.apply(io,0,5);throw new AssertionError();}catch(IllegalStateException expected){check(io.writes.size()==1);}
+  io=new Io();io.allowed=false;try{DeviceLights.apply(io,0,1);throw new AssertionError();}catch(IllegalStateException expected){check(io.writes.isEmpty());}
+  check(Protocol.write(DeviceLights.COMMAND,new byte[]{1}).length>0);try{Protocol.write(DeviceLights.COLOR,table);throw new AssertionError();}catch(IllegalArgumentException expected){check(true);}
+  System.out.println("PASS: "+checks+" device-light encoding, whitelist, activation, rollback and End-preemption checks");
+ }
+}

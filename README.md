@@ -1,8 +1,8 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.8.0. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.9.0. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.8.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.9.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
 
 ## Connect and control
 
@@ -16,11 +16,15 @@ Dark, Light or System base appearance. Accent source: device, selected profile, 
 
 The foreground ring shows actual chamber temperature. Heating fill uses a measured starting temperature toward the saved target, only where known. It does not infer session start from a full arc. Session remaining time uses reported elapsed/total data. Quiet ready state, external wisps during active states and optional reduced motion. Rendering stops when hidden/backgrounded. Active widgets ease between received readings at about four visual frames per second, without extra Bluetooth reads. Idle widgets remain static; reduced motion disables interpolation.
 
-## Lighting
+## Device lighting and circle effects
 
-Lighting contains Colour Drift, Breathing Colours and Colour Wave local Experiences. Create/edit names, 1–5 hex colours in order, app motion, speed and app brightness. Reverse palette order, preview, duplicate, delete, and choose an Experience for app/widget accents. These are local approximate visual effects, not verified physical device effects.
+Control → Device lighting operates the physical lantern, with a colour picker, Solid, Breathing and Circling, and a separate Off button. Apply requests a ten-minute lantern interval; it never starts heating or changes a saved heat profile. The connected device must be idle. Commands run on the existing BLE worker, with fresh state checks, colour/time readback and a positive remaining-time check before success is shown. End preempts further lighting writes. Duplicate requests are suppressed and lighting commands are never replayed after reconnect.
 
-Read-only RGB/Luma metadata distinguishes Solid, Breathing, Rising and Circling where the eight-byte format is recognised. Animation-table palettes and exact phase/speed are not decoded. Physical multicolour Experience apply is disabled with its reason visible. No guessed brightness paths, continuous colour-write loop or unverified animation-table writes are shipped.
+Only the recognised eight-byte single-colour RGB layout is writable. An existing animation-table or unknown/reserved-byte layout is refused before changes. On failure, the app attempts to restore the prior colour/time and stop the lantern while still idle. If activity, End or a lost connection prevents that, the device state is uncertain. Firmware support and physical behaviour remain unverified on the owner's Peak Pro. A successful byte readback is not a visual test. Multicolour tables and guessed brightness writes remain unavailable.
+
+Settings → Appearance → Circle effects contains Colour Drift, Breathing Colours and Colour Wave, plus the existing editor for palettes, speed and app brightness. These affect the app circle and widget palette only. Appearance preferences and existing local Experiences are preserved. Choosing a circle effect never sends a device lighting command.
+
+The Control screen also has smaller favourite tiles, an Edit shortcut, and a ring sized from the available viewport. Larger text or smaller windows retain scrolling rather than clipping controls. Device lighting and connection shortcuts stay below the primary Start/End button.
 
 ## Profiles and favourites
 
@@ -32,7 +36,7 @@ Save local presets and deliberately apply one to a device slot while idle. Repla
 
 ## Widgets and stacks
 
-Android selects six alternate RemoteViews: tiny 140×64dp, strip 260×90dp, compact 250×160dp, medium 250×240dp, large 250×400dp and tall 250×560dp. Ring-layout thresholds account for font scale. Compact preference suppresses large/tall layouts. Favourite heights stay bounded while the large circle uses extra room. All sizes share the app appearance and selected Experience palette, with display contrast adjustments. Battery represents the device, not phone. Idle readings show their check timestamp; disconnected readings are unknown. Reconnect acts directly after Bluetooth setup, without replaying heat commands. Exact grid/stack availability belongs to the launcher. Resize compatible widgets to equal cell sizes for Samsung stacks; physical S24 testing remains outstanding.
+Android selects six alternate RemoteViews: tiny 140×64dp, strip 260×90dp, compact 250×160dp, medium 250×240dp, large 250×400dp and tall 250×560dp. Ring-layout thresholds account for font scale. Compact preference suppresses large/tall layouts. Favourite heights stay bounded while the large circle uses extra room. All sizes share the app appearance and selected Experience palette, with display contrast adjustments. Battery represents the device, not phone. Idle readings stay visible during the two-minute check interval; disconnected readings are unknown. Reconnect acts directly after Bluetooth setup, without replaying heat commands. Exact grid/stack availability belongs to the launcher. Resize compatible widgets to equal cell sizes for Samsung stacks; physical S24 testing remains outstanding.
 
 ## Updates and privacy
 
@@ -46,14 +50,18 @@ No Puffco account, ads, analytics, camera, microphone, location or accessibility
 
 JDK17+, Android platform35/build-tools35.0.0, Python3 and zip. Supply original private PEAK_KEYSTORE and PEAK_KEYSTORE_PASS. Never commit them.
 
-Run tests/run.sh, build.sh, tests/check_apk.py and scripts/prepare_update.py dist/PeakWidget-0.8.0.apk with ANDROID_HOME configured.
+Run tests/run.sh, build.sh, tests/check_apk.py and scripts/prepare_update.py dist/PeakWidget-0.9.0.apk with ANDROID_HOME configured.
 
 [Research decisions](RESEARCH.md), [design](DESIGN.md), [validation and dependencies](VALIDATION.md). Physical lighting tables and device-specific tests are not represented as complete.
 
-Version 0.8.0 adds foreground temperature/progress interpolation between received samples, with no extrapolation. Cold/reconnect/stale states snap rather than animating old data. The raw Snapshot and heat-command validation are unchanged. Widgets remain static, displaying exact received temperatures. Battery glyph and label are centred together using measured font metrics at the current density/font scale.
+Version 0.9.0 adds foreground temperature/progress interpolation between received samples, with no extrapolation. Cold/reconnect/stale states snap rather than animating old data. The raw Snapshot and heat-command validation are unchanged. Widgets remain static, displaying exact received temperatures. Battery glyph and label are centred together using measured font metrics at the current density/font scale.
 
 ## Idle battery saving
 
 Observed idle/off/sleep states use checks about every two minutes. After ten minutes without observed activity or user interaction, a fresh final state read must still confirm inactivity before disconnecting. Physical device activity may take up to the idle check interval to appear. Active sessions and the short acknowledgement window after Start/End use fast checks. Start and profile commands refresh immediately and retain the strict freshness gate; cached idle display data cannot authorise heating. Android scheduling may delay checks.
 
 [Native widget fixture screenshots](docs/previews/0.8.0/README.md).
+
+Profile sync: saved device profiles refresh automatically on idle checks (about every two minutes) and after a detected selection change. Manual Refresh updates target, duration, names, favourites and widgets from the same newly published snapshot. Profile reads do not reset the idle disconnect timer. Connected screens no longer show a “Checked” label or timestamp.
+
+During a connected heating/session state, the app and widget override local decorative accents with the selected device profile’s freshly read RGB colour and recognised mode. An unreadable animation table uses neutral styling, never an unrelated local rainbow. Exact multicolour palette/phase matching remains unavailable. The decorative widget palette strip is removed.

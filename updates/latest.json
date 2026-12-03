@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 9,
-  "versionName": "0.8.0",
+  "versionCode": 10,
+  "versionName": "0.9.0",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.8.0.apk",
-  "sha256": "89d203346172bf531d9fa61f82151ec5b989c806c50a7f72603cc663c298d797",
-  "sizeBytes": 493754,
-  "releaseNotes": "Responsive widgets\nSix layouts adapt from a small strip to a full-height control panel. Larger circles, compact favourite tiles, aligned battery and clear target/duration fields replace stretched cards. Disconnected widgets show Reconnect and unknown live readings.\n\nMatching appearance\nWidgets share the app\u2019s Dark, Light or System appearance and selected Experience palette.\n\nSmoother heating\nTemperature and circular progress ease between received readings. Active widgets receive finer visual steps without extra Bluetooth polling. Reduced motion is respected.\n\nIdle battery saving\nIdle checks run about every two minutes. After ten minutes of inactivity, a fresh device check confirms it is still idle before disconnecting. Start and End remain direct widget actions after setup.",
-  "publishedAt": "2026-12-03T01:54:48.597158+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.9.0.apk",
+  "sha256": "fc4668bf40dc23f52401015323a3ed223da2c500d5da3a25de1f74d7190d9e62",
+  "sizeBytes": 497850,
+  "releaseNotes": "Device lighting\nThe main-screen Lighting control now opens the Peak Pro lantern controls: choose a colour and Solid, Breathing or Circling, apply for ten minutes, or turn the lantern off. Changes require a connected idle device and readback checks. Unsupported lighting formats are refused. Firmware support varies.\n\nCircle effects moved\nThe app circle and widget colour effects now live in Settings \u2192 Appearance \u2192 Circle effects. Your existing palettes are preserved. These appearance effects are separate from physical device lighting.\n\nTighter Control screen\nSmaller favourite tiles, a direct Edit shortcut and a circle that sizes to the available screen. Small windows and larger text can still scroll to keep controls accessible.\n\nProfile sync\nProfiles update automatically during idle checks and after selection changes. Refresh updates the target, duration and favourite tiles together. Removed the Checked label and timestamp from the app and widgets.\n\nDevice colour matching\nRemoved the decorative rainbow strip. While heating, the app and widget use the device profile\u2019s reported RGB colour instead of a local circle palette. Unreadable multicolour effects fall back to neutral styling.",
+  "publishedAt": "2026-12-03T10:33:30.241424+00:00"
 }

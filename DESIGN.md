@@ -67,3 +67,9 @@ Six responsive native layouts replace stretched profile tiles with bounded-heigh
 Active widgets interpolate bounded received values at about four visual frames per second, without additional BLE reads or predicted temperature. The foreground app retains frame-aligned drawing. Reduced motion disables interpolation.
 
 Idle checks use a two-minute cadence and ten-minute inactivity deadline. Automatic reads do not reset the deadline; interaction and observed activity do. A final fresh state read and pending-command check precede disconnect. Active checks and a fifteen-second command acknowledgement window remain fast. Cached quiet-state readings are display-only; strict Start freshness and immediate preflight reads remain required. Physical starts may have up to two-minute detection latency during idle polling. Android scheduling is not an exact timing guarantee.
+
+## 0.9.0 Control and lighting
+
+The Control ring uses available viewport height, with labelled target/duration underneath, a compact three-favourite row and Edit shortcut. Scrolling remains available for large text and small windows. Device lighting is a dedicated physical lantern screen; app circle effects move to Settings → Appearance. Native single-colour Solid, Breathing and Circling use a bounded ten-minute interval, with an explicit Off action and device readback. Offline controls are disabled. Existing appearance palettes remain local and preserve their identity/order. No simulated app effect is presented as a physical device Experience.
+
+Profile sync: saved device profiles refresh automatically on idle checks (about every two minutes) and after a detected selection change. Manual Refresh updates target, duration, names, favourites and widgets from the same newly published snapshot. Profile reads do not reset the idle disconnect timer. Connected screens no longer show a “Checked” label or timestamp.

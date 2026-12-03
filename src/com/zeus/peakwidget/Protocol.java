@@ -18,10 +18,10 @@ public final class Protocol {
   return ByteBuffer.allocate(p.length+4).order(ByteOrder.LITTLE_ENDIAN).putShort((short)0).putShort((short)64).put(p).array();
  }
  public static byte[] write(String path,byte[] value) {
-  // Only explicit profile fields and heat commands; no lighting tables or firmware writes.
+  // Explicit profile, heat and bounded native lantern commands; no tables or firmware writes.
   boolean mode=MODE.equals(path)&&value.length==1&&(value[0]==7||value[0]==8);
   boolean profile=PROFILE.equals(path)&&value.length==1&&value[0]>=0&&value[0]<4;
-  if(!mode&&!profile&&!profileSetting(path,value))throw new IllegalArgumentException("Write is not allowed");
+  if(!mode&&!profile&&!profileSetting(path,value)&&!DeviceLights.allowed(path,value))throw new IllegalArgumentException("Write is not allowed");
   byte[] p=path.getBytes(StandardCharsets.UTF_8);
   return ByteBuffer.allocate(p.length+value.length+4).order(ByteOrder.LITTLE_ENDIAN).putShort((short)0).put((byte)0).put(p).put((byte)0).put(value).array();
  }

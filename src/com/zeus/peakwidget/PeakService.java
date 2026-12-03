@@ -7,7 +7,7 @@ import android.os.*;
 import java.util.concurrent.*;
 
 public final class PeakService extends Service {
- static final String CONNECT="connect",DISCONNECT="disconnect",SELECT="select",START="start",END="end",REFRESH="refresh",SAVE_PROFILE="save_profile";
+ static final String CONNECT="connect",DISCONNECT="disconnect",SELECT="select",START="start",END="end",REFRESH="refresh",SAVE_PROFILE="save_profile",LIGHT_APPLY="light_apply",LIGHT_OFF="light_off";
  static volatile PeakService instance;
  private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor();
  private final Handler main=new Handler(Looper.getMainLooper());
@@ -15,9 +15,9 @@ public final class PeakService extends Service {
  private Store.Snapshot state;
  private BleClient ble;
  private ScheduledFuture<?> polling;
- private final java.util.concurrent.atomic.AtomicBoolean startQueued=new java.util.concurrent.atomic.AtomicBoolean(),endQueued=new java.util.concurrent.atomic.AtomicBoolean();
+ private final java.util.concurrent.atomic.AtomicBoolean startQueued=new java.util.concurrent.atomic.AtomicBoolean(),endQueued=new java.util.concurrent.atomic.AtomicBoolean(),lightQueued=new java.util.concurrent.atomic.AtomicBoolean();
  private int connectionGeneration,retries;private boolean retryScheduled;private ScheduledFuture<?> reconnectTask;
- private final IdlePolicy idlePolicy=new IdlePolicy();private volatile long lastInteraction,fastUntil;
+ private final IdlePolicy idlePolicy=new IdlePolicy();private final ProfileSyncPolicy profileSync=new ProfileSyncPolicy();private volatile long lastInteraction,fastUntil;
  private long nextSlow,lastStartAttempt; private volatile boolean stopping;
  static Store.Snapshot snapshot(Context c){PeakService i=instance;return i==null?Store.cached(c):i.published;}
  static void request(Context c,String action,int slot){Intent i=new Intent(c,PeakService.class).setAction(action).putExtra("slot",slot);try{c.startForegroundService(i);}catch(Exception e){android.widget.Toast.makeText(c,"Open Puffco+ to reconnect first",android.widget.Toast.LENGTH_LONG).show();}}
@@ -29,7 +29,8 @@ public final class PeakService extends Service {
   String action=intent.getAction();int slot=intent.getIntExtra("slot",-1);
   lastInteraction=SystemClock.elapsedRealtime();if(START.equals(action)||END.equals(action))fastUntil=lastInteraction+15000;if(polling!=null)polling.cancel(false);
   if(START.equals(action)&&!startQueued.compareAndSet(false,true))return START_NOT_STICKY;if(END.equals(action)&&!endQueued.compareAndSet(false,true))return START_NOT_STICKY;
-  worker.execute(()->{try{if(START.equals(action)||END.equals(action)){state.pending=action;publish();}if(SAVE_PROFILE.equals(action)){try{saveProfile(slot,intent.getStringExtra("name"),intent.getFloatExtra("temp",Float.NaN),intent.getIntExtra("duration",0));}catch(Exception failure){state.busy=false;state.message="Profile save failed: "+rootMessage(failure)+". Refresh profiles before heating.";publish();}}else handle(action,slot);}finally{state.pending="";if(START.equals(action))startQueued.set(false);if(END.equals(action))endQueued.set(false);publish();if(state.connected&&!stopping)schedulePoll();}});return START_NOT_STICKY;
+  if((LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action))&&!lightQueued.compareAndSet(false,true))return START_NOT_STICKY;
+  worker.execute(()->{try{if(START.equals(action)||END.equals(action)||LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action)){state.pending=action;publish();}if(LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action)){try{lighting(LIGHT_OFF.equals(action),intent.getIntExtra("color",0xffeab87c),intent.getIntExtra("effect",1));}catch(Exception failure){state.busy=false;state.lanternUntil=0;state.lanternColor=0;state.lighting="Lighting status unavailable";state.message="Device lighting: "+rootMessage(failure);try{poll();}catch(Exception ignored){}publish();}}else if(SAVE_PROFILE.equals(action)){try{saveProfile(slot,intent.getStringExtra("name"),intent.getFloatExtra("temp",Float.NaN),intent.getIntExtra("duration",0));}catch(Exception failure){state.busy=false;state.message="Profile save failed: "+rootMessage(failure)+". Refresh profiles before heating.";publish();}}else handle(action,slot);}finally{state.pending="";if(START.equals(action))startQueued.set(false);if(END.equals(action))endQueued.set(false);if(LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action))lightQueued.set(false);publish();if(state.connected&&!stopping)schedulePoll();}});return START_NOT_STICKY;
  }
  private void handle(String action,int slot){
   if(stopping)return;
@@ -45,16 +46,16 @@ public final class PeakService extends Service {
  private void connect()throws Exception {
   String address=Store.prefs(this).getString("address","");if(address.isEmpty())throw new IllegalStateException("Choose your Peak Pro in the app first");
   if(ble!=null){connectionGeneration++;ble.close();ble=null;}
-  idlePolicy.reset();nextSlow=0;state=Store.cached(this);state.status="Connecting…";state.busy=true;publish();
+  idlePolicy.reset();profileSync.reset();nextSlow=0;state=Store.cached(this);state.status="Connecting…";state.busy=true;publish();
   final int generation=++connectionGeneration;ble=new BleClient(this,()->{if(!stopping)worker.execute(()->{if(generation==connectionGeneration)recover("Bluetooth disconnected. Use the device button if heating.");});});
   ble.connect(address);
   // A zero status unlock AND valid readable state are required. Never assume authentication succeeded.
   int firstState=Protocol.u8(ble.read(Protocol.STATE));
   state.state=firstState;state.connected=true;state.status="Connected";state.device=Store.prefs(this).getString("device_name","Peak Pro");
-  readProfiles();poll();state.busy=false;state.message="Connected. Profiles read from your device.";publish();
+  readProfiles();poll();if(!endQueued.get())profileSync.refreshed(SystemClock.elapsedRealtime(),state.selected);state.busy=false;state.message="Connected. Profiles read from your device.";publish();
   retries=0;retryScheduled=false;schedulePoll();
  }
- private void schedulePoll(){if(polling!=null)polling.cancel(false);if(stopping||!state.connected)return;long delay=SystemClock.elapsedRealtime()<fastUntil?IdlePolicy.ACTIVE_CHECK:idlePolicy.nextDelay(state.state,SystemClock.elapsedRealtime(),lastInteraction);polling=worker.schedule(()->{if(stopping||!state.connected)return;try{poll();long now=SystemClock.elapsedRealtime();if(idlePolicy.disconnect(state.state,now,lastInteraction,state.busy||startQueued.get()||endQueued.get())){int finalState=Protocol.u8(ble.read(Protocol.STATE));if(idlePolicy.disconnect(finalState,SystemClock.elapsedRealtime(),lastInteraction,state.busy||startQueued.get()||endQueued.get())){shutdown("Disconnected after 10 min idle");return;}poll();}schedulePoll();}catch(Exception failure){recover("Device check failed: "+rootMessage(failure)+". Use the device button if heating.");}},delay,TimeUnit.MILLISECONDS);}
+ private void schedulePoll(){if(polling!=null)polling.cancel(false);if(stopping||!state.connected)return;long delay=(SystemClock.elapsedRealtime()<fastUntil||profileSync.due(SystemClock.elapsedRealtime(),state.state,state.selected,state.busy||startQueued.get()||endQueued.get()||lightQueued.get()))?IdlePolicy.ACTIVE_CHECK:idlePolicy.nextDelay(state.state,SystemClock.elapsedRealtime(),lastInteraction);polling=worker.schedule(()->{if(stopping||!state.connected)return;try{poll();long now=SystemClock.elapsedRealtime();if(profileSync.due(now,state.state,state.selected,state.busy||startQueued.get()||endQueued.get()||lightQueued.get())){readProfiles();poll();now=SystemClock.elapsedRealtime();}if(idlePolicy.disconnect(state.state,now,lastInteraction,state.busy||startQueued.get()||endQueued.get())){int finalState=Protocol.u8(ble.read(Protocol.STATE));if(idlePolicy.disconnect(finalState,SystemClock.elapsedRealtime(),lastInteraction,state.busy||startQueued.get()||endQueued.get())){shutdown("Disconnected after 10 min idle");return;}poll();}schedulePoll();}catch(Exception failure){recover("Device check failed: "+rootMessage(failure)+". Use the device button if heating.");}},delay,TimeUnit.MILLISECONDS);}
  private void recover(String reason){if(stopping||retryScheduled)return;if(!Store.prefs(this).getBoolean("auto_reconnect",true)||retries>=3){shutdown(reason+" Tap Reconnect in the app.");return;}retryScheduled=true;connectionGeneration++;if(polling!=null)polling.cancel(false);if(ble!=null){ble.close();ble=null;}state.connected=false;state.busy=false;state.seen=0;state.temp=Float.NaN;state.status="Reconnecting…";state.message=reason;publish();int delay=new int[]{3,8,15}[retries++];reconnectTask=worker.schedule(()->{retryScheduled=false;if(stopping||state.connected)return;try{connect();}catch(Exception failure){recover("Reconnect failed: "+rootMessage(failure));}},delay,TimeUnit.SECONDS);}
  private void requireConnection(){if(ble==null||!state.connected)throw new IllegalStateException("Reconnect in the app first");}
  private void readProfiles()throws Exception {
@@ -69,13 +70,14 @@ public final class PeakService extends Service {
    state.profiles[slot]=p;
   }
   if(Protocol.idle(state.state)&&!endQueued.get())try{float remaining=Protocol.seconds(ble.read("/p/app/ltrn/remt"));if(remaining>0){state.lanternUntil=SystemClock.elapsedRealtime()+(long)(remaining*1000);byte[] raw=ble.read("/p/app/ltrn/colr");state.lanternColor=LightCodec.rgb(raw);state.lighting=LightCodec.description(raw);}else{state.lanternColor=0;state.lighting="No active lantern reported";}}catch(Exception ignored){state.lanternColor=0;state.lighting="Experience metadata unavailable";}
-  state.busy=false;Store.saveProfiles(this,state);int color=state.current().color;if(color!=0)Store.prefs(this).edit().putInt("palette_"+Store.prefs(this).getString("address",""),color).apply();
+  state.busy=false;if(!endQueued.get())profileSync.refreshed(SystemClock.elapsedRealtime(),state.selected);Store.saveProfiles(this,state);publish();int color=state.current().color;if(color!=0)Store.prefs(this).edit().putInt("palette_"+Store.prefs(this).getString("address",""),color).apply();
  }
  private void poll()throws Exception {
   requireConnection();
   long sampleStarted=SystemClock.elapsedRealtime();
   int st=Protocol.u8(ble.read(Protocol.STATE));float temp=Protocol.temperature(ble.read(Protocol.TEMP));int selected=Protocol.u8(ble.read(Protocol.PROFILE));
   if(selected<0||selected>3)throw new IllegalStateException("Unsupported profile index");
+  if(Protocol.active(st)&&(!Protocol.active(state.state)||state.selected!=selected||state.activeLightSlot!=selected)){state.activeColor=0;state.activeLighting="Lighting data unavailable";state.activeLightSlot=selected;try{byte[] color=ble.read("/u/app/hc/"+selected+"/colr");state.activeColor=LightCodec.rgb(color);state.activeLighting=LightCodec.description(color);}catch(Exception ignored){}}
   float elapsed=Float.NaN,total=Float.NaN;
   if(Protocol.active(st)){
    try{elapsed=Protocol.seconds(ble.read(Protocol.ELAPSED));total=Protocol.seconds(ble.read(Protocol.TOTAL));if(total<1||elapsed>total+10){elapsed=Float.NaN;total=Float.NaN;}}catch(IllegalArgumentException e){elapsed=Float.NaN;total=Float.NaN;}
@@ -85,6 +87,12 @@ public final class PeakService extends Service {
   if(st==7&&state.state!=7)state.initialTemp=state.fresh()&&Float.isFinite(state.temp)?state.temp:Float.NaN;
   if(st!=7)state.initialTemp=Float.NaN;
   state.state=st;state.temp=temp;state.selected=selected;state.elapsed=elapsed;state.total=total;if(SystemClock.elapsedRealtime()-sampleStarted>7000)throw new IllegalStateException("Device readings are too slow to validate");state.seen=sampleStarted;idlePolicy.observe(st,selected,SystemClock.elapsedRealtime());state.status="Connected";int cachedColor=state.current().color;if(cachedColor!=0){String key="palette_"+Store.prefs(this).getString("address","");if(Store.prefs(this).getInt(key,0)!=cachedColor)Store.prefs(this).edit().putInt(key,cachedColor).apply();}publish();
+ }
+ private void lighting(boolean off,int color,int effect)throws Exception {
+  requireConnection();poll();if(state.busy||!state.fresh()||!Protocol.idle(state.state))throw new IllegalStateException("End the current session before changing lights");state.busy=true;state.message="Updating device lights…";publish();
+  DeviceLights.Io io=new DeviceLights.Io(){public byte[] read(String path)throws Exception{return ble.read(path);}public void write(String path,byte[] value)throws Exception{ble.write(path,value);}public boolean mayWrite()throws Exception{return !stopping&&!endQueued.get()&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}};
+  if(off){DeviceLights.off(io);state.lanternUntil=0;state.lanternColor=0;state.lighting="Lantern off";}else{float remaining=DeviceLights.apply(io,color,effect);state.lanternUntil=SystemClock.elapsedRealtime()+(long)(remaining*1000);state.lanternColor=0xff000000|(color&0xffffff);state.lighting=LightCodec.description(DeviceLights.color(color,effect));}
+  state.busy=false;poll();state.message=off?"Device confirmed lantern off":"Device confirmed "+state.lighting.toLowerCase(java.util.Locale.UK)+" lighting · 10 min";publish();
  }
  private void saveProfile(int slot,String name,float temp,int seconds)throws Exception {
   requireConnection();if(slot<0||slot>3||name==null||name.trim().isEmpty()||name.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>31||!Float.isFinite(temp)||temp<204.4f||temp>340||seconds<15||seconds>120)throw new IllegalArgumentException("Invalid profile values");poll();if(!state.fresh()||!Protocol.idle(state.state)||state.busy)throw new IllegalStateException("Device must be idle");
@@ -120,7 +128,7 @@ public final class PeakService extends Service {
   ble.write(Protocol.MODE,new byte[]{8});poll();state.busy=false;state.message=Protocol.active(state.state)?"End acknowledged; device still reports an active cycle. Check the device.":"Device no longer reports an active heat cycle. Chamber may still be hot.";publish();schedulePoll();
  }
  private void publish(){
-  Store.Snapshot copy=new Store.Snapshot();copy.lanternUntil=state.lanternUntil;copy.initialTemp=state.initialTemp;copy.pending=state.pending;copy.charging=state.charging;copy.lanternColor=state.lanternColor;copy.lighting=state.lighting;copy.connected=state.connected;copy.busy=state.busy;copy.status=state.status;copy.message=state.message;copy.device=state.device;copy.state=state.state;copy.battery=state.battery;copy.selected=state.selected;copy.temp=state.temp;copy.elapsed=state.elapsed;copy.total=state.total;copy.seen=state.seen;
+  Store.Snapshot copy=new Store.Snapshot();copy.activeColor=state.activeColor;copy.activeLightSlot=state.activeLightSlot;copy.activeLighting=state.activeLighting;copy.lanternUntil=state.lanternUntil;copy.initialTemp=state.initialTemp;copy.pending=state.pending;copy.charging=state.charging;copy.lanternColor=state.lanternColor;copy.lighting=state.lighting;copy.connected=state.connected;copy.busy=state.busy;copy.status=state.status;copy.message=state.message;copy.device=state.device;copy.state=state.state;copy.battery=state.battery;copy.selected=state.selected;copy.temp=state.temp;copy.elapsed=state.elapsed;copy.total=state.total;copy.seen=state.seen;
   for(int i=0;i<4;i++){Store.Profile a=state.profiles[i],b=new Store.Profile(i);b.name=a.name;b.temp=a.temp;b.duration=a.duration;b.valid=a.valid;b.color=a.color;b.lighting=a.lighting;copy.profiles[i]=b;}
   published=copy;
   main.post(()->{PeakWidget.updateAll(this);if(!stopping)getSystemService(NotificationManager.class).notify(41,notification());});
