@@ -1,30 +1,34 @@
 package com.zeus.peakwidget;
 
 import android.content.Context;
-import com.zeus.peakwidget.ThemeSpec;
 
 final class ThemeLibrary {
-    static final String[] NAMES = {"Obsidian", "Solar", "Cobalt", "Timber", "Terracotta", "Vapor", "Tesla", "Horizon", "Thunder", "Sage", "Lilac", "Cyber", "Chroma", "Volt", "Frost", "Dune", "Prism", "Matcha"};
-    static final int[] BG = {0xff08090d, 0xff0f0a03, 0xff040a1a, 0xff04100a, 0xff140a06, 0xff0c0f16, 0xff0b0414, 0xff13060e, 0xff0a0d12, 0xff0c0f09, 0xff110616, 0xff08090b, 0xff08051a, 0xff050805, 0xffeef3f8, 0xfff5ecdc, 0xfff6f2f8, 0xfff2f6ee};
-    static final int[] ACCENT = {0xff00f2fe, 0xfffbbf24, 0xff60a5fa, 0xff34d399, 0xfffdba74, 0xffa5b4fc, 0xffc084fc, 0xfffbbf24, 0xff7dd3fc, 0xffbef264, 0xfff0abfc, 0xffd1d5db, 0xff22d3ee, 0xffa3e635, 0xff0277b6, 0xff9a5b06, 0xffb5179e, 0xff15803d};
+    static final String[] NAMES = {"Obsidian", "Solar", "Cobalt", "Timber", "Terracotta", "Vapor", "Tesla", "Horizon", "Thunder", "Sage", "Lilac", "Cyber", "Chroma", "Volt", "Frost", "Dune", "Prism", "Matcha", "Electric Citrus", "Bubblegum Sky", "Tropical Punch", "Arctic Pop", "Solar Bloom", "Ultraviolet Candy", "Mint Sorbet", "Cherry Volt", "Frosted Peach", "Daybreak Aqua"};
+    static final int[] BG = {-16250611, -15791613, -16512486, -16510966, -15463930, -15986922, -16055276, -15530482, -16118510, -15986935, -15661546, -16250613, -16251622, -16447483, -1117192, -660260, -593160, -854290, -15723248, -15265254, -15133937, -15788773, -15133426, -15396580, -15722733, -15068907, -2578, -1181190};
+    static final int[] ACCENT = {-16715010, -278748, -10443270, -13315175, -148876, -5917444, -4160260, -278748, -8530948, -4263324, -1004548, -3025445, -14494738, -6035915, -16615498, -6661370, -4909154, -15368131, -2752705, -35384, -28568, -10887681, -14249, -3897345, -9244232, -38006, -21881, -14244171};
     static final String[] STYLES = {"System Default", "Astral Comet", "Cyber Synthwave", "Cryo to Pyro", "Hydro Percolator", "Tesla Arc", "Molten Magma", "Terp Vine", "Star Constellation", "Ember & Haze", "CAD Blueprint", "Neon Prism"};
-
-
-    static final int[] HOT = {0xffff7a00, 0xfff97316, 0xff2563eb, 0xff16a34a, 0xffea580c, 0xff818cf8, 0xffa855f7, 0xfff43f5e, 0xff0ea5e9, 0xff84cc16, 0xffd946ef, 0xff06b6d4, 0xff8b5cf6, 0xffa855f7, 0xff2563eb, 0xffc2410c, 0xffdb2777, 0xffb45309};
-    static final int[] ALT = {0xff9d4edd, 0xfff43f5e, 0xff818cf8, 0xff2dd4bf, 0xff2dd4bf, 0xffc4b5fd, 0xff22d3ee, 0xfff472b6, 0xfffacc15, 0xffd4a373, 0xffc4b5fd, 0xff22d3ee, 0xfff472b6, 0xfffacc15, 0xff6d28d9, 0xff0f766e, 0xff0e7490, 0xff047857};
-    static final int[] SURFACE = {0xff10141e, 0xff1f160a, 0xff0b1631, 0xff0a1f14, 0xff26140c, 0xff161b27, 0xff1a0d2e, 0xff260d1c, 0xff161b23, 0xff191f14, 0xff221029, 0xff15171b, 0xff140d30, 0xff0d160b, 0xffffffff, 0xfffffaf0, 0xffffffff, 0xffffffff};
-    static final int[] FIELD = {0xff11141d, 0xff1c1409, 0xff0c1834, 0xff0b1d13, 0xff22120b, 0xff151a26, 0xff170b29, 0xff220b19, 0xff151a22, 0xff171c12, 0xff1f0e26, 0xff131519, 0xff120b2a, 0xff0c140a, 0xffe6eef6, 0xffefe3cd, 0xffefe8f3, 0xffe8f1e5};
-    static final int[] TEXT = {0xffffffff, 0xfffffaf0, 0xffffffff, 0xfff0fdf4, 0xfffff7f0, 0xfff8faff, 0xfffdf8ff, 0xfffff8fa, 0xffffffff, 0xfffafdf5, 0xfffff9ff, 0xffffffff, 0xffffffff, 0xfffbfff5, 0xff0b1726, 0xff2a1c0b, 0xff1f1029, 0xff0d2315};
-    static final int[] SECONDARY = {0xff94a3b8, 0xffc9a86a, 0xff8197c4, 0xff74a587, 0xffb88a6c, 0xff8891aa, 0xff9b82bd, 0xffb98399, 0xff85909e, 0xff8f9a7a, 0xffa986b3, 0xff8f959c, 0xff9286bd, 0xff8fa673, 0xff4f6882, 0xff7a6142, 0xff6e5a79, 0xff466e51};
-    static final int[] ON_HOT = {0xffffffff, 0xff1a0a02, 0xffffffff, 0xffffffff, 0xffffffff, 0xff0e1024, 0xffffffff, 0xffffffff, 0xff03111c, 0xff10160a, 0xffffffff, 0xff031417, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0xffffffff};
-    static final String[] DESCRIPTIONS = {"Black & amber glow", "Gold & warm orange", "Deep blue & sapphire", "Forest green & emerald", "Warm clay & copper", "Slate & soft blue", "Purple & electric cyan", "Sunset red & gold", "Storm gray & electric blue", "Olive & lime green", "Plum & soft purple", "Silver & cyan", "Purple & cyan glow", "Neon green & purple", "Clean white & ice blue", "Warm sand & copper", "Bright white & rainbow", "Earthy green & cream"};
+    static final int[] HOT = {-34304, -429290, -14326805, -15293622, -1419252, -8286984, -5745161, -770210, -15817239, -8074218, -2537745, -16337196, -7643914, -5745161, -14326805, -4046580, -2414729, -4959479, -3722, -3758081, -12392250, -2032641, -3413, -9178395, -8855809, -1245319, -9745760, -947359};
+    static final int[] ALT = {-6467875, -770210, -8286984, -13773633, -13773633, -3885571, -14494738, -757066, -340971, -2841741, -3885571, -14494738, -757066, -340971, -9623335, -15763858, -15829872, -16484265, -13244722, -9249025, -11930, -7230721, -31847, -32547, -4195470, -20880, -2578, -10259242};
+    static final int[] SURFACE = {-15723490, -14739958, -16050639, -16113900, -14281716, -15328473, -15069906, -14283492, -15328477, -15130860, -14544855, -15395045, -15463120, -15919605, -1, -1296, -1, -1, -14669792, -14081748, -13950178, -14669775, -13817827, -14212560, -14668507, -13754329, -1, -1};
+    static final int[] FIELD = {-15657955, -14937079, -15984588, -16048877, -14544373, -15394266, -15267031, -14546151, -15394270, -15262702, -14741978, -15526631, -15594710, -15985654, -1642762, -1055795, -1054477, -1510939, -15064806, -14542043, -14410472, -15130326, -14343913, -14673368, -15063778, -14280160, -923936, -2232335};
+    static final int[] TEXT = {-1, -1296, -1, -983564, -2064, -460033, -132865, -1798, -1, -328203, -1537, -1, -1, -262155, -16050394, -14017525, -14741463, -15916267, -458764, -458764, -458764, -458764, -458764, -458764, -458764, -458764, -14147792, -15455439};
+    static final int[] SECONDARY = {-7035976, -3561366, -8284220, -9132665, -4683156, -7827030, -6585667, -4619367, -8023906, -7366022, -5667149, -7367268, -7174467, -7362957, -11573118, -8756926, -9545095, -12161455, -3946048, -3946048, -3946048, -3946048, -3946048, -3946048, -3946048, -3946048, -10332313, -11902102};
+    static final int[] ON_HOT = {-1, -15070718, -1, -1, -1, -15855580, -1, -1, -16576228, -15722998, -1, -16575465, -1, -1, -1, -1, -1, -1, -14671840, -14671840, -14671840, -14671840, -14671840, -14671840, -14671840, -14671840, -1, -14671840};
+    static final String[] DESCRIPTIONS = {"Black & amber glow", "Gold & warm orange", "Deep blue & sapphire", "Forest green & emerald", "Warm clay & copper", "Slate & soft blue", "Purple & electric cyan", "Sunset red & gold", "Storm gray & electric blue", "Olive & lime green", "Plum & soft purple", "Silver & cyan", "Purple & cyan glow", "Neon green & purple", "Clean white & ice blue", "Warm sand & copper", "Bright white & rainbow", "Earthy green & cream", "Lime and mint on graphite", "Pink, sky and lilac", "Coral, gold and turquoise", "Ice blue and periwinkle", "Amber and rose glow", "Lavender, candy and mint", "Fresh mint and lime", "Cherry, peach and citrus", "Light peach and violet", "Light aqua and blue"};
 
     private ThemeLibrary() {
     }
 
+    static boolean lightIndex(int i) {
+        return (i >= 14 && i < 18) || i >= 26;
+    }
+
     static int accent(Context context) {
         int iIndex = index(context);
-        return iIndex < 0 ? Ui.light(context) ? -7182791 : -1394820 : ACCENT[iIndex];
+        if (iIndex < 0) {
+            return Ui.light(context) ? -7182791 : -1394820;
+        }
+        return ACCENT[iIndex];
     }
 
     static int index(Context context) {
@@ -38,16 +42,28 @@ final class ThemeLibrary {
     }
 
     static ThemeSpec.Palette palette(Context context) {
+        int iMix;
+        int iMix2;
         int iIndex = index(context);
         if (iIndex < 0) {
             return Ui.light(context) ? ThemeSpec.LIGHT : ThemeSpec.DARK;
         }
-        boolean z = iIndex >= 14;
+        boolean zLightIndex = lightIndex(iIndex);
         int i = BG[iIndex];
-        int iMix = Accent.mix(i, z ? -1 : -12303292, 0.12f);
-        int iMix2 = Accent.mix(i, z ? -3355444 : -11184811, 0.2f);
-        ThemeSpec.Palette palette = z ? ThemeSpec.LIGHT : ThemeSpec.DARK;
-        return new ThemeSpec.Palette(i, iMix, iMix2, TEXT[iIndex], SECONDARY[iIndex], palette.muted, palette.line, palette.action, palette.actionInk, palette.disabled);
+        if (iIndex >= 18) {
+            iMix = SURFACE[iIndex];
+        } else {
+            iMix = Accent.mix(i, zLightIndex ? -1 : -12303292, 0.12f);
+        }
+        int i2 = iMix;
+        if (iIndex >= 18) {
+            iMix2 = FIELD[iIndex];
+        } else {
+            iMix2 = Accent.mix(i, zLightIndex ? -3355444 : -11184811, 0.2f);
+        }
+        int i3 = iMix2;
+        ThemeSpec.Palette palette = zLightIndex ? ThemeSpec.LIGHT : ThemeSpec.DARK;
+        return new ThemeSpec.Palette(i, i2, i3, TEXT[iIndex], ColorMath.readable(SECONDARY[iIndex], i2), ColorMath.readable(palette.muted, i3), palette.line, palette.action, palette.actionInk, palette.disabled);
     }
 
     static int style(Context context) {

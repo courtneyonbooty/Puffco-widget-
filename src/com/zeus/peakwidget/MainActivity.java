@@ -70,6 +70,7 @@ public final class MainActivity extends Activity {
     private BatteryView deviceBattery;
     private TextView duration;
     private LinearLayout favouriteProfiles;
+    private FavouritesDialog favouritesDialog;
     private ProgressBar heatProgress;
     private HoldAction hold;
     private Button lanternButton;
@@ -347,8 +348,8 @@ public final class MainActivity extends Activity {
         pair(linearLayoutRow2, this.target, this.duration, 48);
         add(linearLayout, linearLayoutRow2, 0);
         LinearLayout linearLayoutRow3 = row();
-        linearLayoutRow3.addView(text("Favourites", 16, this.palette.ink), new LinearLayout.LayoutParams(0, -2, 1.0f));
-        android.widget.ImageButton editFav=new android.widget.ImageButton(this);editFav.setImageResource(R.drawable.ic_edit);editFav.setImageTintList(ColorStateList.valueOf(palette.secondary));editFav.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x22555555),null,Ui.shape(this,0xffffffff,24,0)));editFav.setPadding(dp(13),dp(13),dp(13),dp(13));editFav.setContentDescription("Edit favourites");editFav.setTooltipText("Edit favourites");linearLayoutRow3.addView(editFav,new LinearLayout.LayoutParams(dp(48),dp(48)));editFav.setOnClickListener(v->editFavourites());add(linearLayout, linearLayoutRow3, 0);
+        linearLayoutRow3.addView(text("Favourites", 18, this.palette.ink), new LinearLayout.LayoutParams(-2, -2));
+        android.widget.ImageButton editFav=new android.widget.ImageButton(this);editFav.setImageResource(R.drawable.ic_edit);editFav.setImageTintList(ColorStateList.valueOf(palette.secondary));editFav.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x22555555),null,Ui.shape(this,0xffffffff,24,0)));editFav.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);editFav.setPadding(dp(8),dp(13),dp(18),dp(13));editFav.setContentDescription("Edit favourites");editFav.setTooltipText("Edit favourites");linearLayoutRow3.addView(editFav,new LinearLayout.LayoutParams(dp(48),dp(48)));editFav.setOnClickListener(v->editFavourites());add(linearLayout, linearLayoutRow3, 0);
         this.quickProfiles = Ui.row(this);
         add(linearLayout, this.quickProfiles, 0);
         this.start = Ui.button(this, "Reconnect", true);
@@ -515,6 +516,8 @@ public final class MainActivity extends Activity {
       if(settingsSection.equals("App updates")){ensureUpdater();for(View view:new View[]{updateStatus,updateProgress,updateCheck,updateInstall}){if(view.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)view.getParent()).removeView(view);add(linearLayout,view,10);}add(linearLayout,text("Version "+version(),13,palette.secondary),8);toggle(linearLayout,"Check updates on open",Store.prefs(this).getBoolean("auto_updates",true),12).setOnCheckedChangeListener((v,on)->Store.prefs(this).edit().putBoolean("auto_updates",on).apply());updater.resume();return;}
       settingsGroup(linearLayout,"Appearance");
       settingsRow(linearLayout,"App theme",()->AppearanceGallery.show(this,false,()->{if(!appearanceSignature.equals(appearanceSignature()))recreate();}));
+      settingsRow(linearLayout,"App motion themes",()->startActivity(new Intent(this,VisualSettingsActivity.class).putExtra("visual_page","motion")));
+      settingsRow(linearLayout,"Session effects",()->startActivity(new Intent(this,VisualSettingsActivity.class).putExtra("visual_page","effects")));
       settingsRow(linearLayout,"Circle style",()->startActivity(new Intent(this,LightingActivity.class).putExtra("circle_effects",true)));
       settingsRow(linearLayout,"Curve style · "+ThemeLibrary.STYLES[ThemeLibrary.style(this)],()->AppearanceGallery.show(this,true,()->section("")));
       settingsGroup(linearLayout,"App preferences");
@@ -599,17 +602,10 @@ public final class MainActivity extends Activity {
     }
 
     private void editFavourites() {
-        Store.Snapshot snapshot=PeakService.snapshot(this);
-        ArrayList<FavouriteItems.Item> options=new ArrayList<>();ArrayList<String> names=new ArrayList<>();
-        for(int i=0;i<4;i++){options.add(new FavouriteItems.Item(i,""));names.add("Profile · "+snapshot.profiles[i].name);}
-        for(CurveProgram curve:CurveProgramStore.library(this)){options.add(new FavouriteItems.Item(-1,curve.id));names.add("Curve · "+curve.name);}
-        ArrayList<FavouriteItems.Item> chosen=FavouriteItems.list(this);boolean[] checked=new boolean[options.size()];
-        for(int i=0;i<options.size();i++)for(FavouriteItems.Item item:chosen)if(item.key().equals(options.get(i).key()))checked[i]=true;
-        new AlertDialog.Builder(this).setTitle("Favourites · maximum 3").setMultiChoiceItems(names.toArray(new String[0]),checked,(dialog,index,on)->{
-            FavouriteItems.Item item=options.get(index);
-            if(on&&chosen.size()>=3){((AlertDialog)dialog).getListView().setItemChecked(index,false);checked[index]=false;toast("Remove a favourite first; maximum three");return;}
-            chosen.removeIf(x->x.key().equals(item.key()));if(on)chosen.add(item);
-        }).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{FavouriteItems.save(this,chosen);lastSignature="";render();}).show();
+        if (favouritesDialog == null || !favouritesDialog.sheet.isShowing()) {
+            favouritesDialog = new FavouritesDialog(this, null, () -> { lastSignature = ""; render(); });
+            favouritesDialog.show();
+        }
     }
 
     private void addCurveFavourite(LinearLayout parent, FavouriteItems.Item item, Store.Snapshot s, boolean tile) {
@@ -1206,6 +1202,14 @@ public final class MainActivity extends Activity {
         build();
         render();
         showPage(this.selectedPage);
+        if (bundle != null && bundle.containsKey("favourites_draft")) {
+            final Bundle restoredDraft = bundle.getBundle("favourites_draft");
+            handler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                favouritesDialog = new FavouritesDialog(this, restoredDraft, () -> { lastSignature = ""; render(); });
+                favouritesDialog.show();
+            });
+        }
         if (Store.prefs(this).getBoolean("intro_seen", false)) {
             this.handler.post(new Runnable() {
                 @Override
@@ -1230,6 +1234,7 @@ public final class MainActivity extends Activity {
         }
         this.handler.removeCallbacksAndMessages(null);
         stopScan();
+        if (favouritesDialog != null) favouritesDialog.sheet.dismiss();
         super.onDestroy();
     }
 
@@ -1290,6 +1295,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onSaveInstanceState(Bundle bundle) {
+        if (favouritesDialog != null && favouritesDialog.sheet.isShowing()) bundle.putBundle("favourites_draft", favouritesDialog.state());
         bundle.putInt("page", this.selectedPage);
         bundle.putIntegerArrayList("page_history",new java.util.ArrayList<Integer>(pageHistory));
         super.onSaveInstanceState(bundle);bundle.putString("settings_section",settingsSection);
