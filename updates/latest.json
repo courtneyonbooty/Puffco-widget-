@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 20,
-  "versionName": "0.11.8",
+  "versionCode": 21,
+  "versionName": "0.12.0",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.8.apk",
-  "sha256": "8118c0bfc1711545587381962312e6a1817d97db17f244a361982cc0dc56459c",
-  "sizeBytes": 912136,
-  "releaseNotes": "Puffco+ 0.11.8\n\u2022 Fixed 4\u00d72 widget alignment: profile/disconnection and target/duration text now centre on the whole widget.\n\u2022 Symmetric spacing keeps the text clear of the temperature ring, including narrower sizes and longer names.\n\u2022 Larger widget layouts keep their existing arrangement.\nInstall over your existing app to preserve settings and history.",
-  "publishedAt": "2026-12-04T10:29:48.842371+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.12.0.apk",
+  "sha256": "046c24b37b5c22d64ca032aaf37b806c2184ff579e2a38327e24665f97182389",
+  "sizeBytes": 916232,
+  "releaseNotes": "Puffco+ 0.12.0\n\u2022 Cleaner main tabs with no generic page headings; one connection control in the Control header.\n\u2022 Grouped Settings with full Appearance catalogs, preferences, updates, device information, Backups & restore and Diagnostics.\n\u2022 Curve style is preserved; Keyframes, options and details collapse below the graph.\n\u2022 Updated eight-size widgets: less duplicated text, elapsed/total captions, no offline curve panels, and Disconnected text only on 2\u00d72.\n\u2022 Persisted master Stealth overrides app LED effects, cancels callbacks/Lantern and checks native Stealth plus zero global brightness. Physical blackout, charging/status LEDs and Candle flicker still need testing on your device.\n\u2022 Existing profiles, curve history, settings and app-update signing identity are preserved.\nInstall over the existing app; do not uninstall.",
+  "publishedAt": "2026-12-04T12:22:23.085414+00:00"
 }

@@ -1,8 +1,18 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.11.8. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.12.0. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.8.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.12.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+
+## Full app, widget and master Stealth update (0.12.0)
+
+Control has one connection action in its compact device header. Session Start remains disabled offline; no main-screen Device & tools shortcut remains. Settings groups the full appearance catalogs, preferences, updates, device information, Backups & restore and Diagnostics. Main tabs have no generic page heading; curve names remain content headings. Keyframes/options/details are expandable, and saved curve styles and measured-trace preferences remain independent of the app/circle theme.
+
+Widgets remove disconnected text except on the compact square (2×2) layout. Compact-wide drops the duplicate target/duration subtitle; tall/portrait use dedicated metric cards. Progress captions show elapsed/total. Disconnected/connecting widgets never display a stale custom curve. A custom curve preview requires a fresh connected active curve controller and valid program data; an idle ordinary profile never borrows a saved editor curve. The eight layouts continue to use launcher dp dimensions and bounded active updates.
+
+Stealth now persists the requested master state, reconciles on connect and suppresses every app-controlled lamp output. Enabling cancels app loops and native Lantern, requests the native Stealth flag and zeroes the four supported global brightness fields with readback. Turning it off restores the captured brightness (or saved brightness cap if no capture exists) without replaying old Lantern/Candle timers or curve effects. Device LEDs remain hardware-unverified: charging/status LEDs that ignore these exposed firmware fields cannot be claimed suppressed. No heat, haptic or temperature setting changes are used for lighting suppression. Candle continues using the native Breathing engine plus bounded brightness variation; physical flicker needs confirmation.
+
+Implementation/acceptance status: [0.12.0 checklist](docs/0.12.0-implementation.md).
 
 ## Compact widget alignment (0.11.8)
 
@@ -32,7 +42,7 @@ The Analytics tab shows confirmed observed sessions per day, week/month/90-day v
 
 Curves send live target commands to compatible Lorax firmware. They are phone-driven, not autonomous firmware programs. Create/duplicate an example, edit two to ten keyframes numerically or by dragging, use Linear interpolation (legacy Hold imports remain supported), and preview locally without device commands. Targets are bounded to 204.5–310°C and duration to 15–120 seconds. All stored/imported values are Celsius; display units are independent.
 
-Connect an idle device and choose a profile. **Back up & prepare selected profile** explicitly backs up supported fields and changes that selected slot's start target/duration. Start curve is a separate action. **Restore manually in Device & tools → Restore one slot** after the session. Only names, targets and durations are backed up/restored; this is not a full device backup.
+Connect an idle device and choose a profile. **Back up & prepare selected profile** explicitly backs up supported fields and changes that selected slot's start target/duration. Start curve is a separate action. **Restore manually in Settings → Backups & restore → Restore one profile slot** after the session. Only names, targets and durations are backed up/restored; this is not a full device backup.
 
 Playback writes the documented volatile target as float32 Celsius, reads it back, and checks the actual reported heater target. It never rewrites saved profiles on every tick. The program starts its monotonic clock at confirmed session state. Targets are coalesced to at most one per 1.5 seconds with a 0.5°C change threshold. Heater confirmation has a three-second deadline; stale readings, a scheduler gap over five seconds, slot/state changes or connection loss stop playback. End remains available in app and widgets. Interrupted curves never replay/resume. The prepared native profile duration remains at most 120 seconds and the partial wake lock is capped at four minutes.
 
@@ -64,7 +74,7 @@ Only the recognised eight-byte single-colour RGB layout is writable. An existing
 
 Settings → Appearance → Circle effects contains Colour Drift, Breathing Colours and Colour Wave, plus the existing editor for palettes, speed and app brightness. These affect the app circle and widget palette only. Appearance preferences and existing local Experiences are preserved. Choosing a circle effect never sends a device lighting command.
 
-The Control screen also has smaller favourite tiles, display editing in Settings, and a ring sized from the available viewport. Larger text or smaller windows retain scrolling rather than clipping controls. Device lighting and connection shortcuts stay below the primary Start/End button.
+The Control screen has favourite tiles, display editing in Settings and a ring sized from the available viewport. Larger text or smaller windows retain scrolling rather than clipping controls. Device lighting and connection shortcuts stay below the primary Start/End button.
 
 ## Profiles and favourites
 

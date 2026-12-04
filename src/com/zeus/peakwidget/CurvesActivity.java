@@ -67,6 +67,7 @@ if(page.equals("run")&&running!=null){if(runStart!=null)runStart.setEnabled(read
 else if(page.equals("preview")&&previewing){float elapsed=(SystemClock.elapsedRealtime()-previewStart)/1000f;chart.cursor=Math.min(draft.duration(),elapsed);chart.invalidate();running.setText("Preview only · no device commands\n"+Protocol.clock(elapsed)+" / "+Protocol.clock(draft.duration())+" · "+Store.formatTemp(draft.at(Math.min(draft.duration(),elapsed)),Store.fahrenheit(CurvesActivity.this)));if(elapsed>=draft.duration())previewing=false;}
 else if(page.equals("edit")){if(editStart!=null)editStart.setEnabled(ready(s));if(editPrepare!=null)editPrepare.setEnabled(s.connected&&!s.busy&&!s.curveActive&&s.pending.isEmpty()&&Protocol.idle(s.state));}
 else if(page.equals("device")&&running!=null)running.setText(s.metrics+"\n"+s.message);
+else if((page.equals("backups")||page.equals("diagnostics"))&&running!=null){running.setText(s.message);running.setVisibility(s.message.isEmpty()?View.GONE:View.VISIBLE);if(backupAvailability!=null&&page.equals("backups"))backupAvailability.setText(Store.prefs(CurvesActivity.this).getString("profile_backup_"+Store.prefs(CurvesActivity.this).getString("address",""),"").isEmpty()?"No local supported-field backup for this device":"Local supported-field backup available");}
 else if(page.equals("graph")){if(runEnd!=null)runEnd.setEnabled(s.connected&&(s.curveActive||Protocol.active(s.state)));chart.invalidate();running.setText("Target: solid · Measured: dashed\nReported session "+(Float.isFinite(s.elapsed)?Protocol.clock(s.elapsed):"—")+" / "+(Float.isFinite(s.total)?Protocol.clock(s.total):"—")+"\nPeak "+Store.formatTemp(PeakService.trace.peak(),Store.fahrenheit(CurvesActivity.this))+" · Average "+Store.formatTemp(PeakService.trace.average(),Store.fahrenheit(CurvesActivity.this))+"\n"+(s.connected?Protocol.stateName(s.state):"Disconnected · gaps are not measurements"));}
 handler.postDelayed(this,page.equals("preview")?50:700);}};
 
@@ -93,7 +94,8 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
             Store.Snapshot snapshot = PeakService.snapshot(this);
             if (snapshot.connected && !snapshot.busy && !snapshot.curveActive && Protocol.idle(snapshot.state) && snapshot.current().valid) {
                 final int i = snapshot.selected;
-                new AlertDialog.Builder(this).setTitle((z ? new StringBuilder().append("Start ").append(this.draft.name).append("?") : new StringBuilder().append("Prepare slot ").append(i + 1).append("?")).toString()).setMessage(z ? "Phone-driven playback uses the selected profile. Its start temperature must match the first point and its duration must cover the curve. Keep Bluetooth connected. End stops the curve. Playback is not certified on your firmware." : "Back up supported profile fields locally, then change slot " + (i + 1) + " to " + Store.formatTemp(this.draft.temp[0], Store.fahrenheit(this)) + " / " + Protocol.clock(this.draft.duration()) + ". This does not start heating. Restore the original in Device tools.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton(z ? "Start heating" : "Back up & prepare", new DialogInterface.OnClickListener() {
+                if(z){if(!ready(snapshot)){toast("Connect and prepare the selected profile first");return;}m11lambda$confirmCurve$32$comzeuspeakwidgetCurvesActivity(true,i,null,0);return;}
+                new AlertDialog.Builder(this).setTitle((z ? new StringBuilder().append("Start ").append(this.draft.name).append("?") : new StringBuilder().append("Prepare slot ").append(i + 1).append("?")).toString()).setMessage(z ? "Phone-driven playback uses the selected profile. Its start temperature must match the first point and its duration must cover the curve. Keep Bluetooth connected. End stops the curve. Playback is not certified on your firmware." : "Back up supported profile fields locally, then change slot " + (i + 1) + " to " + Store.formatTemp(this.draft.temp[0], Store.fahrenheit(this)) + " / " + Protocol.clock(this.draft.duration()) + ". This does not start heating. Restore the original in Backups & restore.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton(z ? "Start heating" : "Back up & prepare", new DialogInterface.OnClickListener() {
                     @Override
                     public final void onClick(DialogInterface dialogInterface, int i2) {
                         CurvesActivity.this.m11lambda$confirmCurve$32$comzeuspeakwidgetCurvesActivity(z, i, dialogInterface, i2);
@@ -111,84 +113,11 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
         startActivityForResult(new Intent("android.intent.action.CREATE_DOCUMENT").setType("application/json").addCategory("android.intent.category.OPENABLE").putExtra("android.intent.extra.TITLE", str), 22);
     }
 
-    private void device() {
-        screen("device", "Device & tools");
-        final Store.Snapshot snapshot = PeakService.snapshot(this);
-        label(snapshot.connected ? DeviceLabel.readable(snapshot.device) + " · Connected" : "Disconnected · reconnect in Control");
-        this.running = Ui.text(this, snapshot.metrics, 14, Ui.colors(this).secondary);
-        Ui.add(this.body, this.running, 12);
-        label("Device metrics above are unavailable until refreshed from the device. Cached metrics are not live sensor readings.");
-        button("Refresh hardware metrics", false, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m12lambda$device$46$comzeuspeakwidgetCurvesActivity();
-            }
-        });
-        button("Read lighting diagnostic", false, () -> PeakService.request(this,"lighting_diagnostic",-1));
-        button("Export lighting diagnostic", false, () -> {
-            String report=Store.prefs(this).getString("lighting_diagnostic","");
-            if(report.isEmpty()){toast("Read the lighting diagnostic while connected and idle first");return;}
-            pendingExport=report;startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"PuffcoPlus-lighting-diagnostic.json"),22);
-        });
-        label("Read-only lighting program and firmware export. No heat or lighting settings are changed.");
-        button("Stealth on · lantern off", false, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m13lambda$device$47$comzeuspeakwidgetCurvesActivity();
-            }
-        });
-        button("Stealth off", false, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m14lambda$device$48$comzeuspeakwidgetCurvesActivity();
-            }
-        });
-        button("Device lighting", false, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m15lambda$device$49$comzeuspeakwidgetCurvesActivity();
-            }
-        });
-        final String string = Store.prefs(this).getString("profile_backup_" + Store.prefs(this).getString("address", ""), "");
-        label(string.isEmpty() ? "No local supported-field backup for this device" : "A local backup is available for this device");
-        button("Back up profile names, targets and durations", false, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m17lambda$device$51$comzeuspeakwidgetCurvesActivity();
-            }
-        });
-        button("Restore one slot", false, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m20lambda$device$54$comzeuspeakwidgetCurvesActivity();
-            }
-        });
-        button("Import backup file", false, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m21lambda$device$55$comzeuspeakwidgetCurvesActivity();
-            }
-        });
-        button("Export backup file", false, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m22lambda$device$56$comzeuspeakwidgetCurvesActivity(string);
-            }
-        });
-        button("Export sanitized local status", false, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m23lambda$device$57$comzeuspeakwidgetCurvesActivity();
-            }
-        });
-        label("Status export excludes device address, serial number and profile names. Files are exported only when you choose a destination.");
-        button(snapshot.connected ? "Disconnect" : "Reconnect", false, new Runnable() {
-            @Override
-            public final void run() {
-                CurvesActivity.this.m24lambda$device$58$comzeuspeakwidgetCurvesActivity(snapshot);
-            }
-        });
-    }
+    private void device(){screen("device","Device information");Store.Snapshot s=PeakService.snapshot(this);label(s.connected?DeviceLabel.readable(s.device)+" · Connected":"Saved device information · disconnected");running=Ui.text(this,s.metrics,14,Ui.colors(this).ink);Ui.add(body,running,12);label("Hardware metrics are cached until refreshed. Missing readings remain unavailable.");button("Refresh hardware metrics",false,()->PeakService.request(this,PeakService.METRICS,-1));}
+    private TextView backupAvailability;
+    private void operationFeedback(){running=Ui.text(this,"",13,Ui.colors(this).secondary);running.setVisibility(View.GONE);Ui.add(body,running,8);}
+    private void backups(){screen("backups","Backups & restore");String saved=Store.prefs(this).getString("profile_backup_"+Store.prefs(this).getString("address",""),"");backupAvailability=Ui.text(this,saved.isEmpty()?"No local supported-field backup for this device":"Local supported-field backup available",14,Ui.colors(this).secondary);Ui.add(body,backupAvailability,10);operationFeedback();button("Create profile backup",false,()->m17lambda$device$51$comzeuspeakwidgetCurvesActivity());button("Import backup file",false,()->m21lambda$device$55$comzeuspeakwidgetCurvesActivity());button("Export backup file",false,()->m22lambda$device$56$comzeuspeakwidgetCurvesActivity(saved));button("Restore one profile slot",false,()->m20lambda$device$54$comzeuspeakwidgetCurvesActivity());label("Names, targets and durations only. Import saves a local backup; restoring a slot requires review and confirmation.");}
+    private void diagnostics(){screen("diagnostics","Diagnostics");operationFeedback();label(PeakService.snapshot(this).connected?"Connected device · read-only diagnostics":"Disconnected · saved exports remain available");button("Refresh hardware metrics",false,()->PeakService.request(this,PeakService.METRICS,-1));button("View device information",false,()->startActivity(new Intent(this,CurvesActivity.class).putExtra("page","device")));button("Read lighting diagnostic",false,()->PeakService.request(this,"lighting_diagnostic",-1));button("Export lighting diagnostic",false,()->{String report=Store.prefs(this).getString("lighting_diagnostic","");if(report.isEmpty()){toast("Read the lighting diagnostic on a connected idle device first");return;}pendingExport=report;startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"PuffcoPlus-lighting-diagnostic.json"),22);});button("Export local status",false,()->m23lambda$device$57$comzeuspeakwidgetCurvesActivity());LinearLayout details=Ui.disclosure(this,body,"What is included?");Ui.add(details,Ui.text(this,"Read-only firmware and lighting-format information. Local status excludes the Bluetooth address, serial number and profile names. Device readings require a connection; exports are saved only to your chosen destination.",13,Ui.colors(this).secondary),6);}
 
     public int dp(int i) {
         return Ui.dp(this, i);
@@ -559,6 +488,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
         }
     }
 
+    private int ownerTab(){return (page.equals("appearance")||page.equals("device")||page.equals("backups")||page.equals("diagnostics"))?4:(page.equals("target")||page.equals("graph"))?0:1;}
     private void screen(String str, String str2) {
         this.page = str;
         this.previewing = false;
@@ -582,7 +512,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
         this.body.setPadding(dp(20), dp(16), dp(20), dp(24));
         scrollView.addView(this.body);
         linearLayoutColumn.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        TextView textViewText = Ui.text(this, str2, 25, Ui.colors(this).ink);
+        TextView textViewText = Ui.text(this, str2, 20, Ui.colors(this).ink);
         LinearLayout linearLayoutRow = Ui.row(this);
         this.screenHeader = linearLayoutRow;
         Button button = Ui.button(this, "‹", false);
@@ -610,7 +540,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
             final String str3 = strArr2[i];
             Button button2 = Ui.button(this, strArr[i], false);
             button2.setTextSize(11.0f);button2.setPadding(dp(3),0,dp(3),0);button2.setMaxLines(1);
-            button2.setSelected(i == ((str.equals("appearance") || str.equals("device")) ? 4 : (str.equals("target") || str.equals("graph")) ? 0 : 1));
+            button2.setSelected(i == ownerTab());
             linearLayoutRow2.addView(button2, new LinearLayout.LayoutParams(0, dp(48), 1.0f));
             button2.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -1177,7 +1107,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
 
     void m46lambda$importBackup$63$comzeuspeakwidgetCurvesActivity(String str, String str2, DialogInterface dialogInterface, int i) {
         Store.prefs(this).edit().putString("profile_backup_" + str, str2).apply();
-        device();
+        backups();
     }
 
     void m47lambda$importCurve$39$comzeuspeakwidgetCurvesActivity(HeatCurve heatCurve, DialogInterface dialogInterface, int i) {
@@ -1255,15 +1185,10 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
         onBackPressed();
     }
 
-    void m61lambda$screen$3$comzeuspeakwidgetCurvesActivity(String str, View view) {
-        if (this.dirty) {
-            onBackPressed();
-        } else if (str.equals("curves")) {
-            library();
-        } else {
-            startActivity(new Intent(this, (Class<?>) MainActivity.class).putExtra("page", str).addFlags(67108864));
-            finish();
-        }
+    void m61lambda$screen$3$comzeuspeakwidgetCurvesActivity(String target, View view) {
+        if(dirty){onBackPressed();return;}
+        Intent destination=target.equals("curves")?new Intent(this,CurveHubActivity.class):new Intent(this,MainActivity.class).putExtra("page",target).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        TabMotion.open(this,destination,ownerTab(),TabMotion.index(target),true);
     }
 
     void m62lambda$share$38$comzeuspeakwidgetCurvesActivity(DialogInterface dialogInterface, int i) {
@@ -1342,7 +1267,7 @@ try(InputStream in=getContentResolver().openInputStream(data.getData())){ByteArr
 
     @Override
     public void onBackPressed() {
-        if (page.equals("appearance") || page.equals("device") || page.equals("graph") || page.equals("target")) {
+        if (page.equals("backups") || page.equals("diagnostics") || page.equals("appearance") || page.equals("device") || page.equals("graph") || page.equals("target")) {
             finish();
             return;
         }
@@ -1413,6 +1338,8 @@ try(InputStream in=getContentResolver().openInputStream(data.getData())){ByteArr
             graph();
             return;
         }
+        if("backups".equals(stringExtra)){backups();return;}
+        if("diagnostics".equals(stringExtra)){diagnostics();return;}
         if ("device".equals(stringExtra)) {
             device();
             return;

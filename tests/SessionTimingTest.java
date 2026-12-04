@@ -1,0 +1,5 @@
+package com.zeus.peakwidget;
+public final class SessionTimingTest {
+ static int checks;static void expected(float want,boolean curve,float planned,int state,float reported,int configured){float value=SessionTiming.total(curve,planned,state,reported,configured);checks++;if(Float.isNaN(want)?!Float.isNaN(value):value!=want)throw new AssertionError("Session duration "+checks+" was "+value+" expected "+want);}
+ public static void main(String[] args){expected(60,false,0,5,Float.NaN,60);expected(60,false,0,7,Float.NaN,60);expected(75,false,0,8,75,60);expected(30,false,0,8,30,60);expected(75,false,0,9,75,60);expected(Float.NaN,false,0,8,Float.NaN,60);expected(Float.NaN,false,0,8,0,60);expected(Float.NaN,false,0,9,Float.POSITIVE_INFINITY,60);expected(30,true,30,7,120,120);expected(30,true,30,8,120,120);expected(30,true,30,9,120,120);expected(Float.NaN,true,Float.NaN,8,60,60);expected(Float.NaN,false,0,5,60,0);System.out.println("PASS: "+checks+" shared duration, Boost, override, curve warm-up and missing-reading checks");}
+}

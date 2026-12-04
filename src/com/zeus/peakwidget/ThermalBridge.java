@@ -12,7 +12,7 @@ final class ThermalBridge {
   if(curve!=observed){observed=curve;terminal=false;if(curve!=null&&curve.active)flow.begin(curve.curve,now,revision);else flow.cancel("No active curve");}
   if(curve==null||ending||!curve.active&&Protocol.active(s.state)){flow.cancel(ending?"Curve stopped":"No active curve");cancelLed();cancelCleanup();return flow.last();}
   if(!curve.active&&!terminal&&!curve.status.equals("Completed · End sent")){terminal=true;flow.complete(now,curve.status.startsWith("Completed · device idle confirmed")&&curve.failure.isEmpty());}
-  ThermalFlow.Sample sample=new ThermalFlow.Sample(s.seen,s.temp);sample.connected=s.connected;sample.fresh=s.fresh();sample.stealth=s.stealth==1;sample.warning=s.charging==1||s.temp>=350||!(Protocol.idle(s.state)||Protocol.active(s.state));sample.revision=revision;
+  ThermalFlow.Sample sample=new ThermalFlow.Sample(s.seen,s.temp);sample.connected=s.connected;sample.fresh=s.fresh();sample.stealth=s.stealthRequested||s.stealth==1;sample.warning=s.charging==1||s.temp>=350||!(Protocol.idle(s.state)||Protocol.active(s.state));sample.revision=revision;
   ThermalFlow.Frame frame=flow.tick(now,curve.elapsed,sample);latestSample=sample;if(ledTask==null&&output!=null&&(flow.experimental||flow.state==ThermalFlow.State.RESTORING))ledTask=worker.schedule(this::sendLed,180,TimeUnit.MILLISECONDS);
   if(frame.state==ThermalFlow.State.COMPLETION&&cleanupAt!=frame.finishAt){cancelCleanup();cleanupAt=frame.finishAt;cleanup=worker.schedule(()->{cleanup=null;publish.run();},10050,TimeUnit.MILLISECONDS);}else if(frame.state!=ThermalFlow.State.COMPLETION)cancelCleanup();return frame;
  }

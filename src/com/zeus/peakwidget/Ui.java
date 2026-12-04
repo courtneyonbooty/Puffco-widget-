@@ -130,4 +130,5 @@ final class Ui {
         textView.setIncludeFontPadding(false);
         return textView;
     }
+ static LinearLayout disclosure(android.content.Context c,LinearLayout parent,String title){Button toggle=button(c,title+"  ⌄",false);toggle.setGravity(android.view.Gravity.START|android.view.Gravity.CENTER_VERTICAL);add(parent,toggle,10);LinearLayout content=column(c);content.setVisibility(android.view.View.GONE);add(parent,content,4);toggle.setOnClickListener(v->{boolean open=content.getVisibility()==android.view.View.VISIBLE;content.setVisibility(open?android.view.View.GONE:android.view.View.VISIBLE);toggle.setText(title+(open?"  ⌄":"  ⌃"));});return content;}
 }

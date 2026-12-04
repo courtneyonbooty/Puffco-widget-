@@ -1,5 +1,8 @@
-Puffco+ 0.11.8
-• Fixed 4×2 widget alignment: profile/disconnection and target/duration text now centre on the whole widget.
-• Symmetric spacing keeps the text clear of the temperature ring, including narrower sizes and longer names.
-• Larger widget layouts keep their existing arrangement.
-Install over your existing app to preserve settings and history.
+Puffco+ 0.12.0
+• Cleaner main tabs with no generic page headings; one connection control in the Control header.
+• Grouped Settings with full Appearance catalogs, preferences, updates, device information, Backups & restore and Diagnostics.
+• Curve style is preserved; Keyframes, options and details collapse below the graph.
+• Updated eight-size widgets: less duplicated text, elapsed/total captions, no offline curve panels, and Disconnected text only on 2×2.
+• Persisted master Stealth overrides app LED effects, cancels callbacks/Lantern and checks native Stealth plus zero global brightness. Physical blackout, charging/status LEDs and Candle flicker still need testing on your device.
+• Existing profiles, curve history, settings and app-update signing identity are preserved.
+Install over the existing app; do not uninstall.

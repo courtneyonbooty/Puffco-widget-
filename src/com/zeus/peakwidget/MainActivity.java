@@ -93,6 +93,7 @@ public final class MainActivity extends Activity {
     private final java.util.ArrayDeque<Integer> pageHistory=new java.util.ArrayDeque<>();
     private boolean returningBack;
     @Override public void onBackPressed(){
+        if(selectedPage==2&&!settingsSection.isEmpty()){section("");return;}
         if(!pageHistory.isEmpty()){returningBack=true;showPage(pageHistory.pop());returningBack=false;return;}
         if(selectedPage!=0){returningBack=true;showPage(0);returningBack=false;return;}
         super.onBackPressed();
@@ -182,9 +183,9 @@ public final class MainActivity extends Activity {
     }
 
     private void addProfile(LinearLayout linearLayout, final Store.Profile profile, Store.Snapshot snapshot) {
-        Button button = button(profile.name + "\n" + profile.details(Store.fahrenheit(this)));
+        boolean favourite=false;for(int slot:Store.favourites(this))if(slot==profile.slot)favourite=true;Button button = button((favourite?"★ ":"☆ ")+profile.name + "\n" + profile.details(Store.fahrenheit(this)));
         button.setGravity(8388627);
-        button.setSelected(snapshot.selected == profile.slot);
+        button.setSelected(snapshot.connected&&snapshot.selected == profile.slot);
         button.setContentDescription("Select " + profile.name + ", " + profile.details(Store.fahrenheit(this)));
         button.setEnabled(snapshot.connected && !snapshot.busy && Protocol.idle(snapshot.state) && profile.valid);
         button.setOnClickListener(new View.OnClickListener() {
@@ -292,7 +293,7 @@ public final class MainActivity extends Activity {
         this.pages = new ScrollView[3];
         buildControl(page(0));
         buildProfiles(page(1));
-        buildSettings(page(2));
+        buildSettings(page(2));ensureUpdater();
         Ui.line(linearLayoutColumn, 0);
         LinearLayout linearLayoutRow = row();
         linearLayoutRow.setPadding(dp(8.0f), dp(8.0f), dp(8.0f), dp(8.0f));
@@ -328,16 +329,17 @@ public final class MainActivity extends Activity {
         imageView.setImageTintList(ColorStateList.valueOf(this.palette.ink));
         imageView.setContentDescription("Puffco+");
         linearLayoutRow.addView(imageView, new LinearLayout.LayoutParams(dp(32.0f), dp(32.0f)));
-        this.deviceTitle = text("Disconnected",22,this.palette.ink);
+        this.deviceTitle = text("Peak Pro",20,this.palette.ink);
         View viewText = this.deviceTitle;
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
         layoutParams.setMarginStart(dp(12.0f));
         linearLayoutRow.addView(viewText, layoutParams);
         this.deviceBattery = new BatteryView(this);
-        linearLayoutRow.addView(this.deviceBattery, new LinearLayout.LayoutParams(dp(88.0f), dp(28.0f)));
+        connectionGlyph=new ImageView(this);linearLayoutRow.addView(connectionGlyph,new LinearLayout.LayoutParams(dp(20),dp(24)));
+        linearLayoutRow.addView(this.deviceBattery, new LinearLayout.LayoutParams(dp(76.0f), dp(28.0f)));
         add(linearLayout, linearLayoutRow, 0);
         this.connection = text("Disconnected", 13, this.palette.secondary);
-        add(linearLayout, this.connection, 8);
+        LinearLayout connectionRow=row();connectionRow.addView(connection,new LinearLayout.LayoutParams(0,-2,1));connectionButton=button("Connect");connectionRow.addView(connectionButton,new LinearLayout.LayoutParams(dp(124),dp(48)));add(linearLayout,connectionRow,4);connectionButton.setOnClickListener(v->{Store.Snapshot live=PeakService.snapshot(this);if(live.busy||!live.pending.isEmpty())return;if(live.connected)PeakService.request(this,PeakService.DISCONNECT,-1);else connectSaved();});deviceBadge.setContentDescription("Choose device while disconnected");deviceBadge.setOnClickListener(v->{if(!PeakService.snapshot(this).connected)beginScan();});
         this.sessionRing = new SessionRing(this);
         add(linearLayout, this.sessionRing, 0);
         this.sessionRing.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(Math.max(180.0f, Math.min(280.0f, (getResources().getDisplayMetrics().heightPixels / getResources().getDisplayMetrics().density) - 480.0f)))));
@@ -428,8 +430,8 @@ public final class MainActivity extends Activity {
                 MainActivity.this.m94lambda$buildControl$14$comzeuspeakwidgetMainActivity(view);
             }
         });
-        Button button3 = button("Device & tools  ›");
-        pair(linearLayoutRow5, button2, button3, 48);
+        Button button3 = button("Device information");
+        linearLayoutRow5.addView(button2,new LinearLayout.LayoutParams(-1,dp(48)));
         add(linearLayout, linearLayoutRow5, 8);
         button3.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -446,8 +448,9 @@ public final class MainActivity extends Activity {
     }
 
     private void buildProfiles(LinearLayout linearLayout) {
-        heading(linearLayout, "Profiles");
-        add(linearLayout, text("Favourites · up to 3", 20, this.palette.ink), 24);
+
+        add(linearLayout, text("Favourites · up to 3", 20, this.palette.ink), 0);
+        cachedProfiles=text("",13,palette.secondary);add(linearLayout,cachedProfiles,6);
         this.favouriteProfiles = Ui.column(this);
         add(linearLayout, this.favouriteProfiles, 8);
         Button button = button("Add / edit favourites");
@@ -458,7 +461,7 @@ public final class MainActivity extends Activity {
                 MainActivity.this.m103lambda$buildProfiles$19$comzeuspeakwidgetMainActivity(view);
             }
         });
-        add(linearLayout, text("Stored on your Peak Pro", 20, this.palette.ink), 28);
+        add(linearLayout, text("On your device", 20, this.palette.ink), 28);
         this.profiles = Ui.column(this);
         add(linearLayout, this.profiles, 12);
         this.refresh = button("Refresh profiles");
@@ -479,54 +482,18 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private TextView updateStatus;private Button updateCheck,updateInstall;private ProgressBar updateProgress;
+    private void ensureUpdater(){if(updater!=null)return;updateStatus=text("",13,palette.secondary);updateCheck=button("Check for updates");updateInstall=button("Install downloaded update");updateProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);updateProgress.setIndeterminate(true);updateProgress.setVisibility(View.GONE);updater=new UpdateController(this,updateStatus,updateCheck,updateInstall,updateProgress);}
+    private String settingsSection="";private Button connectionButton;private TextView cachedProfiles;private ImageView connectionGlyph;
+    private void settingsRow(LinearLayout root,String label,Runnable action){Button b=button(label+"  ›");b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setTextSize(15);b.setMinHeight(dp(48));add(root,b,0);b.setOnClickListener(v->action.run());}
+    private void section(String page){settingsSection=page;LinearLayout body=(LinearLayout)pages[2].getChildAt(0);body.removeAllViews();buildSettings(body);pages[2].scrollTo(0,0);}
+    private void settingsGroup(LinearLayout root,String name){add(root,text(name,17,palette.secondary),16);}
     private void buildSettings(LinearLayout linearLayout) {
-        heading(linearLayout, "Settings");
-        Button mainDisplay=button("Main page · displayed profiles");add(linearLayout,mainDisplay,12);mainDisplay.setOnClickListener(v->editFavourites());
-        Button button = button("App themes & curve styles");
-        add(linearLayout, button, 16);
-        button.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m106lambda$buildSettings$22$comzeuspeakwidgetMainActivity(view);
-            }
-        });
-        add(linearLayout, text("Appearance", 20, this.palette.ink), 28);
-        LinearLayout linearLayoutRow = row();
-        String[] strArr = {"dark", "light", "system"};
-        String[] strArr2 = {"Dark", "Light", "System"};
-        int i = 0;
-        while (i < 3) {
-            final String str = strArr[i];
-            Button button2 = button(strArr2[i]);
-            button2.setSelected(Store.prefs(this).getString("theme", "dark").equals(str));
-            button2.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public final void onClick(View view) {
-                    MainActivity.this.m107lambda$buildSettings$23$comzeuspeakwidgetMainActivity(str, view);
-                }
-            });
-            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, dp(48.0f), 1.0f);
-            layoutParams.setMarginEnd(dp(i == 2 ? 0.0f : 8.0f));
-            linearLayoutRow.addView(button2, layoutParams);
-            i++;
-        }
-        add(linearLayout, linearLayoutRow, 12);
-        Button button3 = button("Circle effects  ›");
-        add(linearLayout, button3, 16);
-        button3.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m108lambda$buildSettings$24$comzeuspeakwidgetMainActivity(view);
-            }
-        });
-        Button button4 = button("Accent source");
-        add(linearLayout, button4, 20);
-        button4.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m110lambda$buildSettings$26$comzeuspeakwidgetMainActivity(view);
-            }
-        });
+      if(!settingsSection.isEmpty()){LinearLayout top=row();Button back=button("‹");back.setContentDescription("Back to Settings");top.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));back.setOnClickListener(v->section(""));top.addView(text(settingsSection,20,palette.ink),new LinearLayout.LayoutParams(0,-2,1));add(linearLayout,top,0);}
+      if(settingsSection.equals("App preferences")){
+      settingsRow(linearLayout,"Base appearance · Dark / Light / System",()->new AlertDialog.Builder(this).setTitle("Base appearance").setSingleChoiceItems(new String[]{"Dark","Light","System"},java.util.Arrays.asList("dark","light","system").indexOf(Store.prefs(this).getString("theme","dark")),(d,i)->{Store.prefs(this).edit().remove("theme_preset").putString("theme",new String[]{"dark","light","system"}[i]).apply();PeakWidget.updateAll(this);d.dismiss();recreate();}).setNegativeButton("Cancel",null).show());
+      settingsRow(linearLayout,"Accent source",()->m110lambda$buildSettings$26$comzeuspeakwidgetMainActivity(null));
+      settingsRow(linearLayout,"Help & privacy",this::showHelp);settingsRow(linearLayout,"Open-source notices",this::showLicences);
         toggle(linearLayout, "Reduced motion", Store.prefs(this).getBoolean("reduced_motion", false), 12).setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
@@ -552,82 +519,19 @@ public final class MainActivity extends Activity {
                 MainActivity.this.m114lambda$buildSettings$30$comzeuspeakwidgetMainActivity(compoundButton, z);
             }
         });
-        toggle(linearLayout, "Compact widget", Store.prefs(this).getBoolean("compact_widget", false), 24).setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                MainActivity.this.m115lambda$buildSettings$31$comzeuspeakwidgetMainActivity(compoundButton, z);
-            }
-        });
-        toggle(linearLayout, "Use Fahrenheit", Store.fahrenheit(this), 12).setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                MainActivity.this.m116lambda$buildSettings$32$comzeuspeakwidgetMainActivity(compoundButton, z);
-            }
-        });
-        Button button5 = button("Add home-screen widget");
-        add(linearLayout, button5, 20);
-        button5.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m117lambda$buildSettings$33$comzeuspeakwidgetMainActivity(view);
-            }
-        });
-        add(linearLayout, text("Resize the widget to show more profiles. Samsung stacks use widgets of the same size.", 13, this.palette.secondary), 12);
-        Ui.line(linearLayout, 28);
-        add(linearLayout, text("App updates", 20, this.palette.ink), 24);
-        add(linearLayout, text("Version " + version(), 13, this.palette.secondary), 8);
-        TextView textViewText = text("", 13, this.palette.secondary);
-        add(linearLayout, textViewText, 12);
-        ProgressBar progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        progressBar.setIndeterminate(true);
-        progressBar.setVisibility(8);
-        add(linearLayout, progressBar, 8);
-        Button button6 = button("Check for updates");
-        Button button7 = button("Install downloaded update");
-        add(linearLayout, button6, 8);
-        add(linearLayout, button7, 8);
-        this.updater = new UpdateController(this, textViewText, button6, button7, progressBar);
-        toggle(linearLayout, "Check updates on open", Store.prefs(this).getBoolean("auto_updates", true), 12).setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                MainActivity.this.m118lambda$buildSettings$34$comzeuspeakwidgetMainActivity(compoundButton, z);
-            }
-        });
-        Ui.line(linearLayout, 28);
-        add(linearLayout, text("Device", 20, this.palette.ink), 24);
-        Button button8 = button("Choose device");
-        Button button9 = button("Disconnect");
-        add(linearLayout, button8, 12);
-        add(linearLayout, button9, 8);
-        button8.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m119lambda$buildSettings$35$comzeuspeakwidgetMainActivity(view);
-            }
-        });
-        button9.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m120lambda$buildSettings$36$comzeuspeakwidgetMainActivity(view);
-            }
-        });
-        Button button10 = button("Help & privacy");
-        add(linearLayout, button10, 24);
-        button10.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m121lambda$buildSettings$37$comzeuspeakwidgetMainActivity(view);
-            }
-        });
-        Button button11 = button("Open-source notices");
-        add(linearLayout, button11, 8);
-        button11.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m122lambda$buildSettings$38$comzeuspeakwidgetMainActivity(view);
-            }
-        });
-        add(linearLayout, text("Independent app. Live hardware validation is pending.", 12, this.palette.secondary), 20);
+        return;
+      }
+      if(settingsSection.equals("Widgets")){Button edit=button("Main page · displayed profiles");add(linearLayout,edit,12);edit.setOnClickListener(v->editFavourites());toggle(linearLayout,"Compact widget",Store.prefs(this).getBoolean("compact_widget",false),12).setOnCheckedChangeListener((v,on)->m115lambda$buildSettings$31$comzeuspeakwidgetMainActivity(v,on));settingsRow(linearLayout,"Add home-screen widget",this::addWidget);add(linearLayout,text("Resize any widget to adapt its content. Layouts use the space reported by your launcher.",13,palette.secondary),12);return;}
+      if(settingsSection.equals("App updates")){ensureUpdater();for(View view:new View[]{updateStatus,updateProgress,updateCheck,updateInstall}){if(view.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)view.getParent()).removeView(view);add(linearLayout,view,10);}add(linearLayout,text("Version "+version(),13,palette.secondary),8);toggle(linearLayout,"Check updates on open",Store.prefs(this).getBoolean("auto_updates",true),12).setOnCheckedChangeListener((v,on)->Store.prefs(this).edit().putBoolean("auto_updates",on).apply());updater.resume();return;}
+      settingsGroup(linearLayout,"Appearance");
+      settingsRow(linearLayout,"App theme",()->AppearanceGallery.show(this,false,()->{if(!appearanceSignature.equals(appearanceSignature()))recreate();}));
+      settingsRow(linearLayout,"Circle style",()->startActivity(new Intent(this,LightingActivity.class).putExtra("circle_effects",true)));
+      settingsRow(linearLayout,"Curve style · "+ThemeLibrary.STYLES[ThemeLibrary.style(this)],()->AppearanceGallery.show(this,true,()->section("")));
+      settingsGroup(linearLayout,"App preferences");
+      settingsRow(linearLayout,"Units · "+(Store.fahrenheit(this)?"°F":"°C"),()->new AlertDialog.Builder(this).setTitle("Temperature units").setSingleChoiceItems(new String[]{"Celsius","Fahrenheit"},Store.fahrenheit(this)?1:0,(d,i)->{Store.prefs(this).edit().putBoolean("fahrenheit",i==1).apply();lastSignature="";PeakWidget.updateAll(this);d.dismiss();section("");render();}).setNegativeButton("Cancel",null).show());
+      settingsRow(linearLayout,"Widgets",()->section("Widgets"));settingsRow(linearLayout,"App updates",()->section("App updates"));settingsRow(linearLayout,"App preferences",()->section("App preferences"));
+      settingsGroup(linearLayout,"Device");settingsRow(linearLayout,"Device information",()->startActivity(new Intent(this,CurvesActivity.class).putExtra("page","device")));settingsRow(linearLayout,"Backups & restore",()->startActivity(new Intent(this,CurvesActivity.class).putExtra("page","backups")));
+      settingsGroup(linearLayout,"Advanced");settingsRow(linearLayout,"Diagnostics",()->startActivity(new Intent(this,CurvesActivity.class).putExtra("page","diagnostics")));
     }
 
     private Button button(String str) {
@@ -662,7 +566,7 @@ public final class MainActivity extends Activity {
         }
         BluetoothAdapter adapter = ((BluetoothManager) getSystemService(BluetoothManager.class)).getAdapter();
         if (adapter == null || !adapter.isEnabled()) {
-            toast("Turn Bluetooth on, then tap Connect");
+            try{startActivityForResult(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE),12);}catch(Exception e){toast("Enable Bluetooth, then tap Connect");}
             return;
         }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0 && !Store.prefs(this).getBoolean("notification_asked", false)) {
@@ -824,10 +728,10 @@ public final class MainActivity extends Activity {
     }
 
     private void renderSnapshot(com.zeus.peakwidget.Store.Snapshot s) {
- if(deviceBadge!=null){deviceBadge.setImageBitmap(DeviceGlyph.bitmap(this,s));deviceBadge.setContentDescription(s.connected?DeviceLabel.title(true,s.device):"No device connected");}if(deviceTitle!=null)deviceTitle.setText(DeviceLabel.title(s.connected,s.device));boolean live=s.readable();boolean modesEnabled=s.connected&&!s.busy&&!s.curveActive&&s.pending.isEmpty()&&Protocol.idle(s.state);stealthButton.setText("Stealth "+(s.stealth<0?"—":s.stealth==1?"On":"Off"));stealthButton.setEnabled(modesEnabled);lanternButton.setText("Lantern "+(s.connected&&s.lanternUntil>SystemClock.elapsedRealtime()?"On":s.connected&&(s.lighting.equals("Lantern off")||s.lighting.equals("No active lantern reported")||s.lanternUntil>0)?"Off":"—"));lanternButton.setEnabled(modesEnabled);boostButton.setText(Store.fahrenheit(this)?"Boost +10°F · +15s":"Boost +5.6°C · +15s");boostButton.setVisibility(s.state==8&&!s.curveActive?View.VISIBLE:View.GONE);boostButton.setEnabled(s.fresh()&&s.state==8&&!s.curveActive&&!s.busy&&s.pending.isEmpty());lightShortcut.setText("Device lighting  ›"+(s.connected&&s.lanternUntil>SystemClock.elapsedRealtime()?"  ·  "+s.lighting:""));if(live){if(resumed&&lastHapticState>=0&&(lastHapticState!=s.state||lastHapticSlot!=s.selected)&&Store.prefs(this).getBoolean("haptics",false))getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.CONFIRM);lastHapticState=s.state;lastHapticSlot=s.selected;}Store.Profile p=s.current();target.setText("Target\n"+(s.connected&&Float.isFinite(s.deviceTarget)?Store.formatTemp(s.deviceTarget,Store.fahrenheit(this)):s.connected&&p.valid?Store.formatTemp(p.temp,Store.fahrenheit(this)):"—"));float displayTotal=s.curveActive&&s.curveStarted?s.curveDuration:s.total,displayElapsed=s.curveActive&&s.curveStarted?s.curveElapsed:s.elapsed;boolean remaining=live&&s.state==8&&Float.isFinite(s.elapsed)&&Float.isFinite(s.total);duration.setText((remaining?"Remaining":"Duration")+"\n"+(remaining?Protocol.clock(Math.max(0,displayTotal-displayElapsed)):s.connected&&p.valid?Protocol.clock(p.duration):"—"));sessionRing.update(s);deviceBattery.update(s);connection.setText(live?"Connected":s.connected?"Readings unavailable":s.busy?"Connecting…":"Disconnected");connection.setVisibility(View.VISIBLE);
-  boolean pending=!s.pending.isEmpty(),ending=s.curveActive||SessionControl.end(s.connected,live,s.state),heatPending=s.pending.equals(PeakService.CURVE_START)||s.pending.equals(PeakService.START)||s.pending.equals(PeakService.END);start.setText(ending&&!heatPending?"End":pending?(s.pending.equals(PeakService.START)?"Starting…":s.pending.equals(PeakService.END)?"Ending…":"Updating…"):ending?"End":s.connected?"Start":s.busy?"Connecting…":"Reconnect");start.setEnabled((ending&&!heatPending)||!pending&&(ending||(s.connected?(live&&!s.busy&&Protocol.idle(s.state)&&p.valid):!s.busy)));if(start.getText().toString().equals("Start")&&Store.prefs(this).getBoolean("hold_start",false))start.setText("Hold to start");start.setContentDescription(start.getText());refresh.setEnabled(live&&!s.busy);
+ if(deviceBadge!=null){deviceBadge.setImageBitmap(DeviceGlyph.bitmap(this,s));deviceBadge.setContentDescription(s.connected?DeviceLabel.title(true,s.device):"No device connected");}if(deviceTitle!=null)deviceTitle.setText(DeviceLabel.readable(s.device));if(connectionGlyph!=null)connectionGlyph.setImageBitmap(ConnectionGlyph.bitmap(this,s));if(cachedProfiles!=null)cachedProfiles.setText(s.connected?"Synced with "+DeviceLabel.readable(s.device):"Saved profiles · cached, not live device readings");boolean connecting=!s.connected&&(s.busy||s.pending.equals(PeakService.CONNECT));connectionButton.setText(s.pending.equals(PeakService.DISCONNECT)?"Disconnecting…":connecting?"Connecting…":s.connected?"Disconnect":"Connect");connectionButton.setEnabled(!s.busy&&s.pending.isEmpty());boolean live=s.readable();boolean modesEnabled=s.connected&&!s.busy&&!s.curveActive&&s.pending.isEmpty()&&Protocol.idle(s.state);stealthButton.setText("Stealth "+(s.stealthRequested?(s.stealthConfirmed&&s.stealth==1?"On":"requested"):s.stealth==1?"On":s.stealth<0?"—":"Off"));stealthButton.setEnabled(live&&!s.busy&&s.pending.isEmpty());lanternButton.setText("Lantern "+(s.connected&&s.lanternUntil>SystemClock.elapsedRealtime()?"On":s.connected&&(s.lighting.equals("Lantern off")||s.lighting.equals("No active lantern reported")||s.lanternUntil>0)?"Off":"—"));lanternButton.setEnabled(modesEnabled&&!s.stealthRequested&&s.stealth!=1);boostButton.setText(Store.fahrenheit(this)?"Boost +10°F · +15s":"Boost +5.6°C · +15s");boostButton.setVisibility(s.state==8&&!s.curveActive?View.VISIBLE:View.GONE);boostButton.setEnabled(s.fresh()&&s.state==8&&!s.curveActive&&!s.busy&&s.pending.isEmpty());lightShortcut.setText("Device lighting  ›"+(s.connected&&s.lanternUntil>SystemClock.elapsedRealtime()?"  ·  "+s.lighting:""));if(live){if(resumed&&lastHapticState>=0&&(lastHapticState!=s.state||lastHapticSlot!=s.selected)&&Store.prefs(this).getBoolean("haptics",false))getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.CONFIRM);lastHapticState=s.state;lastHapticSlot=s.selected;}Store.Profile p=s.current();target.setText("Target\n"+(s.connected&&Float.isFinite(s.deviceTarget)?Store.formatTemp(s.deviceTarget,Store.fahrenheit(this)):s.connected&&p.valid?Store.formatTemp(p.temp,Store.fahrenheit(this)):"—"));float displayTotal=SessionTiming.total(s.curveActive,s.curveDuration,s.state,s.total,p.valid?p.duration:0);boolean remaining=live&&s.state==8&&Float.isFinite(s.elapsed)&&Float.isFinite(s.total);duration.setText("Duration\n"+(live&&Float.isFinite(displayTotal)?Protocol.clock(displayTotal):"—"));sessionRing.update(s);deviceBattery.update(s);connection.setText(live?"Connected":s.connected?"Readings unavailable":s.busy?"Connecting…":"Disconnected");connection.setVisibility(View.VISIBLE);
+  boolean pending=!s.pending.isEmpty(),ending=s.curveActive||SessionControl.end(s.connected,live,s.state),heatPending=s.pending.equals(PeakService.CURVE_START)||s.pending.equals(PeakService.START)||s.pending.equals(PeakService.END);start.setText(s.pending.equals(PeakService.END)?"Stopping…":heatPending?"Starting…":ending?"Stop":"Start session");start.setEnabled((ending&&!heatPending)||!pending&&(ending||s.connected&&live&&!s.busy&&Protocol.idle(s.state)&&p.valid));if(start.getText().toString().equals("Start session")&&Store.prefs(this).getBoolean("hold_start",false))start.setText("Hold to start");start.setContentDescription(start.getText());refresh.setEnabled(live&&!s.busy);
   if(startDialog!=null&&startDialog.isShowing()&&(!live||s.busy||!Protocol.idle(s.state)))startDialog.dismiss();
-  String msg=s.curveActive?s.curveName+" · "+s.curveStatus:s.message;if(msg.isEmpty()&&!live)msg=Store.prefs(this).getString("last_message","");if(msg.equals("Disconnected")||msg.startsWith("Connected.")||msg.startsWith("Selected ")||msg.contains("Chamber may still be hot")||msg.startsWith("Heat cycle ended")||msg.startsWith("Device reports an active"))msg="";message.setText(msg);message.setVisibility(msg.isEmpty()?View.GONE:View.VISIBLE);
+  String msg=s.curveActive?s.curveName+" · "+s.curveStatus:s.message;if(msg.isEmpty()&&!live)msg=Store.prefs(this).getString("last_message","");if(msg.equals("Disconnected")||msg.startsWith("Connected.")||msg.startsWith("Selected ")||msg.contains("Chamber may still be hot")||msg.startsWith("Heat cycle ended")||msg.startsWith("Device reports an active"))msg="";if(!s.connected&&msg.isEmpty())msg="Connect above for live readings and session controls.";if(s.connected&&s.stealthRequested&&!s.stealthConfirmed)msg+=(msg.isEmpty()?"":"\n")+"Stealth requested · device blackout unconfirmed. Check Lighting for details.";message.setText(msg);message.setVisibility(msg.isEmpty()?View.GONE:View.VISIBLE);
   boolean f=Store.fahrenheit(this);StringBuilder signature=new StringBuilder(s.selected+":"+s.state+":"+live+":"+s.busy+":"+f+Arrays.toString(Store.favourites(this)));for(Store.Profile x:s.profiles)signature.append(x.name).append(x.temp).append(x.duration).append(x.valid);if(!signature.toString().equals(lastSignature)){lastSignature=signature.toString();profiles.removeAllViews();quickProfiles.removeAllViews();favouriteProfiles.removeAllViews();for(Store.Profile x:s.profiles)addProfile(profiles,x,s);int[] favourites=Store.favourites(this);for(int slot:favourites){addTile(quickProfiles,s.profiles[slot],s);addProfile(favouriteProfiles,s.profiles[slot],s);}if(favourites.length==0)add(favouriteProfiles,text("Add up to three saved profiles.",14,palette.secondary),8);if(favourites.length==0)add(quickProfiles,text("Choose displayed profiles in Settings.",14,palette.secondary),8);}
  }
 
@@ -1026,14 +930,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    void m90lambda$buildControl$10$comzeuspeakwidgetMainActivity(View view) {
-        Store.Snapshot snapshot = PeakService.snapshot(this);
-        if (snapshot.stealth < 0) {
-            toast("Refresh device tools first");
-        } else {
-            startForegroundService(new Intent(this, (Class<?>) PeakService.class).setAction("stealth").putExtra("enabled", snapshot.stealth == 0));
-        }
-    }
+    void m90lambda$buildControl$10$comzeuspeakwidgetMainActivity(View view) {Store.Snapshot snapshot=PeakService.snapshot(this);startForegroundService(new Intent(this,PeakService.class).setAction(PeakService.STEALTH).putExtra("enabled",!(snapshot.stealthRequested||snapshot.stealth==1)));}
 
     void m91lambda$buildControl$11$comzeuspeakwidgetMainActivity(View view) {startForegroundService(DeviceActions.lantern(this,PeakService.snapshot(this)));}
 
@@ -1317,7 +1214,7 @@ public final class MainActivity extends Activity {
         super.onCreate(bundle);
         this.appearanceSignature = appearanceSignature();
         this.palette = Ui.colors(this);
-        this.selectedPage = bundle == null ? 0 : bundle.getInt("page", 0);
+        this.selectedPage = bundle == null ? 0 : bundle.getInt("page", 0);settingsSection=bundle==null?"":bundle.getString("settings_section","");
         if(bundle!=null){java.util.ArrayList<Integer> savedHistory=bundle.getIntegerArrayList("page_history");if(savedHistory!=null)pageHistory.addAll(savedHistory);}
 
         build();
@@ -1371,6 +1268,7 @@ public final class MainActivity extends Activity {
         super.onPause();
     }
 
+    @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==12&&result==RESULT_OK)connectSaved();}
     @Override
     public void onRequestPermissionsResult(int i, String[] strArr, int[] iArr) {
         super.onRequestPermissionsResult(i, strArr, iArr);
@@ -1408,7 +1306,7 @@ public final class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle bundle) {
         bundle.putInt("page", this.selectedPage);
         bundle.putIntegerArrayList("page_history",new java.util.ArrayList<Integer>(pageHistory));
-        super.onSaveInstanceState(bundle);
+        super.onSaveInstanceState(bundle);bundle.putString("settings_section",settingsSection);
     }
 
     @Override

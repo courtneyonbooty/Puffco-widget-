@@ -76,6 +76,7 @@ public final class PeakService extends Service {
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile Store.Snapshot published = new Store.Snapshot();
+    private LightingPolicy lightingPolicy;private volatile boolean captureNormalOnEnable;private boolean initialized;private long stealthChecked;private final AtomicBoolean connectionQueued=new AtomicBoolean();
     private final AtomicBoolean startQueued = new AtomicBoolean();
     private final AtomicBoolean endQueued = new AtomicBoolean();
     private final AtomicBoolean lightQueued = new AtomicBoolean();
@@ -96,7 +97,7 @@ public final class PeakService extends Service {
     }
 
     private static boolean configAction(String str) {
-        return SELECT.equals(str) || REFRESH.equals(str) || SAVE_PROFILE.equals(str) || LIGHT_APPLY.equals(str) || LIGHT_OFF.equals(str) || CURVE_PREPARE.equals(str) || BOOST.equals(str) || STEALTH.equals(str) || BACKUP.equals(str) || RESTORE.equals(str) || METRICS.equals(str) || "lighting_diagnostic".equals(str) || TARGET_SET.equals(str) || BRIGHTNESS.equals(str);
+        return SELECT.equals(str) || REFRESH.equals(str) || SAVE_PROFILE.equals(str) || LIGHT_APPLY.equals(str) || LIGHT_OFF.equals(str) || CURVE_PREPARE.equals(str) || BOOST.equals(str) || BACKUP.equals(str) || RESTORE.equals(str) || METRICS.equals(str) || "lighting_diagnostic".equals(str) || TARGET_SET.equals(str) || BRIGHTNESS.equals(str);
     }
 
     private void connect() throws Exception {
@@ -114,6 +115,7 @@ public final class PeakService extends Service {
         this.nextSlow = 0L;
         this.state = Store.cached(this);
         thermal=new ThermalBridge(this,worker,this::publish);thermalPreferences=(prefs,key)->{if(key!=null&&(key.startsWith("thermal_")||key.equals("device_brightness_cap")))try{worker.execute(this::publish);}catch(java.util.concurrent.RejectedExecutionException ignored){}};Store.prefs(this).registerOnSharedPreferenceChangeListener(thermalPreferences);
+        initialized=false;
         this.state.status = "Connecting…";
         this.state.busy = true;
         publish();
@@ -125,6 +127,7 @@ public final class PeakService extends Service {
                 PeakService.this.m136lambda$connect$2$comzeuspeakwidgetPeakService(i);
             }
         });
+        this.ble.lightingAllowed(()->!lightsBlocked());
         this.ble.connect(string);
         this.state.state = Protocol.u8(this.ble.read(Protocol.STATE));
         this.state.connected = true;
@@ -135,14 +138,36 @@ public final class PeakService extends Service {
         if (!this.endQueued.get()) {
             this.profileSync.refreshed(SystemClock.elapsedRealtime(), this.state.selected);
         }
+        String lightingWarning="";try{reconcileStealth(true);}catch(Exception e){state.stealth=-1;state.stealthConfirmed=false;state.lighting="Stealth reconciliation unconfirmed: "+rootMessage(e);lightingWarning=" Stealth output is unconfirmed; check Device lighting.";}
+        initialized=true;
         this.state.busy = false;
-        this.state.message = "Connected. Profiles read from your device.";
+        this.state.message = lightingWarning.isEmpty()?"Connected. Profiles read from your device.":"Connected."+lightingWarning;
         publish();
         this.retries = 0;
         this.retryScheduled = false;
         schedulePoll();
     }
 
+    private synchronized LightingPolicy policy(){if(lightingPolicy==null)lightingPolicy=new LightingPolicy(Store.prefs(this).getBoolean("stealth_requested",false));return lightingPolicy;}
+    private boolean lightsBlocked(){return policy().requested()||state.stealth==1;}
+    private String brightnessKey(){return "normal_led_brightness_"+Store.prefs(this).getString("address","");}
+    private byte[] normalBrightness(){String raw=Store.prefs(this).getString(brightnessKey(),"");if(raw.length()!=8)return null;try{byte[] value=new byte[4];for(int j=0;j<4;j++)value[j]=(byte)Integer.parseInt(raw.substring(j*2,j*2+2),16);return value;}catch(Exception e){return null;}}
+    private void rememberBrightness(byte[] value){StringBuilder text=new StringBuilder();for(byte b:value)text.append(String.format(java.util.Locale.US,"%02x",b&255));Store.prefs(this).edit().putString(brightnessKey(),text.toString()).apply();}
+    private byte[] normalForRestore(){byte[] saved=normalBrightness();if(saved!=null)return saved;byte b=(byte)Store.prefs(this).getInt("device_brightness_cap",128);return new byte[]{b,b,b,b};}
+    private void reconcileStealth(boolean force)throws Exception{reconcileStealth(force,false);}
+    private void reconcileStealth(boolean force,boolean explicit)throws Exception{
+      if(!state.connected||ble==null)return;long now=SystemClock.elapsedRealtime();if(!force&&(!policy().requested()||now-stealthChecked<2000))return;stealthChecked=now;
+      cancelCandle();if(thermal!=null)thermal.manual();runtimeLightingOwned=false;thermalOriginal=null;
+      byte[] nativeFlag=ble.read(LightingPolicy.STEALTH);if(nativeFlag.length!=1||nativeFlag[0]<0||nativeFlag[0]>1)throw new IllegalStateException("Native Stealth unavailable");
+      if(!Store.prefs(this).contains("stealth_requested")){policy().request(nativeFlag[0]==1);Store.prefs(this).edit().putBoolean("stealth_requested",policy().requested()).apply();}
+      if(policy().requested()&&(captureNormalOnEnable||normalBrightness()==null)&&nativeFlag[0]==0)rememberBrightness(LightingPolicy.brightness(ble.read(LightingPolicy.BRIGHTNESS)));captureNormalOnEnable=false;
+      boolean changed=policy().requested()||force&&(nativeFlag[0]==1||explicit);
+      if(changed){
+       policy().reconcile(new LightingPolicy.Io(){public byte[] read(String path)throws Exception{return ble.read(path);}public void write(String path,byte[] value)throws Exception{ble.write(path,value);}},normalForRestore());
+      }
+      state.stealth=Protocol.u8(ble.read(LightingPolicy.STEALTH));state.stealthConfirmed=state.stealth==(policy().requested()?1:0);if(policy().requested())state.stealthConfirmed&=Arrays.equals(ble.read(LightingPolicy.BRIGHTNESS),new byte[4]);if(!state.stealthConfirmed)throw new IllegalStateException("Stealth output is not confirmed");if(changed){state.lanternUntil=0;state.lanternColor=0;}stealthChecked=now;
+      if(changed)state.lighting=policy().requested()?"Stealth requested · native flag and global brightness read back; physical blackout unverified":"Stealth off · no previous effect restarted";
+    }
     private void deviceAction(String str, boolean z, int i, float f) throws Exception {
         Store.Snapshot snapshot;
         String str2;
@@ -150,6 +175,8 @@ public final class PeakService extends Service {
         String str3;
         requireConnection();
         poll();
+        if(STEALTH.equals(str)){reconcileStealth(true,true);state.message=state.lighting;publish();return;}
+        if(BRIGHTNESS.equals(str)&&lightsBlocked())throw new IllegalStateException("Turn Stealth off before changing device brightness");
         if (!TARGET_SET.equals(str)) {
             if (!BOOST.equals(str)) {
                 if (!Protocol.idle(this.state.state) || this.endQueued.get()) {
@@ -169,6 +196,7 @@ public final class PeakService extends Service {
                     if (this.endQueued.get()) {
                         return;
                     }
+                    if(lightsBlocked()||Protocol.u8(ble.read(LightingPolicy.STEALTH))==1)throw new IllegalStateException("Turn Stealth off before applying brightness");
                     this.ble.write("/u/app/ui/lbrt", bArr);
                     if (!Arrays.equals(this.ble.read("/u/app/ui/lbrt"), bArr)) {
                         throw new IllegalStateException("Brightness readback failed");
@@ -179,37 +207,6 @@ public final class PeakService extends Service {
                     if (!BACKUP.equals(str)) {
                         if (RESTORE.equals(str)) {
                             restoreProfile(i);
-                        } else if (STEALTH.equals(str)) {
-                            if (z) {
-                                DeviceLights.off(new DeviceLights.Io() {
-                                    @Override
-                                    public boolean mayWrite() throws Exception {
-                                        return !PeakService.this.endQueued.get() && Protocol.idle(Protocol.u8(PeakService.this.ble.read(Protocol.STATE)));
-                                    }
-
-                                    @Override
-                                    public byte[] read(String str4) throws Exception {
-                                        return PeakService.this.ble.read(str4);
-                                    }
-
-                                    @Override
-                                    public void write(String str4, byte[] bArr2) throws Exception {
-                                        PeakService.this.ble.write(str4, bArr2);
-                                    }
-                                });
-                                this.state.lanternUntil = 0L;
-                            }
-                            if (this.endQueued.get()) {
-                                return;
-                            }
-                            this.ble.write("/u/app/ui/stlm", new byte[]{z ? (byte) 1 : (byte) 0});
-                            if (Protocol.u8(this.ble.read("/u/app/ui/stlm")) != (z?1:0)) {
-                                throw new IllegalStateException("Stealth readback failed");
-                            }
-                            this.state.stealth = z ? 1 : 0;
-                            if(thermal!=null)thermal.manual();runtimeLightingOwned=false;
-                            snapshot = this.state;
-                            str2 = "Stealth " + (z ? "on" : "off") + " confirmed";
                         } else if ("lighting_diagnostic".equals(str)) {
                             Store.prefs(this).edit().remove("lighting_diagnostic").apply();
                             final String firmware=Protocol.name(this.ble.read("/p/sys/fw/gith"));
@@ -366,7 +363,8 @@ public final class PeakService extends Service {
     public void m137lambda$onStartCommand$0$comzeuspeakwidgetPeakService(Intent intent,String action,int slot){
         state.pending=action;publish();
         try {
-            if(curve!=null&&curve.active&&!END.equals(action)&&!DISCONNECT.equals(action)){state.message="End the current curve before changing settings";return;}
+            if((START.equals(action)||CURVE_START.equals(action))&&policy().requested())try{reconcileStealth(true);}catch(Exception e){state.stealthConfirmed=false;state.lighting="Stealth requested; blackout unconfirmed: "+rootMessage(e);}
+            if(curve!=null&&curve.active&&!END.equals(action)&&!DISCONNECT.equals(action)&&!STEALTH.equals(action)){state.message="End the current curve before changing settings";return;}
             if(CURVE_START.equals(action))startCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);
             else if(CURVE_PREPARE.equals(action))prepareCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);
             else if(BOOST.equals(action)||STEALTH.equals(action)||BACKUP.equals(action)||RESTORE.equals(action)||METRICS.equals(action)||"lighting_diagnostic".equals(action)||TARGET_SET.equals(action)||BRIGHTNESS.equals(action))deviceAction(action,intent.getBooleanExtra("enabled",false),slot,intent.getFloatExtra("target",Float.NaN));
@@ -384,6 +382,7 @@ public final class PeakService extends Service {
                 state.lanternUntil=0;state.lanternColor=0;state.stealth=-1;state.lighting="Lighting status unavailable";state.message="Device lighting: "+reason;try{poll();}catch(Exception ignored){}
             } else state.message="Device action not confirmed: "+reason;
         } finally {
+            if(CONNECT.equals(action)||DISCONNECT.equals(action))connectionQueued.set(false);
             state.pending="";if(configAction(action))configQueued.set(false);if(CURVE_START.equals(action))curveStartAttempted=false;
             if(START.equals(action)||CURVE_START.equals(action))startQueued.set(false);if(END.equals(action))endQueued.set(false);if(LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action))lightQueued.set(false);
             publish();if(state.connected&&!stopping)schedulePoll();
@@ -454,7 +453,7 @@ public final class PeakService extends Service {
 
     private byte[] readLamp(final String path)throws Exception{return LightingRead.collect(new LightingRead.Io(){public boolean idle()throws Exception{return state.connected&&!endQueued.get()&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}public byte[] read(int offset,int count)throws Exception{return ble.readAt(path,offset,count);}});}
     private void cancelCandle(){if(candleTask!=null)candleTask.cancel(false);candleTask=null;}
-    private void candleFrame(){candleTask=null;if(stopping||!state.connected||endQueued.get()||startQueued.get()||state.stealth==1||SystemClock.elapsedRealtime()>=state.lanternUntil)return;
+    private void candleFrame(){candleTask=null;if(stopping||!state.connected||endQueued.get()||startQueued.get()||lightsBlocked()||SystemClock.elapsedRealtime()>=state.lanternUntil)return;
       try{if(!Protocol.idle(Protocol.u8(ble.read(Protocol.STATE))))return;if(candleProgram==null)return;CandleProgram.Patch patch=candleProgram.at(SystemClock.elapsedRealtime()-candleStarted);if(patch!=null)ble.lanternBrightness(patch);candleTask=worker.schedule(this::candleFrame,350,java.util.concurrent.TimeUnit.MILLISECONDS);}catch(Exception e){state.lighting="Candle variation paused; native breathing retained · "+rootMessage(e);publish();}}
     private void lighting(boolean z, int i, int i2, int i3) throws Exception {
         cancelCandle();if(thermal!=null)thermal.manual();runtimeLightingOwned=false;
@@ -469,7 +468,7 @@ public final class PeakService extends Service {
         DeviceLights.Io io = new DeviceLights.Io() {
             @Override
             public boolean mayWrite() throws Exception {
-                return (PeakService.this.stopping || PeakService.this.endQueued.get() || !Protocol.idle(Protocol.u8(PeakService.this.ble.read(Protocol.STATE)))) ? false : true;
+                return ((!z&&lightsBlocked()) || PeakService.this.stopping || PeakService.this.endQueued.get() || !Protocol.idle(Protocol.u8(PeakService.this.ble.read(Protocol.STATE)))) ? false : true;
             }
 
             @Override
@@ -488,33 +487,21 @@ public final class PeakService extends Service {
             this.state.lanternColor = 0;
             this.state.lighting = "Lantern off";
         } else {
+            if(lightsBlocked())throw new IllegalStateException("Turn Stealth off before applying device lighting");
+            final int lightingRevision=policy().revision();
             int iU8 = Protocol.u8(this.ble.read("/u/app/ui/stlm"));
-            if (iU8 > 1) {
-                throw new IllegalStateException("Unsupported stealth state");
-            }
-            if (iU8 == 1) {
-                if (this.endQueued.get()) {
-                    return;
-                }
-                this.ble.write("/u/app/ui/stlm", new byte[]{0});
-                if (Protocol.u8(this.ble.read("/u/app/ui/stlm")) != 0) {
-                    throw new IllegalStateException("Stealth did not turn off");
-                }
-            }
+            if (iU8 > 1) {throw new IllegalStateException("Unsupported stealth state");}
+            if(iU8==1){state.stealth=1;throw new IllegalStateException("Turn Stealth off before applying device lighting");}
             try {
                 byte[] lanternHeader=ble.read(DeviceLights.COLOR);
                 float fApply;
                 if(lanternHeader.length==8&&DeviceLights.supported(lanternHeader)){if(i2==101)throw new IllegalStateException("Choose Breathing on this legacy lighting firmware");fApply=DeviceLights.apply(io,i,i2,i3);}
-                else fApply=LanternControl.apply(new LanternControl.Io(){public boolean idle()throws Exception{return !endQueued.get()&&state.connected&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}public byte[] readAll(String path)throws Exception{if(RuntimeLightProgram.PATH.equals(path)&&thermalOriginal!=null&&LampCbor.nativeTemplate(thermalOriginal))return thermalOriginal.clone();byte[] data=readLamp(path);if(RuntimeLightProgram.PATH.equals(path)&&!LampCbor.nativeTemplate(data))return readLamp("/u/app/hc/"+state.selected+"/colr");return data;}public byte[] read(String path)throws Exception{return ble.read(path);}public void program(byte[] data)throws Exception{ble.lanternProgram(data,()->state.connected&&!endQueued.get()&&!stopping);}public void write(String path,byte[] data)throws Exception{if(!idle())throw new IllegalStateException("Lantern interrupted");ble.write(path,data);}},i,i2,i3,Store.prefs(this).getInt("device_brightness_cap",128));
+                else fApply=LanternControl.apply(new LanternControl.Io(){public boolean idle()throws Exception{return policy().allows(lightingRevision)&&!endQueued.get()&&state.connected&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}public byte[] readAll(String path)throws Exception{if(RuntimeLightProgram.PATH.equals(path)&&thermalOriginal!=null&&LampCbor.nativeTemplate(thermalOriginal))return thermalOriginal.clone();byte[] data=readLamp(path);if(RuntimeLightProgram.PATH.equals(path)&&!LampCbor.nativeTemplate(data))return readLamp("/u/app/hc/"+state.selected+"/colr");return data;}public byte[] read(String path)throws Exception{return ble.read(path);}public void program(byte[] data)throws Exception{ble.lanternProgram(data,()->policy().allows(lightingRevision)&&state.connected&&!endQueued.get()&&!stopping);}public void write(String path,byte[] data)throws Exception{if(!idle())throw new IllegalStateException("Lantern interrupted");ble.write(path,data);}},i,i2,i3,Store.prefs(this).getInt("device_brightness_cap",128));
                 this.state.stealth = 0;
                 this.state.lanternUntil = SystemClock.elapsedRealtime() + ((long) (fApply * 1000.0f));
                 this.state.lanternColor = (16777215 & i) | (-16777216);
                 this.state.lighting = (i2==101?"Candle flicker":i2==5?"Breathing":i2==7?"Circling":"Solid");if(i2==101){candleRgb=i;candleCap=Store.prefs(this).getInt("device_brightness_cap",128);candleProgram=new CandleProgram(readLamp(DeviceLights.COLOR));candleStarted=SystemClock.elapsedRealtime();candleTask=worker.schedule(this::candleFrame,350,java.util.concurrent.TimeUnit.MILLISECONDS);}
             } catch (Exception e) {
-                if (iU8 == 1 && !this.endQueued.get() && Protocol.idle(Protocol.u8(this.ble.read(Protocol.STATE)))) {
-                    this.ble.write("/u/app/ui/stlm", new byte[]{1});
-                    this.state.stealth = Protocol.u8(this.ble.read("/u/app/ui/stlm")) != 1 ? -1 : 1;
-                }
                 throw e;
             }
         }
@@ -614,6 +601,7 @@ public final class PeakService extends Service {
         this.traceState = iU8;
         this.state.state = iU8;
         this.state.temp = fTemperature;
+        if(this.state.selected!=iU82)Store.prefs(this).edit().putInt("last_profile",iU82).apply();
         this.state.selected = iU82;
         this.state.elapsed = fSeconds;
         this.state.total = fSeconds2;
@@ -621,6 +609,7 @@ public final class PeakService extends Service {
             throw new IllegalStateException("Device readings are too slow to validate");
         }
         this.state.seen = jElapsedRealtime;
+        if(policy().requested())try{reconcileStealth(false);}catch(Exception e){state.stealth=-1;state.stealthConfirmed=false;state.lighting="Stealth requested · device blackout unconfirmed: "+rootMessage(e);}
         AnalyticsStore.observe(this,this.state);
         this.idlePolicy.observe(iU8, iU82, SystemClock.elapsedRealtime());
         this.state.status = "Connected";
@@ -650,13 +639,13 @@ public final class PeakService extends Service {
     private void publish() {
         if(thermal!=null)thermal.output(new ThermalFlow.Io(){
             public byte[] capture(){return thermalOriginal==null?null:thermalOriginal.clone();}
-            public boolean stillOwned(int revision){return state.connected&&!endQueued.get()&&!stopping&&state.stealth!=1&&curve!=null&&state.selected==curve.slot;}
+            public boolean stillOwned(int revision){return state.connected&&!endQueued.get()&&!stopping&&!lightsBlocked()&&curve!=null&&state.selected==curve.slot;}
             public void write(ThermalFlow.Frame frame,boolean nativeEffect)throws Exception{
                 if(!stillOwned(0)||!state.fresh()||!(state.state==7||state.state==8||state.state==9))throw new IllegalStateException("Session lights paused");
                 try{byte[] payload=RuntimeLightProgram.solid(ThermalPalette.scale(frame.color,frame.brightness));ble.runtimeLight(payload);runtimeLightingOwned=true;state.thermalLighting="Experimental curve LED write acknowledged · visual check pending";}
                 catch(Exception failure){thermalOutputFailed=true;state.thermalLighting="Device LED output failed; app preview continues";throw failure;}
             }
-            public void restore(byte[] original)throws Exception{if(!state.connected||endQueued.get()||stopping)return;ble.restoreRuntimeLight(original,()->state.connected&&!endQueued.get()&&!stopping);thermalOriginal=null;runtimeLightingOwned=false;state.thermalLighting="Previous runtime lighting restored";}
+            public void restore(byte[] original)throws Exception{if(!state.connected||endQueued.get()||stopping||lightsBlocked())return;ble.restoreRuntimeLight(original,()->state.connected&&!endQueued.get()&&!stopping&&!lightsBlocked());thermalOriginal=null;runtimeLightingOwned=false;state.thermalLighting="Previous runtime lighting restored";}
         },thermalOriginal!=null&&!thermalOutputFailed);
         if(thermal!=null)try{this.state.thermalFrame=thermal.update(this.state,this.curve,this.endQueued.get()||this.stopping);}catch(RuntimeException lightingFailure){this.state.thermalFrame=null;thermal.close();android.util.Log.w("ThermalFlow","Lighting preview paused; heat control unchanged",lightingFailure);}
         this.state.curveActive = this.curve != null && this.curve.active;
@@ -670,7 +659,7 @@ public final class PeakService extends Service {
         }
         Store.Snapshot snapshot = new Store.Snapshot();
         snapshot.thermalFrame=this.state.thermalFrame;
-        snapshot.stealth = this.state.stealth;
+        snapshot.stealth = this.state.stealth; snapshot.stealthRequested=policy().requested();snapshot.stealthConfirmed=state.stealthConfirmed;
         snapshot.curveActive = this.state.curveActive;
         snapshot.curveStarted = this.state.curveStarted;
         snapshot.curveStatus = this.state.curveStatus;
@@ -692,9 +681,9 @@ public final class PeakService extends Service {
         snapshot.charging = this.state.charging;
         snapshot.lanternColor = this.state.lanternColor;
         snapshot.lighting = this.state.lighting;
-        snapshot.connected = this.state.connected;
-        snapshot.busy = this.state.busy;
-        snapshot.status = this.state.status;
+        snapshot.connected = this.state.connected&&initialized;
+        snapshot.busy = this.state.busy || !initialized&&CONNECT.equals(state.pending);
+        snapshot.status = !initialized&&CONNECT.equals(state.pending)?"Connecting…":this.state.status;
         snapshot.message = this.state.message;
         snapshot.device = this.state.device;
         snapshot.state = this.state.state;
@@ -1094,10 +1083,10 @@ public final class PeakService extends Service {
         if (!profileCurrent.valid || Math.abs(profileCurrent.temp - heatCurve.temp[0]) > 0.2f || profileCurrent.duration < heatCurve.duration() || profileCurrent.duration > 120) {
             throw new IllegalStateException("Back up and prepare the selected profile before starting");
         }
-        if(runtimeLightingOwned&&thermalOriginal!=null&&state.connected&&!endQueued.get())try{ble.restoreRuntimeLight(thermalOriginal,()->state.connected&&!endQueued.get()&&!stopping);}catch(Exception lightingRestore){state.thermalLighting="Prior LED restore unconfirmed; heating remains available";}
+        if(runtimeLightingOwned&&thermalOriginal!=null&&state.connected&&!endQueued.get()&&!lightsBlocked())try{ble.restoreRuntimeLight(thermalOriginal,()->state.connected&&!endQueued.get()&&!stopping&&!lightsBlocked());}catch(Exception lightingRestore){state.thermalLighting="Prior LED restore unconfirmed; heating remains available";}
         cancelCandle();runtimeLightingOwned=false;thermalOriginal=null;thermalOutputFailed=false;
         if(Store.prefs(this).getBoolean("thermal_device_experimental",false)&&Store.prefs(this).getBoolean("thermal_flow",false))try{
-            thermalOriginal=LightingRead.collect(new LightingRead.Io(){public boolean idle()throws Exception{return !endQueued.get()&&state.connected&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}public byte[] read(int offset,int count)throws Exception{return ble.readAt(RuntimeLightProgram.PATH,offset,count);}});
+            thermalOriginal=LightingRead.collect(new LightingRead.Io(){public boolean idle()throws Exception{return !lightsBlocked()&&!endQueued.get()&&state.connected&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}public byte[] read(int offset,int count)throws Exception{return ble.readAt(RuntimeLightProgram.PATH,offset,count);}});
             if(!RuntimeLightProgram.structured(thermalOriginal))thermalOriginal=null;
         }catch(Exception lightUnavailable){state.thermalLighting="Lighting backup unavailable; app preview only";}
         final int slot=i;
@@ -1379,6 +1368,8 @@ public final class PeakService extends Service {
         if (action == null) {
             return 2;
         }
+        if(STEALTH.equals(action)){state.stealthConfirmed=false;boolean desired=intent.getBooleanExtra("enabled",false);captureNormalOnEnable=desired&&!policy().requested();policy().request(desired);Store.prefs(this).edit().putBoolean("stealth_requested",desired).apply();}
+        if((CONNECT.equals(action)||DISCONNECT.equals(action))&&!connectionQueued.compareAndSet(false,true))return 2;
         boolean z = START.equals(action) || CURVE_START.equals(action);
         boolean zConfigAction = configAction(action);
         if (z && (this.configQueued.get() || this.published.busy || !this.published.pending.isEmpty() || this.published.curveActive)) {

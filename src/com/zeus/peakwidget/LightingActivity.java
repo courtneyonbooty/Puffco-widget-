@@ -33,7 +33,7 @@ import java.util.function.Predicate;
 
 public final class LightingActivity extends Activity {
     private SeekBar globalBrightness;
-    private Button applyLight;
+    private Button applyLight;private Button brightnessApply,connectLight;
     private LinearLayout body;
     private boolean circleEffects;
     private TextView deviceStatus;
@@ -152,19 +152,20 @@ public final class LightingActivity extends Activity {
             return;
         }
         Store.Snapshot snapshot = PeakService.snapshot(this);
-        boolean z = snapshot.connected && !snapshot.busy && Protocol.idle(snapshot.state);
-        this.applyLight.setEnabled(z);
+        boolean z = snapshot.readable() && !snapshot.busy && snapshot.pending.isEmpty() && !snapshot.stealthRequested && snapshot.stealth!=1 && Protocol.idle(snapshot.state);
+        this.applyLight.setEnabled(z);if(brightnessApply!=null)brightnessApply.setEnabled(z);if(connectLight!=null){connectLight.setVisibility(snapshot.connected?View.GONE:View.VISIBLE);connectLight.setText(snapshot.busy?"Connecting…":"Connect");connectLight.setEnabled(!snapshot.busy&&snapshot.pending.isEmpty());}
         this.offLight.setEnabled(z);
-        String str = !snapshot.connected ? "Reconnect in Control to change device lights" : snapshot.busy ? "Updating device…" : !Protocol.idle(snapshot.state) ? "End the current session before changing lights" : snapshot.lanternUntil > SystemClock.elapsedRealtime() ? snapshot.lighting + " · " + Protocol.clock((snapshot.lanternUntil - SystemClock.elapsedRealtime()) / 1000.0f) + " left" : (snapshot.lighting.equals("Lantern off") || snapshot.lighting.equals("No active lantern reported")) ? "Lantern off · last checked" : "Lantern status unavailable";
+        String str = snapshot.stealthRequested||snapshot.stealth==1 ? "Stealth overrides device lighting. Turn it off in Control before applying an effect. Device blackout still needs physical verification." : !snapshot.connected ? "Reconnect in Control to change device lights" : snapshot.busy ? "Updating device…" : !Protocol.idle(snapshot.state) ? "End the current session before changing lights" : snapshot.lanternUntil > SystemClock.elapsedRealtime() ? snapshot.lighting + " · " + Protocol.clock((snapshot.lanternUntil - SystemClock.elapsedRealtime()) / 1000.0f) + " left" : (snapshot.lighting.equals("Lantern off") || snapshot.lighting.equals("No active lantern reported")) ? "Lantern off · last checked" : "Lantern status unavailable";
         if (snapshot.message.startsWith("Device lighting:") || snapshot.message.startsWith("Device confirmed")) {
             str = str + "\n" + snapshot.message;
         }
+        if(snapshot.stealthRequested&&!snapshot.stealthConfirmed)str+="\n"+snapshot.lighting;
         this.deviceStatus.setText(str);
     }
 
     private void sendLight(String str, int i, int i2) {
         Store.Snapshot snapshot = PeakService.snapshot(this);
-        if (snapshot.connected && !snapshot.busy && Protocol.idle(snapshot.state)) {
+        if (snapshot.readable() && !snapshot.busy && !snapshot.stealthRequested && snapshot.stealth!=1 && Protocol.idle(snapshot.state)) {
             this.applyLight.setEnabled(false);
             this.offLight.setEnabled(false);
             this.deviceStatus.setText("Sending device lighting command…");
@@ -190,19 +191,19 @@ public final class LightingActivity extends Activity {
         });
         scrollView.addView(linearLayoutColumn);
         setContentView(scrollView);
-        Button button = Ui.button(this, "Back", false);
-        Ui.add(linearLayoutColumn, button, 0);
+        Button button = Ui.button(this, "‹", false);button.setContentDescription("Back");LinearLayout header=Ui.row(this);header.addView(button,new LinearLayout.LayoutParams(Ui.dp(this,48),Ui.dp(this,48)));header.addView(Ui.text(this,"Device lighting",20,paletteColors.ink),new LinearLayout.LayoutParams(0,-2,1));Ui.add(linearLayoutColumn,header,0);
         button.setOnClickListener(new View.OnClickListener() {
             @Override
             public final void onClick(View view) {
                 LightingActivity.this.m74lambda$showDevice$1$comzeuspeakwidgetLightingActivity(view);
             }
         });
-        Ui.add(linearLayoutColumn, Ui.text(this, "Device lighting", 26, paletteColors.ink), 20);
+
         Ui.add(linearLayoutColumn, Ui.text(this, "Lantern · lights only", 16, paletteColors.secondary), 8);
         this.deviceStatus = Ui.text(this, "", 14, paletteColors.secondary);
         this.deviceStatus.setAccessibilityLiveRegion(1);
         Ui.add(linearLayoutColumn, this.deviceStatus, 16);
+        Button connect=Ui.button(this,"Connect",false);connectLight=connect;Ui.add(linearLayoutColumn,connect,8);connect.setOnClickListener(v->DeviceActions.connect(this));
         Button thermal=Ui.button(this,"Thermal Flow · curve lighting",false);Ui.add(linearLayoutColumn,thermal,14);thermal.setOnClickListener(v->startActivity(new Intent(this,ThermalFlowActivity.class)));
         Ui.add(linearLayoutColumn, Ui.text(this, "Colour", 16, paletteColors.ink), 20);
         final EditText editText = new EditText(this);
@@ -238,7 +239,7 @@ public final class LightingActivity extends Activity {
         this.sleepTimer.setAdapter((SpinnerAdapter) new ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, new String[]{"1 minute", "5 minutes", "10 minutes", "30 minutes", "60 minutes"}));
         this.sleepTimer.setSelection(Math.max(0, Math.min(4, Store.prefs(this).getInt("device_light_timer", 2))));
         Ui.add(linearLayoutColumn, this.sleepTimer, 8);
-        Ui.add(linearLayoutColumn, Ui.text(this, "Breathing runs natively; Candle flicker uses the connected app and pauses if the connection is lost. Uses the chosen device sleep timer. An unlimited timer is not verified. The effect can continue after Bluetooth disconnects. Applying a light never starts heating. Firmware support varies; changes must be read back before confirmation.", 14, paletteColors.secondary), 16);
+        Ui.add(Ui.disclosure(this,linearLayoutColumn,"Effect details"), Ui.text(this, "Breathing runs natively; Candle flicker uses the connected app and pauses if the connection is lost. Uses the chosen device sleep timer. An unlimited timer is not verified. The effect can continue after Bluetooth disconnects. Applying a light never starts heating. Firmware support varies; changes must be read back before confirmation.", 14, paletteColors.secondary), 16);
         Button warm=Ui.button(this,"Warm yellow · breathing",false);Ui.add(linearLayoutColumn,warm,12);warm.setOnClickListener(v->{editText.setText("#FFB347");spinner.setSelection(1);});
         Button candle=Ui.button(this,"Warm candle · flicker",false);Ui.add(linearLayoutColumn,candle,8);candle.setOnClickListener(v->{editText.setText("#FFB347");spinner.setSelection(3);});
         this.applyLight = Ui.button(this, "Apply to device", true);
@@ -263,7 +264,7 @@ public final class LightingActivity extends Activity {
         seekBar.setProgress(Store.prefs(this).getInt("device_brightness_cap",128));this.globalBrightness=seekBar;seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean user){}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){Store.prefs(LightingActivity.this).edit().putInt("device_brightness_cap",b.getProgress()).apply();}});
         Ui.add(linearLayoutColumn, Ui.text(this, "Global LED brightness", 16, paletteColors.ink), 20);
         Ui.add(linearLayoutColumn, seekBar, 8);
-        Button button3 = Ui.button(this, "Apply brightness to all LEDs", false);
+        Button button3 = Ui.button(this, "Apply brightness to all LEDs", false);brightnessApply=button3;
         Ui.add(linearLayoutColumn, button3, 8);
         button3.setOnClickListener(new View.OnClickListener() {
             @Override

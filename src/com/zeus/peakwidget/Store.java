@@ -33,7 +33,7 @@ final class Store {
         ThermalFlow.Frame thermalFrame;
         int activeColor;
         boolean busy;
-        boolean connected;
+        boolean connected;boolean stealthRequested,stealthConfirmed;
         boolean curveActive;
         boolean curveStarted;String curveId="";
         float curveDuration;
@@ -88,8 +88,8 @@ final class Store {
     }
 
     static Snapshot cached(Context context) {
-        Snapshot snapshot = new Snapshot();
-        snapshot.device=DeviceNames.cached(context);
+        Snapshot snapshot = new Snapshot();snapshot.stealthRequested=prefs(context).getBoolean("stealth_requested",false);
+        snapshot.device=DeviceNames.cached(context);snapshot.selected=prefs(context).getInt("last_profile",0);
         snapshot.message = prefs(context).getString("last_message", "");
         try {
             JSONArray jSONArray = new JSONArray(prefs(context).getString("profiles", "[]"));
