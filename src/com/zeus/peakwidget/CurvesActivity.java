@@ -325,10 +325,10 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
         final EditText editText = new EditText(this);
         final EditText editText2 = new EditText(this);
         editText.setInputType(8194);
-        editText2.setInputType(8194);
+        editText2.setInputType(8194);TemperatureInput.apply(editText2);
         editText.setText(String.valueOf(this.draft.time[i]));
         editText.setEnabled(i != 0);
-        editText2.setText(String.valueOf(Store.fahrenheit(this) ? (this.draft.temp[i] * 1.8f) + 32.0f : this.draft.temp[i]));
+        editText2.setText(TemperatureInput.display(Store.fahrenheit(this) ? (this.draft.temp[i] * 1.8f) + 32.0f : this.draft.temp[i]));
         editText.setContentDescription("Time in seconds");
         editText2.setContentDescription("Target temperature");
         Ui.add(linearLayoutColumn, Ui.text(this, "Time (seconds)", 14, Ui.colors(this).ink), 8);
@@ -676,7 +676,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
         float f = Double.isFinite(this.targetDraft) ? (float) this.targetDraft : snapshot.current().valid ? snapshot.current().temp : 246.0f;
         this.targetDraft = f;
         final boolean zFahrenheit = Store.fahrenheit(this);
-        final EditText editTextInput = input(String.valueOf(zFahrenheit ? (1.8f * f) + 32.0f : f), zFahrenheit ? "Draft target °F" : "Draft target °C");
+        final EditText editTextInput = input(TemperatureInput.display(zFahrenheit ? (1.8f * f) + 32.0f : f), zFahrenheit ? "Draft target °F" : "Draft target °C");TemperatureInput.apply(editTextInput);
         editTextInput.setInputType(8194);
         
         final boolean[] zArr = {false};
@@ -1289,7 +1289,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
             }
             this.targetDraft += (i * 25.0d) / 9.0d;
             zArr[0] = true;
-            editText.setText(String.format(Locale.US, "%.3f", Double.valueOf(z ? (this.targetDraft * 1.8d) + 32.0d : this.targetDraft)));
+            editText.setText(String.format(Locale.US, "%.1f", Double.valueOf(z ? (this.targetDraft * 1.8d) + 32.0d : this.targetDraft)));
             zArr[0] = false;
         } catch (Exception e) {
             toast("Enter a target");

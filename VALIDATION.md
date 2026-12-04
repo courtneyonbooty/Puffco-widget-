@@ -95,3 +95,6 @@ Added scalable theme-aware Peak Pro and Proxy outlines to Control and every widg
 Validation: existing JVM/policy/layout-source checks passed; signed APK build, compiled APK metadata and pinned certificate/update-feed preparation passed. No physical Bluetooth device was used for this visual change.
 
 Android emulator startup did not become usable in this session, so native runtime/layout instrumentation was not completed for 0.11.3. Host layout checks and APK compilation passed; on-device visual verification remains outstanding.
+
+## 0.11.4 — target input precision
+Temperature table fields fill their weighted columns with 44dp height and zero minimum width. Temperature entry allows a maximum of one decimal digit, including replacement/paste; comma input normalises to a decimal point. All curves share the rounded display function. Time precision and canonical curve values are unchanged to prevent unit-conversion drift. Legacy temperature editors use the same rule. Host suites and signed APK compilation/metadata checks run for this release. Native runtime layout verification remains unavailable in this environment.
