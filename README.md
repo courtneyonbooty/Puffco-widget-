@@ -1,8 +1,8 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.11.2. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.11.3. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.2.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.3.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
 
 ## Curve editor, named widgets and analytics (0.11.2)
 
@@ -97,3 +97,6 @@ During a connected heating/session state, the app and widget override local deco
 The Curves page includes a native theme gallery with 18 reference colour palettes and 12 distinct curve skins (9 animated, 3 static), grouped filters, persistent selection and previews rendered by the same engine as the live chart. The five original curves and saved custom curves remain in Library. Decorative styles never alter curve values or send device commands.
 
 Curve Library places recently opened, started or saved curves first. The separate recent-ID list is capped at 40, and does not modify template values or custom curve documents. The default Curves layout uses the familiar neutral surfaces and smaller amber points; all optional app palettes and chart styles remain available.
+
+## Device and connection icons (0.11.3)
+Peak Pro and Proxy outline badges appear in titled widgets and the Control header. Unknown/disconnected devices use a neutral badge. Bluetooth status shapes distinguish connected, disconnected, connecting and reconnecting; stale readings retain a warning. Proxy artwork does not imply newly verified Proxy hardware compatibility.

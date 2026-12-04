@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 14,
-  "versionName": "0.11.2",
+  "versionCode": 15,
+  "versionName": "0.11.3",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.2.apk",
-  "sha256": "9c6fd488f7ba528b86389ffed694913be5ccbc8104a4d877c15cbcbcbc4d4954",
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.3.apk",
+  "sha256": "d466caf3e068a756d3e53079f0c979f13bb128c90db3d0e1359b39748cd9614f",
   "sizeBytes": 866560,
-  "releaseNotes": "Puffco+ 0.11.2\n\n\u2022 Refined Curves layout with familiar dark/light styling, smaller graph points and grouped session controls.\n\u2022 Recently opened, started or saved curves now appear first in Library.\n\u2022 App and widget headings show Disconnected when offline. Connected device names omit serial-number suffixes and keep reported model/edition names.\n\u2022 All 18 colour themes, 12 curve styles, pre-made curves and saved custom curves remain available.",
-  "publishedAt": "2026-12-03T21:42:27.159461+00:00"
+  "releaseNotes": "Puffco+ 0.11.3\nRecognisable Peak Pro and Proxy outline badges in the widget and Control screen. Neutral badge when disconnected or the model is unknown. Clear Bluetooth connected/check, disconnected/slash, connecting arc and reconnecting retry icons beside the battery. Connected idle devices now retain a connected indicator; unavailable readings keep a warning badge. Reduced motion is respected.",
+  "publishedAt": "2026-12-04T01:32:38.525137+00:00"
 }

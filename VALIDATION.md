@@ -87,3 +87,11 @@ Full Curves page and appearance/library completion: host suites passed, includin
 ## 0.11.2
 
 Approved hybrid preview released unchanged. Host suites passed, including 15 device-label cases. Scoped native suites passed 35 hybrid/device-title/recent-order assertions and 49 full-page regression assertions. Original signing certificate and approved APK SHA-256 verified before release. Physical device heating acceptance remains outstanding. See [0.11.2 verification](docs/0.11.2-preview.md).
+
+## 0.11.3 — device and connection badges
+
+Added scalable theme-aware Peak Pro and Proxy outlines to Control and every widget layout that has a device title. Disconnected/unrecognised models use a neutral Bluetooth badge. Connection status now uses Bluetooth/check, slash, progress arc and retry arrows; connected idle remains visually connected and stale telemetry retains a warning. Existing reduced-motion handling is preserved.
+
+Validation: existing JVM/policy/layout-source checks passed; signed APK build, compiled APK metadata and pinned certificate/update-feed preparation passed. No physical Bluetooth device was used for this visual change.
+
+Android emulator startup did not become usable in this session, so native runtime/layout instrumentation was not completed for 0.11.3. Host layout checks and APK compilation passed; on-device visual verification remains outstanding.

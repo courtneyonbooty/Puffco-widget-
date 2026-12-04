@@ -1,6 +1,2 @@
-Puffco+ 0.11.2
-
-• Refined Curves layout with familiar dark/light styling, smaller graph points and grouped session controls.
-• Recently opened, started or saved curves now appear first in Library.
-• App and widget headings show Disconnected when offline. Connected device names omit serial-number suffixes and keep reported model/edition names.
-• All 18 colour themes, 12 curve styles, pre-made curves and saved custom curves remain available.
+Puffco+ 0.11.3
+Recognisable Peak Pro and Proxy outline badges in the widget and Control screen. Neutral badge when disconnected or the model is unknown. Clear Bluetooth connected/check, disconnected/slash, connecting arc and reconnecting retry icons beside the battery. Connected idle devices now retain a connected indicator; unavailable readings keep a warning badge. Reduced motion is respected.
