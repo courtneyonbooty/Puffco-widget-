@@ -6,6 +6,7 @@ import java.util.Locale;
 final class DeviceGlyph {
  static Bitmap bitmap(Context c, Store.Snapshot s) {
   int size=Ui.dp(c,32); Bitmap b=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
+  if(!DeviceLabel.identified(s.connected,s.device))return b;
   Canvas canvas=new Canvas(b); canvas.scale(size/48f,size/48f);
   Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
   p.setColor(s.connected?Ui.colors(c).ink:Ui.colors(c).muted);canvas.drawCircle(24,24,22,p);
@@ -24,10 +25,9 @@ final class DeviceGlyph {
    path.moveTo(29,28);path.lineTo(29,23);path.lineTo(35,23);path.lineTo(35,28);
    path.moveTo(31,23);path.lineTo(31,20);path.lineTo(34,20);path.lineTo(34,23);
    canvas.drawCircle(28,35,1.6f,p);
-  } else {
-   // Neutral Bluetooth badge for disconnected / unrecognised hardware.
-   path.moveTo(23,12);path.lineTo(31,19);path.lineTo(17,30);path.moveTo(23,12);path.lineTo(23,36);path.lineTo(31,29);path.lineTo(17,18);
-  }
+  } else if(name.contains("pivot")) {
+   path.addRoundRect(19,8,29,40,3,3,Path.Direction.CW);path.moveTo(20,15);path.lineTo(28,15);
+  } else { return b; }
   canvas.drawPath(path,p);return b;
  }
 }

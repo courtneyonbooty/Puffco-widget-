@@ -132,7 +132,7 @@ public final class PeakService extends Service {
         this.state.state = Protocol.u8(this.ble.read(Protocol.STATE));
         this.state.connected = true;
         this.state.status = "Connected";
-        this.state.device = DeviceNames.connected(this,string);
+        this.state.device = this.ble.liveDeviceName();
         readProfiles();
         poll();
         if (!this.endQueued.get()) {
@@ -365,7 +365,7 @@ public final class PeakService extends Service {
         try {
             if((START.equals(action)||CURVE_START.equals(action))&&policy().requested())try{reconcileStealth(true);}catch(Exception e){state.stealthConfirmed=false;state.lighting="Stealth requested; blackout unconfirmed: "+rootMessage(e);}
             if(curve!=null&&curve.active&&!END.equals(action)&&!DISCONNECT.equals(action)&&!STEALTH.equals(action)){state.message="End the current curve before changing settings";return;}
-            if(CURVE_START.equals(action))startCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);
+            if(CURVE_START.equals(action)){String program=intent.getStringExtra("curve_program");if(program!=null){CurveProgram parsed=CurveProgramStore.parse(program);String hardware=CurveStore.json(parsed.hardware()).toString();if(!hardware.equals(intent.getStringExtra("curve")))throw new IllegalArgumentException("Curve program mismatch");Store.prefs(this).edit().putString("active_curve_program",program).apply();CurveProgramStore.used(this,parsed.id);}startCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);}
             else if(CURVE_PREPARE.equals(action))prepareCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);
             else if(BOOST.equals(action)||STEALTH.equals(action)||BACKUP.equals(action)||RESTORE.equals(action)||METRICS.equals(action)||"lighting_diagnostic".equals(action)||TARGET_SET.equals(action)||BRIGHTNESS.equals(action))deviceAction(action,intent.getBooleanExtra("enabled",false),slot,intent.getFloatExtra("target",Float.NaN));
             else if(LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action))lighting(LIGHT_OFF.equals(action),intent.getIntExtra("color",0xffeab87c),intent.getIntExtra("effect",1),intent.getIntExtra("sleep_seconds",600));
@@ -420,6 +420,7 @@ public final class PeakService extends Service {
                 return;
             }
             if (SELECT.equals(str)) {
+                Store.prefs(this).edit().remove("selected_favourite_curve").apply();
                 select(i);
                 return;
             }
