@@ -43,7 +43,7 @@ final class Store {
         long seen;
         String status = "Disconnected";
         String message = "";
-        String device = "Peak Pro";
+        String device = "";
         int state = -1;
         int battery = -1;
         int selected = -1;
@@ -89,7 +89,7 @@ final class Store {
 
     static Snapshot cached(Context context) {
         Snapshot snapshot = new Snapshot();snapshot.stealthRequested=prefs(context).getBoolean("stealth_requested",false);
-        snapshot.device=DeviceNames.cached(context);snapshot.selected=prefs(context).getInt("last_profile",0);
+        snapshot.device="";snapshot.selected=prefs(context).getInt("last_profile",0);
         snapshot.message = prefs(context).getString("last_message", "");
         try {
             JSONArray jSONArray = new JSONArray(prefs(context).getString("profiles", "[]"));

@@ -87,7 +87,8 @@ final class Ui {
         Context c=row.getContext();row.setPadding(dp(c,8),dp(c,8),dp(c,8),dp(c,8));
         for(int i=0;i<row.getChildCount();i++){
             Button b=(Button)row.getChildAt(i);b.setBackground(navigation(c));
-            b.setTextSize(12);b.setPadding(dp(c,3),0,dp(c,3),0);b.setMaxLines(1);
+            b.setTextSize(10);b.setPadding(dp(c,3),dp(c,2),dp(c,3),dp(c,2));b.setMaxLines(1);
+            Drawable icon=new TabGlyph(i);icon.setBounds(0,0,dp(c,18),dp(c,18));b.setCompoundDrawables(null,icon,null,null);b.setCompoundDrawablePadding(dp(c,3));b.setCompoundDrawableTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_selected},new int[0]},new int[]{colors(c).ink,colors(c).secondary}));
             b.setTextColor(b.isSelected()?colors(c).ink:colors(c).secondary);
             b.setContentDescription(b.getText()+" tab"+(b.isSelected()?", selected":""));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(c,48),1);

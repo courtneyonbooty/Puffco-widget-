@@ -9,6 +9,7 @@ final class BleClient {
  private volatile BluetoothGatt gatt;
  private volatile CompletableFuture<Integer> operation;
  private volatile CompletableFuture<byte[]> response;
+ private volatile CompletableFuture<byte[]> identityRead;
  private volatile int responseSeq;
  private BluetoothGattCharacteristic command;
  private int seq=0,mtu=23;
@@ -29,6 +30,9 @@ final class BleClient {
   @Override public void onMtuChanged(BluetoothGatt g,int value,int status){if(current(g)&&status==0)mtu=value;complete(g,status);}
   @Override public void onServicesDiscovered(BluetoothGatt g,int status){complete(g,status);}
   @Override public void onDescriptorWrite(BluetoothGatt g,BluetoothGattDescriptor d,int status){complete(g,status);}
+  @Override public void onCharacteristicRead(BluetoothGatt g,BluetoothGattCharacteristic c,byte[] value,int status){identity(g,c,value,status);}
+  @SuppressWarnings("deprecation") @Override public void onCharacteristicRead(BluetoothGatt g,BluetoothGattCharacteristic c,int status){if(android.os.Build.VERSION.SDK_INT<33)identity(g,c,c.getValue(),status);}
+  private void identity(BluetoothGatt g,BluetoothGattCharacteristic c,byte[] value,int status){if(!current(g)||!c.getUuid().equals(UUID.fromString("00002a00-0000-1000-8000-00805f9b34fb")))return;CompletableFuture<byte[]> f=identityRead;if(f!=null){if(status==0&&value!=null)f.complete(value.clone());else f.completeExceptionally(new IllegalStateException("Device name unavailable"));}}
   @Override public void onCharacteristicWrite(BluetoothGatt g,BluetoothGattCharacteristic c,int status){complete(g,status);}
   @Override public void onCharacteristicChanged(BluetoothGatt g,BluetoothGattCharacteristic c,byte[] value){receive(g,c,value);}
   @SuppressWarnings("deprecation") @Override public void onCharacteristicChanged(BluetoothGatt g,BluetoothGattCharacteristic c){if(android.os.Build.VERSION.SDK_INT<33)receive(g,c,c.getValue());}
@@ -38,6 +42,9 @@ final class BleClient {
    if(f!=null&&incoming==responseSeq){try{f.complete(Protocol.reply(value,incoming));}catch(Exception e){f.completeExceptionally(e);}}
   }
  };
+ String liveDeviceName(){
+  try{BluetoothGattService service=gatt.getService(UUID.fromString("00001800-0000-1000-8000-00805f9b34fb"));if(service==null)return "";BluetoothGattCharacteristic name=service.getCharacteristic(UUID.fromString("00002a00-0000-1000-8000-00805f9b34fb"));if(name==null)return "";CompletableFuture<byte[]> read=new CompletableFuture<>();identityRead=read;if(!gatt.readCharacteristic(name))return "";return ConnectionIndicator.cleanName(Protocol.name(read.get(4,TimeUnit.SECONDS)));}catch(Exception e){return "";}finally{identityRead=null;}
+ }
  void connect(String address)throws Exception {
   BluetoothManager manager=context.getSystemService(BluetoothManager.class);BluetoothAdapter adapter=manager.getAdapter();
   if(adapter==null||!adapter.isEnabled())throw new IllegalStateException("Turn Bluetooth on first");

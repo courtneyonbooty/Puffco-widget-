@@ -184,7 +184,7 @@ public final class MainActivity extends Activity {
 
     private void addProfile(LinearLayout linearLayout, final Store.Profile profile, Store.Snapshot snapshot) {
         boolean favourite=false;for(int slot:Store.favourites(this))if(slot==profile.slot)favourite=true;Button button = button((favourite?"★ ":"☆ ")+profile.name + "\n" + profile.details(Store.fahrenheit(this)));
-        button.setGravity(8388627);
+        button.setGravity(8388627);button.setTextSize(14);button.setPadding(dp(12),dp(6),dp(12),dp(6));
         button.setSelected(snapshot.connected&&snapshot.selected == profile.slot);
         button.setContentDescription("Select " + profile.name + ", " + profile.details(Store.fahrenheit(this)));
         button.setEnabled(snapshot.connected && !snapshot.busy && Protocol.idle(snapshot.state) && profile.valid);
@@ -194,11 +194,11 @@ public final class MainActivity extends Activity {
                 MainActivity.this.m84lambda$addProfile$43$comzeuspeakwidgetMainActivity(profile, view);
             }
         });
-        add(linearLayout, button, 8);
+        add(linearLayout, button, 4);
     }
 
     private void addTile(LinearLayout linearLayout, final Store.Profile profile, Store.Snapshot snapshot) {
-        Button button = button(profile.name + (snapshot.connected ? "\n" + Store.formatTemp(profile.temp, Store.fahrenheit(this)) + " · " + profile.duration + "s" : ""));
+        Button button = button(profile.name + (snapshot.connected ? "\n" + Store.formatTemp(profile.temp, Store.fahrenheit(this)) + " · " + profile.duration + "s" : "\nSaved on phone"));
         if (profile.color != 0) {
             SpannableString spannableString = new SpannableString("● " + ((Object) button.getText()));
             spannableString.setSpan(new ForegroundColorSpan(Accent.visible(profile.color, Ui.light(this))), 0, 1, 0);
@@ -316,38 +316,27 @@ public final class MainActivity extends Activity {
             layoutParams.setMargins(dp(4.0f), 0, dp(4.0f), 0);
             linearLayoutRow.addView(this.nav[i], layoutParams);
         }
-        linearLayoutColumn.addView(linearLayoutRow);
+        Ui.navigationRow(linearLayoutRow);linearLayoutColumn.addView(linearLayoutRow);
     }
 
     private ImageView deviceBadge;
 
     private void buildControl(final LinearLayout linearLayout) {
-        LinearLayout linearLayoutRow = row();
-        ImageView imageView = new ImageView(this);
-        this.deviceBadge=imageView;
-        imageView.setImageBitmap(DeviceGlyph.bitmap(this,PeakService.snapshot(this)));
-        imageView.setImageTintList(ColorStateList.valueOf(this.palette.ink));
-        imageView.setContentDescription("Puffco+");
-        linearLayoutRow.addView(imageView, new LinearLayout.LayoutParams(dp(32.0f), dp(32.0f)));
-        this.deviceTitle = text("Peak Pro",20,this.palette.ink);
-        View viewText = this.deviceTitle;
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        layoutParams.setMarginStart(dp(12.0f));
-        linearLayoutRow.addView(viewText, layoutParams);
-        this.deviceBattery = new BatteryView(this);
-        connectionGlyph=new ImageView(this);linearLayoutRow.addView(connectionGlyph,new LinearLayout.LayoutParams(dp(20),dp(24)));
-        linearLayoutRow.addView(this.deviceBattery, new LinearLayout.LayoutParams(dp(76.0f), dp(28.0f)));
-        add(linearLayout, linearLayoutRow, 0);
-        this.connection = text("Disconnected", 13, this.palette.secondary);
-        LinearLayout connectionRow=row();connectionRow.addView(connection,new LinearLayout.LayoutParams(0,-2,1));connectionButton=button("Connect");connectionRow.addView(connectionButton,new LinearLayout.LayoutParams(dp(124),dp(48)));add(linearLayout,connectionRow,4);connectionButton.setOnClickListener(v->{Store.Snapshot live=PeakService.snapshot(this);if(live.busy||!live.pending.isEmpty())return;if(live.connected)PeakService.request(this,PeakService.DISCONNECT,-1);else connectSaved();});deviceBadge.setContentDescription("Choose device while disconnected");deviceBadge.setOnClickListener(v->{if(!PeakService.snapshot(this).connected)beginScan();});
+        LinearLayout header=row();header.setPadding(dp(8),dp(8),dp(8),dp(8));header.setBackground(Ui.shape(this,palette.well,12,palette.line));
+        deviceBadge=new ImageView(this);header.addView(deviceBadge,new LinearLayout.LayoutParams(dp(28),dp(32)));
+        LinearLayout identity=Ui.column(this);deviceTitle=text("",15,palette.ink);connection=text("Disconnected",12,palette.secondary);identity.addView(deviceTitle);identity.addView(connection);LinearLayout.LayoutParams identityLp=new LinearLayout.LayoutParams(0,-2,1);identityLp.setMarginStart(dp(6));header.addView(identity,identityLp);
+        deviceBattery=new BatteryView(this);header.addView(deviceBattery,new LinearLayout.LayoutParams(dp(52),dp(24)));
+        connectionGlyph=new ImageView(this);header.addView(connectionGlyph,new LinearLayout.LayoutParams(dp(16),dp(20)));
+        connectionButton=button("Connect");connectionButton.setTextSize(12);connectionButton.setPadding(dp(5),0,dp(5),0);header.addView(connectionButton,new LinearLayout.LayoutParams(dp(88),dp(48)));add(linearLayout,header,0);
+        connectionButton.setOnClickListener(v->{Store.Snapshot live=PeakService.snapshot(this);if(live.busy||!live.pending.isEmpty())return;if(live.connected)PeakService.request(this,PeakService.DISCONNECT,-1);else connectSaved();});
         this.sessionRing = new SessionRing(this);
         add(linearLayout, this.sessionRing, 0);
         this.sessionRing.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(Math.max(180.0f, Math.min(280.0f, (getResources().getDisplayMetrics().heightPixels / getResources().getDisplayMetrics().density) - 480.0f)))));
         LinearLayout linearLayoutRow2 = row();
         this.target = text("Target\n—", 14, this.palette.secondary);
         this.duration = text("Duration\n—", 14, this.palette.secondary);
-        this.target.setGravity(17);
-        this.duration.setGravity(17);
+        this.target.setGravity(17);this.target.setBackground(Ui.shape(this,palette.well,10,palette.line));
+        this.duration.setGravity(17);this.duration.setBackground(Ui.shape(this,palette.well,10,palette.line));
         this.target.setOnClickListener(new View.OnClickListener() {
             @Override
             public final void onClick(View view) {
@@ -359,7 +348,7 @@ public final class MainActivity extends Activity {
         add(linearLayout, linearLayoutRow2, 0);
         LinearLayout linearLayoutRow3 = row();
         linearLayoutRow3.addView(text("Favourites", 16, this.palette.ink), new LinearLayout.LayoutParams(0, -2, 1.0f));
-        add(linearLayout, linearLayoutRow3, 0);
+        Button editFav=button("Edit");editFav.setTextSize(12);linearLayoutRow3.addView(editFav,new LinearLayout.LayoutParams(dp(54),dp(48)));editFav.setOnClickListener(v->editFavourites());add(linearLayout, linearLayoutRow3, 0);
         this.quickProfiles = Ui.row(this);
         add(linearLayout, this.quickProfiles, 0);
         this.start = Ui.button(this, "Reconnect", true);
@@ -407,7 +396,7 @@ public final class MainActivity extends Activity {
             }
         });
         this.lightShortcut = button("Device lighting  ›");
-        add(linearLayout, this.lightShortcut, 12);
+
         this.lightShortcut.setOnClickListener(new View.OnClickListener() {
             @Override
             public final void onClick(View view) {
@@ -431,7 +420,7 @@ public final class MainActivity extends Activity {
             }
         });
         Button button3 = button("Device information");
-        linearLayoutRow5.addView(button2,new LinearLayout.LayoutParams(-1,dp(48)));
+        this.lightShortcut.setText("Lighting  ›");pair(linearLayoutRow5,this.lightShortcut,button2,48);
         add(linearLayout, linearLayoutRow5, 8);
         button3.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -449,7 +438,7 @@ public final class MainActivity extends Activity {
 
     private void buildProfiles(LinearLayout linearLayout) {
 
-        add(linearLayout, text("Favourites · up to 3", 20, this.palette.ink), 0);
+        add(linearLayout, text("Favourites · up to 3", 17, this.palette.ink), 0);
         cachedProfiles=text("",13,palette.secondary);add(linearLayout,cachedProfiles,6);
         this.favouriteProfiles = Ui.column(this);
         add(linearLayout, this.favouriteProfiles, 8);
@@ -461,7 +450,7 @@ public final class MainActivity extends Activity {
                 MainActivity.this.m103lambda$buildProfiles$19$comzeuspeakwidgetMainActivity(view);
             }
         });
-        add(linearLayout, text("On your device", 20, this.palette.ink), 28);
+        add(linearLayout, text("On your device", 17, this.palette.ink), 16);
         this.profiles = Ui.column(this);
         add(linearLayout, this.profiles, 12);
         this.refresh = button("Refresh profiles");
@@ -485,9 +474,10 @@ public final class MainActivity extends Activity {
     private TextView updateStatus;private Button updateCheck,updateInstall;private ProgressBar updateProgress;
     private void ensureUpdater(){if(updater!=null)return;updateStatus=text("",13,palette.secondary);updateCheck=button("Check for updates");updateInstall=button("Install downloaded update");updateProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);updateProgress.setIndeterminate(true);updateProgress.setVisibility(View.GONE);updater=new UpdateController(this,updateStatus,updateCheck,updateInstall,updateProgress);}
     private String settingsSection="";private Button connectionButton;private TextView cachedProfiles;private ImageView connectionGlyph;
-    private void settingsRow(LinearLayout root,String label,Runnable action){Button b=button(label+"  ›");b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setTextSize(15);b.setMinHeight(dp(48));add(root,b,0);b.setOnClickListener(v->action.run());}
+    private LinearLayout settingsCard;
+    private void settingsRow(LinearLayout root,String label,Runnable action){LinearLayout host=settingsCard!=null&&settingsCard.getParent()==root?settingsCard:root;Button b=button(label+"  ›");b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setTextSize(14);b.setPadding(dp(12),0,dp(12),0);b.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x22555555),new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT),null));if(host.getChildCount()>0)Ui.line(host,0);host.addView(b,new LinearLayout.LayoutParams(-1,dp(50)));b.setOnClickListener(v->action.run());}
     private void section(String page){settingsSection=page;LinearLayout body=(LinearLayout)pages[2].getChildAt(0);body.removeAllViews();buildSettings(body);pages[2].scrollTo(0,0);}
-    private void settingsGroup(LinearLayout root,String name){add(root,text(name,17,palette.secondary),16);}
+    private void settingsGroup(LinearLayout root,String name){add(root,text(name,16,palette.ink),14);settingsCard=Ui.column(this);settingsCard.setBackground(Ui.shape(this,palette.well,12,palette.line));settingsCard.setPadding(dp(2),dp(2),dp(2),dp(2));add(root,settingsCard,6);}
     private void buildSettings(LinearLayout linearLayout) {
       if(!settingsSection.isEmpty()){LinearLayout top=row();Button back=button("‹");back.setContentDescription("Back to Settings");top.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));back.setOnClickListener(v->section(""));top.addView(text(settingsSection,20,palette.ink),new LinearLayout.LayoutParams(0,-2,1));add(linearLayout,top,0);}
       if(settingsSection.equals("App preferences")){
@@ -547,6 +537,7 @@ public final class MainActivity extends Activity {
     }
 
     private void confirmStart() {
+        CurveProgram favourite=FavouriteItems.selected(this);if(favourite!=null){try{startForegroundService(FavouriteItems.start(this,PeakService.snapshot(this)));}catch(Exception e){toast(e.getMessage());startActivity(FavouriteItems.editor(this,favourite.id));}return;}
         Store.Snapshot snapshot = PeakService.snapshot(this);
         if (!snapshot.readable() || snapshot.busy || !snapshot.pending.isEmpty() || snapshot.curveActive || !Protocol.idle(snapshot.state) || snapshot.selected < 0 || !snapshot.current().valid) {
             toast("Connect and select a profile while your Peak Pro is idle first");
@@ -608,33 +599,28 @@ public final class MainActivity extends Activity {
     }
 
     private void editFavourites() {
-        Store.Snapshot snapshot = PeakService.snapshot(this);
-        final String[] strArr = new String[4];
-        final boolean[] zArr = new boolean[4];
-        final ArrayList arrayList = new ArrayList();
-        for (int i : Store.favourites(this)) {
-            zArr[i] = true;
-            arrayList.add(Integer.valueOf(i));
-        }
-        for (int i2 = 0; i2 < 4; i2++) {
-            strArr[i2] = snapshot.profiles[i2].name;
-        }
-        new AlertDialog.Builder(this).setTitle("Favourites · maximum 3").setMultiChoiceItems(strArr, zArr, new DialogInterface.OnMultiChoiceClickListener() {
-            @Override
-            public final void onClick(DialogInterface dialogInterface, int i3, boolean z) {
-                MainActivity.this.m127lambda$editFavourites$49$comzeuspeakwidgetMainActivity(zArr, strArr, arrayList, dialogInterface, i3, z);
-            }
-        }).setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Save", new DialogInterface.OnClickListener() {
-            @Override
-            public final void onClick(DialogInterface dialogInterface, int i3) {
-                MainActivity.this.m128lambda$editFavourites$51$comzeuspeakwidgetMainActivity(arrayList, zArr, dialogInterface, i3);
-            }
-        }).setNeutralButton("Reorder saved", new DialogInterface.OnClickListener() {
-            @Override
-            public final void onClick(DialogInterface dialogInterface, int i3) {
-                MainActivity.this.m129lambda$editFavourites$52$comzeuspeakwidgetMainActivity(dialogInterface, i3);
-            }
-        }).show();
+        Store.Snapshot snapshot=PeakService.snapshot(this);
+        ArrayList<FavouriteItems.Item> options=new ArrayList<>();ArrayList<String> names=new ArrayList<>();
+        for(int i=0;i<4;i++){options.add(new FavouriteItems.Item(i,""));names.add("Profile · "+snapshot.profiles[i].name);}
+        for(CurveProgram curve:CurveProgramStore.library(this)){options.add(new FavouriteItems.Item(-1,curve.id));names.add("Curve · "+curve.name);}
+        ArrayList<FavouriteItems.Item> chosen=FavouriteItems.list(this);boolean[] checked=new boolean[options.size()];
+        for(int i=0;i<options.size();i++)for(FavouriteItems.Item item:chosen)if(item.key().equals(options.get(i).key()))checked[i]=true;
+        new AlertDialog.Builder(this).setTitle("Favourites · maximum 3").setMultiChoiceItems(names.toArray(new String[0]),checked,(dialog,index,on)->{
+            FavouriteItems.Item item=options.get(index);
+            if(on&&chosen.size()>=3){((AlertDialog)dialog).getListView().setItemChecked(index,false);checked[index]=false;toast("Remove a favourite first; maximum three");return;}
+            chosen.removeIf(x->x.key().equals(item.key()));if(on)chosen.add(item);
+        }).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{FavouriteItems.save(this,chosen);lastSignature="";render();}).show();
+    }
+
+    private void addCurveFavourite(LinearLayout parent, FavouriteItems.Item item, Store.Snapshot s, boolean tile) {
+        CurveProgram curve=FavouriteItems.find(this,item.curveId);if(curve==null)return;
+        Button b=button("∿ "+curve.name+"\n"+(s.connected?"Custom curve · "+Math.round(curve.durationMs()/1000f)+"s":"Saved on phone"));
+        b.setTextSize(tile?12:14);b.setSelected(s.connected&&curve.id.equals(Store.prefs(this).getString("selected_favourite_curve","")));
+        b.setEnabled(s.connected&&!s.busy&&s.pending.isEmpty()&&!s.curveActive&&Protocol.idle(s.state));
+        b.setOnClickListener(v->{FavouriteItems.selectCurve(this,curve.id);lastSignature="";render();if(!FavouriteItems.prepared(PeakService.snapshot(this),curve))startActivity(FavouriteItems.editor(this,curve.id));});
+        b.setOnLongClickListener(v->{startActivity(FavouriteItems.editor(this,curve.id));return true;});
+        b.setContentDescription(curve.name+", custom curve"+(s.connected?"":". Saved on phone; connect to run"));
+        if(tile){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(60),1);lp.setMarginEnd(dp(4));parent.addView(b,lp);}else add(parent,b,6);
     }
 
     private void handlePage(Intent intent) {
@@ -728,11 +714,11 @@ public final class MainActivity extends Activity {
     }
 
     private void renderSnapshot(com.zeus.peakwidget.Store.Snapshot s) {
- if(deviceBadge!=null){deviceBadge.setImageBitmap(DeviceGlyph.bitmap(this,s));deviceBadge.setContentDescription(s.connected?DeviceLabel.title(true,s.device):"No device connected");}if(deviceTitle!=null)deviceTitle.setText(DeviceLabel.readable(s.device));if(connectionGlyph!=null)connectionGlyph.setImageBitmap(ConnectionGlyph.bitmap(this,s));if(cachedProfiles!=null)cachedProfiles.setText(s.connected?"Synced with "+DeviceLabel.readable(s.device):"Saved profiles · cached, not live device readings");boolean connecting=!s.connected&&(s.busy||s.pending.equals(PeakService.CONNECT));connectionButton.setText(s.pending.equals(PeakService.DISCONNECT)?"Disconnecting…":connecting?"Connecting…":s.connected?"Disconnect":"Connect");connectionButton.setEnabled(!s.busy&&s.pending.isEmpty());boolean live=s.readable();boolean modesEnabled=s.connected&&!s.busy&&!s.curveActive&&s.pending.isEmpty()&&Protocol.idle(s.state);stealthButton.setText("Stealth "+(s.stealthRequested?(s.stealthConfirmed&&s.stealth==1?"On":"requested"):s.stealth==1?"On":s.stealth<0?"—":"Off"));stealthButton.setEnabled(live&&!s.busy&&s.pending.isEmpty());lanternButton.setText("Lantern "+(s.connected&&s.lanternUntil>SystemClock.elapsedRealtime()?"On":s.connected&&(s.lighting.equals("Lantern off")||s.lighting.equals("No active lantern reported")||s.lanternUntil>0)?"Off":"—"));lanternButton.setEnabled(modesEnabled&&!s.stealthRequested&&s.stealth!=1);boostButton.setText(Store.fahrenheit(this)?"Boost +10°F · +15s":"Boost +5.6°C · +15s");boostButton.setVisibility(s.state==8&&!s.curveActive?View.VISIBLE:View.GONE);boostButton.setEnabled(s.fresh()&&s.state==8&&!s.curveActive&&!s.busy&&s.pending.isEmpty());lightShortcut.setText("Device lighting  ›"+(s.connected&&s.lanternUntil>SystemClock.elapsedRealtime()?"  ·  "+s.lighting:""));if(live){if(resumed&&lastHapticState>=0&&(lastHapticState!=s.state||lastHapticSlot!=s.selected)&&Store.prefs(this).getBoolean("haptics",false))getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.CONFIRM);lastHapticState=s.state;lastHapticSlot=s.selected;}Store.Profile p=s.current();target.setText("Target\n"+(s.connected&&Float.isFinite(s.deviceTarget)?Store.formatTemp(s.deviceTarget,Store.fahrenheit(this)):s.connected&&p.valid?Store.formatTemp(p.temp,Store.fahrenheit(this)):"—"));float displayTotal=SessionTiming.total(s.curveActive,s.curveDuration,s.state,s.total,p.valid?p.duration:0);boolean remaining=live&&s.state==8&&Float.isFinite(s.elapsed)&&Float.isFinite(s.total);duration.setText("Duration\n"+(live&&Float.isFinite(displayTotal)?Protocol.clock(displayTotal):"—"));sessionRing.update(s);deviceBattery.update(s);connection.setText(live?"Connected":s.connected?"Readings unavailable":s.busy?"Connecting…":"Disconnected");connection.setVisibility(View.VISIBLE);
-  boolean pending=!s.pending.isEmpty(),ending=s.curveActive||SessionControl.end(s.connected,live,s.state),heatPending=s.pending.equals(PeakService.CURVE_START)||s.pending.equals(PeakService.START)||s.pending.equals(PeakService.END);start.setText(s.pending.equals(PeakService.END)?"Stopping…":heatPending?"Starting…":ending?"Stop":"Start session");start.setEnabled((ending&&!heatPending)||!pending&&(ending||s.connected&&live&&!s.busy&&Protocol.idle(s.state)&&p.valid));if(start.getText().toString().equals("Start session")&&Store.prefs(this).getBoolean("hold_start",false))start.setText("Hold to start");start.setContentDescription(start.getText());refresh.setEnabled(live&&!s.busy);
+ if(deviceBadge!=null){deviceBadge.setImageBitmap(DeviceGlyph.bitmap(this,s));deviceBadge.setContentDescription(s.connected?DeviceLabel.title(true,s.device):"No device connected");}if(deviceTitle!=null)deviceTitle.setText(DeviceLabel.live(s.connected,s.device));deviceTitle.setVisibility(DeviceLabel.identified(s.connected,s.device)?View.VISIBLE:View.GONE);deviceBadge.setVisibility(DeviceLabel.identified(s.connected,s.device)?View.VISIBLE:View.GONE);if(connectionGlyph!=null)connectionGlyph.setImageBitmap(ConnectionGlyph.bitmap(this,s));if(cachedProfiles!=null)cachedProfiles.setText(s.connected?"Synced with "+DeviceLabel.readable(s.device):"Saved profiles · cached, not live device readings");boolean connecting=!s.connected&&(s.busy||s.pending.equals(PeakService.CONNECT));connectionButton.setText(s.pending.equals(PeakService.DISCONNECT)?"Disconnecting…":connecting?"Connecting…":s.connected?"Disconnect":"Connect");connectionButton.setEnabled(!s.busy&&s.pending.isEmpty());boolean live=s.readable();boolean modesEnabled=s.connected&&!s.busy&&!s.curveActive&&s.pending.isEmpty()&&Protocol.idle(s.state);stealthButton.setText("Stealth "+(s.stealthRequested?(s.stealthConfirmed&&s.stealth==1?"On":"requested"):s.stealth==1?"On":s.stealth<0?"—":"Off"));stealthButton.setEnabled(live&&!s.busy&&s.pending.isEmpty());lanternButton.setText("Lantern "+(s.connected&&s.lanternUntil>SystemClock.elapsedRealtime()?"On":s.connected&&(s.lighting.equals("Lantern off")||s.lighting.equals("No active lantern reported")||s.lanternUntil>0)?"Off":"—"));lanternButton.setEnabled(modesEnabled&&!s.stealthRequested&&s.stealth!=1);boostButton.setText(Store.fahrenheit(this)?"Boost +10°F · +15s":"Boost +5.6°C · +15s");boostButton.setVisibility(s.state==8&&!s.curveActive?View.VISIBLE:View.GONE);boostButton.setEnabled(s.fresh()&&s.state==8&&!s.curveActive&&!s.busy&&s.pending.isEmpty());lightShortcut.setText("Lighting  ›"+(s.connected&&s.lanternUntil>SystemClock.elapsedRealtime()?"  ·  "+s.lighting:""));if(live){if(resumed&&lastHapticState>=0&&(lastHapticState!=s.state||lastHapticSlot!=s.selected)&&Store.prefs(this).getBoolean("haptics",false))getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.CONFIRM);lastHapticState=s.state;lastHapticSlot=s.selected;}Store.Profile p=s.current();target.setText("Target\n"+(s.connected&&Float.isFinite(s.deviceTarget)?Store.formatTemp(s.deviceTarget,Store.fahrenheit(this)):s.connected&&p.valid?Store.formatTemp(p.temp,Store.fahrenheit(this)):"—"));float displayTotal=SessionTiming.total(s.curveActive,s.curveDuration,s.state,s.total,p.valid?p.duration:0);boolean remaining=live&&s.state==8&&Float.isFinite(s.elapsed)&&Float.isFinite(s.total);duration.setText("Duration\n"+(live&&Float.isFinite(displayTotal)?Protocol.clock(displayTotal):"—"));sessionRing.update(s);deviceBattery.update(s);connection.setText(live?"Connected":s.connected?"Readings unavailable":s.busy?"Connecting…":"Disconnected");connection.setVisibility(View.VISIBLE);
+  boolean pending=!s.pending.isEmpty(),ending=s.curveActive||SessionControl.end(s.connected,live,s.state),heatPending=s.pending.equals(PeakService.CURVE_START)||s.pending.equals(PeakService.START)||s.pending.equals(PeakService.END);start.setText(s.pending.equals(PeakService.END)?"Stopping…":heatPending?"Starting…":ending?"Stop":"Start session");start.setEnabled((ending&&!heatPending)||!pending&&(ending||s.connected&&live&&!s.busy&&Protocol.idle(s.state)&&p.valid));CurveProgram chosenCurve=FavouriteItems.selected(this);if(!ending&&!pending&&chosenCurve!=null){start.setText("Start curve");start.setEnabled(FavouriteItems.prepared(s,chosenCurve));}if(start.getText().toString().equals("Start session")&&Store.prefs(this).getBoolean("hold_start",false))start.setText("Hold to start");start.setContentDescription(start.getText());refresh.setEnabled(live&&!s.busy);
   if(startDialog!=null&&startDialog.isShowing()&&(!live||s.busy||!Protocol.idle(s.state)))startDialog.dismiss();
   String msg=s.curveActive?s.curveName+" · "+s.curveStatus:s.message;if(msg.isEmpty()&&!live)msg=Store.prefs(this).getString("last_message","");if(msg.equals("Disconnected")||msg.startsWith("Connected.")||msg.startsWith("Selected ")||msg.contains("Chamber may still be hot")||msg.startsWith("Heat cycle ended")||msg.startsWith("Device reports an active"))msg="";if(!s.connected&&msg.isEmpty())msg="Connect above for live readings and session controls.";if(s.connected&&s.stealthRequested&&!s.stealthConfirmed)msg+=(msg.isEmpty()?"":"\n")+"Stealth requested · device blackout unconfirmed. Check Lighting for details.";message.setText(msg);message.setVisibility(msg.isEmpty()?View.GONE:View.VISIBLE);
-  boolean f=Store.fahrenheit(this);StringBuilder signature=new StringBuilder(s.selected+":"+s.state+":"+live+":"+s.busy+":"+f+Arrays.toString(Store.favourites(this)));for(Store.Profile x:s.profiles)signature.append(x.name).append(x.temp).append(x.duration).append(x.valid);if(!signature.toString().equals(lastSignature)){lastSignature=signature.toString();profiles.removeAllViews();quickProfiles.removeAllViews();favouriteProfiles.removeAllViews();for(Store.Profile x:s.profiles)addProfile(profiles,x,s);int[] favourites=Store.favourites(this);for(int slot:favourites){addTile(quickProfiles,s.profiles[slot],s);addProfile(favouriteProfiles,s.profiles[slot],s);}if(favourites.length==0)add(favouriteProfiles,text("Add up to three saved profiles.",14,palette.secondary),8);if(favourites.length==0)add(quickProfiles,text("Choose displayed profiles in Settings.",14,palette.secondary),8);}
+  boolean f=Store.fahrenheit(this);StringBuilder signature=new StringBuilder(s.selected+":"+s.state+":"+live+":"+s.busy+":"+f+Store.prefs(this).getString("favourites_v2",Arrays.toString(Store.favourites(this)))+Store.prefs(this).getString("selected_favourite_curve","")+Store.prefs(this).getString("curve_programs_v2",""));for(Store.Profile x:s.profiles)signature.append(x.name).append(x.temp).append(x.duration).append(x.valid);if(!signature.toString().equals(lastSignature)){lastSignature=signature.toString();profiles.removeAllViews();quickProfiles.removeAllViews();favouriteProfiles.removeAllViews();for(Store.Profile x:s.profiles)addProfile(profiles,x,s);ArrayList<FavouriteItems.Item> favourites=FavouriteItems.list(this);for(FavouriteItems.Item item:favourites){if(item.curve()){addCurveFavourite(quickProfiles,item,s,true);addCurveFavourite(favouriteProfiles,item,s,false);}else{addTile(quickProfiles,s.profiles[item.slot],s);addProfile(favouriteProfiles,s.profiles[item.slot],s);}}if(favourites.isEmpty())add(favouriteProfiles,text("Add up to three saved profiles.",14,palette.secondary),8);if(favourites.isEmpty())add(quickProfiles,text("Choose displayed profiles in Settings.",14,palette.secondary),8);}
  }
 
     private void reorder() {
@@ -999,7 +985,7 @@ public final class MainActivity extends Activity {
     }
 
     void m102lambda$buildControl$9$comzeuspeakwidgetMainActivity(int i) {
-        PeakService.request(this, "start", i);
+        if(FavouriteItems.selected(this)!=null){confirmStart();return;}PeakService.request(this, "start", i);
     }
 
     void m103lambda$buildProfiles$19$comzeuspeakwidgetMainActivity(View view) {
@@ -1105,7 +1091,7 @@ public final class MainActivity extends Activity {
     }
 
     void m123lambda$confirmStart$44$comzeuspeakwidgetMainActivity(int i, DialogInterface dialogInterface, int i2) {
-        PeakService.request(this, "start", i);
+        if(FavouriteItems.selected(this)!=null){confirmStart();return;}PeakService.request(this, "start", i);
     }
 
     void m124lambda$customAccent$39$comzeuspeakwidgetMainActivity(EditText editText, DialogInterface dialogInterface, int i) {
