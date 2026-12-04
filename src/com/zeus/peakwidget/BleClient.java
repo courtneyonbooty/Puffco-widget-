@@ -73,7 +73,11 @@ final class BleClient {
   } finally {if(response==f)response=null;operation=null;}
  }
  byte[] read(String path)throws Exception{return send(0x10,Protocol.read(path));}
+ byte[] readAt(String path,int offset,int count)throws Exception{return send(0x10,Protocol.readAt(path,offset,count));}
  void write(String path,byte[] value)throws Exception{byte[] ack=send(0x11,Protocol.write(path,value));if(ack.length!=0)throw new IllegalStateException("Unexpected write acknowledgement");}
+ void runtimeLight(byte[] value)throws Exception{if(!RuntimeLightProgram.generated(value))throw new IllegalArgumentException("Unsupported runtime light program");runtimeLightChunk(0,value);}
+ void restoreRuntimeLight(byte[] original,java.util.function.BooleanSupplier allowed)throws Exception{if(!RuntimeLightProgram.structured(original))throw new IllegalArgumentException("No captured lighting program");for(int at=0;at<original.length;at+=64){if(!allowed.getAsBoolean())throw new IllegalStateException("Lighting restore interrupted");runtimeLightChunk(at,java.util.Arrays.copyOfRange(original,at,Math.min(at+64,original.length)));}}
+ private void runtimeLightChunk(int offset,byte[] value)throws Exception{if(offset<0||offset+value.length>4096||value.length>64)throw new IllegalArgumentException("Lighting bounds");byte[] path=RuntimeLightProgram.PATH.getBytes(java.nio.charset.StandardCharsets.UTF_8);byte[] body=java.nio.ByteBuffer.allocate(path.length+value.length+4).order(java.nio.ByteOrder.LITTLE_ENDIAN).putShort((short)offset).put((byte)0).put(path).put((byte)0).put(value).array();if(send(0x11,body).length!=0)throw new IllegalStateException("Light write unconfirmed");}
  void fail(Exception e){CompletableFuture<Integer> a=operation;if(a!=null)a.completeExceptionally(e);CompletableFuture<byte[]> b=response;if(b!=null)b.completeExceptionally(e);}
  void close(){closing=true;fail(new IllegalStateException("Connection closed"));BluetoothGatt old=gatt;gatt=null;if(old!=null){try{old.disconnect();}catch(Exception ignored){}old.close();}}
 }

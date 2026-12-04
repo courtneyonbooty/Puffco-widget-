@@ -1,3 +1,3 @@
-Puffco+ 0.11.4
+Puffco+ 0.11.5
 
-Target temperature fields now fill the available column and allow one decimal place only. All built-in and saved curve presets display rounded temperatures consistently in Celsius and Fahrenheit. Underlying conversion precision is preserved. Existing curves, timings and preferences are retained.
+Redesigned compact/large widgets with centred temperature, expanded profile, session-progress bar and elapsed/countdown. Removed Profiles/Open app footers. Integrated curve startup confirmation and Back navigation fixes. Thermal Flow includes measured red/blue app visuals and optional experimental transient device LED sync. Physical LED operation requires visual verification; post-session blue breathing remains app-only. Previous icon and one-decimal input fixes retained.

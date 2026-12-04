@@ -1,8 +1,8 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.11.4. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.11.5. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.4.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.5.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
 
 ## Curve editor, named widgets and analytics (0.11.2)
 
@@ -100,3 +100,8 @@ Curve Library places recently opened, started or saved curves first. The separat
 
 ## Device and connection icons (0.11.3)
 Peak Pro and Proxy outline badges appear in titled widgets and the Control header. Unknown/disconnected devices use a neutral badge. Bluetooth status shapes distinguish connected, disconnected, connecting and reconnecting; stale readings retain a warning. Proxy artwork does not imply newly verified Proxy hardware compatibility.
+
+## 0.11.5 integration
+Compact and tall widgets use the approved profile/progress layout, centred temperature text and no Profiles/Open app footer. Tap a non-control background area to open Control. Very small allocations retain their smaller fallback. Target-entry decimal and device badge fixes remain.
+
+Thermal Flow uses measured temperature, fixed blue/red scale, peak handling and a ten-second app breathing finish. Settings include an optional experimental transient device LED output. Enable before starting a curve. This reads/backups the current /p/app/thc/colr program, sends bounded solid CBOR colours during active curve states, and attempts restoration. It does not stream writes to saved profile flash or change heater safety limits. Device writes/restore are not physically verified; post-session blue breathing remains app-only. Experimental output defaults OFF. Acknowledgement is not a visual compatibility test. The measured graph overlay is now optional and defaults OFF; the planned curve and moving indicator remain.

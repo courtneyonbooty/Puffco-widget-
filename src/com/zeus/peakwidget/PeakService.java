@@ -55,6 +55,8 @@ public final class PeakService extends Service {
     static final String TARGET_SET = "target_set";
     static volatile PeakService instance;
     static final SessionTrace trace = new SessionTrace();
+    private ThermalBridge thermal;private byte[] thermalOriginal;private boolean thermalOutputFailed,runtimeLightingOwned;
+    private android.content.SharedPreferences.OnSharedPreferenceChangeListener thermalPreferences;
     private BleClient ble;
     private int connectionGeneration;
     private CurveRunner curve;
@@ -94,7 +96,7 @@ public final class PeakService extends Service {
     }
 
     private static boolean configAction(String str) {
-        return SELECT.equals(str) || REFRESH.equals(str) || SAVE_PROFILE.equals(str) || LIGHT_APPLY.equals(str) || LIGHT_OFF.equals(str) || CURVE_PREPARE.equals(str) || BOOST.equals(str) || STEALTH.equals(str) || BACKUP.equals(str) || RESTORE.equals(str) || METRICS.equals(str) || TARGET_SET.equals(str) || BRIGHTNESS.equals(str);
+        return SELECT.equals(str) || REFRESH.equals(str) || SAVE_PROFILE.equals(str) || LIGHT_APPLY.equals(str) || LIGHT_OFF.equals(str) || CURVE_PREPARE.equals(str) || BOOST.equals(str) || STEALTH.equals(str) || BACKUP.equals(str) || RESTORE.equals(str) || METRICS.equals(str) || "lighting_diagnostic".equals(str) || TARGET_SET.equals(str) || BRIGHTNESS.equals(str);
     }
 
     private void connect() throws Exception {
@@ -111,6 +113,7 @@ public final class PeakService extends Service {
         this.profileSync.reset();
         this.nextSlow = 0L;
         this.state = Store.cached(this);
+        thermal=new ThermalBridge(this,worker,this::publish);thermalPreferences=(prefs,key)->{if(key!=null&&(key.startsWith("thermal_")||key.equals("device_brightness_cap")))try{worker.execute(this::publish);}catch(java.util.concurrent.RejectedExecutionException ignored){}};Store.prefs(this).registerOnSharedPreferenceChangeListener(thermalPreferences);
         this.state.status = "Connecting…";
         this.state.busy = true;
         publish();
@@ -153,6 +156,7 @@ public final class PeakService extends Service {
                     throw new IllegalStateException("Use device tools while idle");
                 }
                 if (BRIGHTNESS.equals(str)) {
+                    if(thermal!=null)thermal.manual();runtimeLightingOwned=false;
                     int iRound = Math.round(f);
                     if (!Float.isFinite(f) || iRound < 0 || iRound > 255) {
                         throw new IllegalArgumentException("Brightness must be 0–255");
@@ -203,8 +207,20 @@ public final class PeakService extends Service {
                                 throw new IllegalStateException("Stealth readback failed");
                             }
                             this.state.stealth = z ? 1 : 0;
+                            if(thermal!=null)thermal.manual();runtimeLightingOwned=false;
                             snapshot = this.state;
                             str2 = "Stealth " + (z ? "on" : "off") + " confirmed";
+                        } else if ("lighting_diagnostic".equals(str)) {
+                            Store.prefs(this).edit().remove("lighting_diagnostic").apply();
+                            final String firmware=Protocol.name(this.ble.read("/p/sys/fw/gith"));
+                            byte[] program=LightingRead.collect(new LightingRead.Io(){
+                                public boolean idle()throws Exception{return !endQueued.get()&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}
+                                public byte[] read(int offset,int count)throws Exception{return ble.readAt(LightingRead.PATH,offset,count);}
+                            });
+                            if(program.length==0)throw new IllegalStateException("Device returned no lighting program");
+                            org.json.JSONObject report=new org.json.JSONObject();report.put("schema",1);report.put("firmware",firmware);report.put("path",LightingRead.PATH);report.put("bytes",program.length);report.put("hex",LightingRead.hex(program));report.put("readOnly",true);
+                            Store.prefs(this).edit().putString("lighting_diagnostic",report.toString(2)).apply();
+                            snapshot=this.state;str2="Read-only lighting diagnostic ready · "+program.length+" bytes. Use Export lighting diagnostic.";
                         } else if (METRICS.equals(str)) {
                             StringBuilder sb = new StringBuilder();
                             try {
@@ -231,6 +247,16 @@ public final class PeakService extends Service {
                                 sb.append("—");
                             }
                             sb.append("\nDevice identifier: ").append(this.state.serial.isEmpty() ? "—" : this.state.serial);
+                            this.state.thermalLighting = "Lighting format unavailable";
+                            if (!this.endQueued.get() && Protocol.idle(Protocol.u8(this.ble.read(Protocol.STATE)))) {
+                                try {
+                                    byte[] lightingPrefix = this.ble.read("/p/app/thc/colr");
+                                    this.state.thermalLighting = LightingProbe.describe(lightingPrefix);
+                                } catch (Exception unavailable) {
+                                    this.state.thermalLighting = "Device did not return its lighting format";
+                                }
+                            }
+                            sb.append("\nHeat-cycle lighting: ").append(this.state.thermalLighting);
                             this.state.metrics = sb.toString();
                             snapshot = this.state;
                             str2 = "Device metrics refreshed";
@@ -343,7 +369,7 @@ public final class PeakService extends Service {
             if(curve!=null&&curve.active&&!END.equals(action)&&!DISCONNECT.equals(action)){state.message="End the current curve before changing settings";return;}
             if(CURVE_START.equals(action))startCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);
             else if(CURVE_PREPARE.equals(action))prepareCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);
-            else if(BOOST.equals(action)||STEALTH.equals(action)||BACKUP.equals(action)||RESTORE.equals(action)||METRICS.equals(action)||TARGET_SET.equals(action)||BRIGHTNESS.equals(action))deviceAction(action,intent.getBooleanExtra("enabled",false),slot,intent.getFloatExtra("target",Float.NaN));
+            else if(BOOST.equals(action)||STEALTH.equals(action)||BACKUP.equals(action)||RESTORE.equals(action)||METRICS.equals(action)||"lighting_diagnostic".equals(action)||TARGET_SET.equals(action)||BRIGHTNESS.equals(action))deviceAction(action,intent.getBooleanExtra("enabled",false),slot,intent.getFloatExtra("target",Float.NaN));
             else if(LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action))lighting(LIGHT_OFF.equals(action),intent.getIntExtra("color",0xffeab87c),intent.getIntExtra("effect",1),intent.getIntExtra("sleep_seconds",600));
             else if(SAVE_PROFILE.equals(action))saveProfile(slot,intent.getStringExtra("name"),intent.getFloatExtra("temp",Float.NaN),intent.getIntExtra("duration",0));
             else handle(action,slot);
@@ -427,6 +453,7 @@ public final class PeakService extends Service {
     }
 
     private void lighting(boolean z, int i, int i2, int i3) throws Exception {
+        if(thermal!=null)thermal.manual();runtimeLightingOwned=false;
         requireConnection();
         poll();
         if (this.state.busy || !this.state.fresh() || !Protocol.idle(this.state.state)) {
@@ -614,7 +641,19 @@ public final class PeakService extends Service {
     }
 
     private void publish() {
+        if(thermal!=null)thermal.output(new ThermalFlow.Io(){
+            public byte[] capture(){return thermalOriginal==null?null:thermalOriginal.clone();}
+            public boolean stillOwned(int revision){return state.connected&&!endQueued.get()&&!stopping&&state.stealth!=1&&curve!=null&&state.selected==curve.slot;}
+            public void write(ThermalFlow.Frame frame,boolean nativeEffect)throws Exception{
+                if(!stillOwned(0)||!state.fresh()||!(state.state==7||state.state==8||state.state==9))throw new IllegalStateException("Session lights paused");
+                try{byte[] payload=RuntimeLightProgram.solid(ThermalPalette.scale(frame.color,frame.brightness));ble.runtimeLight(payload);runtimeLightingOwned=true;state.thermalLighting="Experimental curve LED write acknowledged · visual check pending";}
+                catch(Exception failure){thermalOutputFailed=true;state.thermalLighting="Device LED output failed; app preview continues";throw failure;}
+            }
+            public void restore(byte[] original)throws Exception{if(!state.connected||endQueued.get()||stopping)return;ble.restoreRuntimeLight(original,()->state.connected&&!endQueued.get()&&!stopping);thermalOriginal=null;runtimeLightingOwned=false;state.thermalLighting="Previous runtime lighting restored";}
+        },thermalOriginal!=null&&!thermalOutputFailed);
+        if(thermal!=null)try{this.state.thermalFrame=thermal.update(this.state,this.curve,this.endQueued.get()||this.stopping);}catch(RuntimeException lightingFailure){this.state.thermalFrame=null;thermal.close();android.util.Log.w("ThermalFlow","Lighting preview paused; heat control unchanged",lightingFailure);}
         this.state.curveActive = this.curve != null && this.curve.active;
+        this.state.curveStarted = this.state.curveActive && this.curve.started;
         if (this.curve != null) {
             this.state.curveStatus = this.curve.status + (this.curve.failure.isEmpty() ? "" : " · " + this.curve.failure);
             this.state.curveName = this.curve.curve.name;
@@ -623,8 +662,10 @@ public final class PeakService extends Service {
             this.state.curveTarget = this.curve.confirmed;
         }
         Store.Snapshot snapshot = new Store.Snapshot();
+        snapshot.thermalFrame=this.state.thermalFrame;
         snapshot.stealth = this.state.stealth;
         snapshot.curveActive = this.state.curveActive;
+        snapshot.curveStarted = this.state.curveStarted;
         snapshot.curveStatus = this.state.curveStatus;
         snapshot.curveName = this.state.curveName;
         snapshot.curveElapsed = this.state.curveElapsed;
@@ -633,6 +674,7 @@ public final class PeakService extends Service {
         snapshot.deviceTarget = this.state.deviceTarget;
         snapshot.metrics = this.state.metrics;
         snapshot.firmware = this.state.firmware;
+        snapshot.thermalLighting = this.state.thermalLighting;
         snapshot.serial = this.state.serial;
         snapshot.activeColor = this.state.activeColor;
         snapshot.activeLightSlot = this.state.activeLightSlot;
@@ -945,6 +987,7 @@ public final class PeakService extends Service {
     }
 
     private void shutdown(String str) {
+        if(thermal!=null)thermal.close();
         AnalyticsStore.disconnected(this);
         TraceStore.save(this, trace);
         if (this.stopping) {
@@ -1044,27 +1087,30 @@ public final class PeakService extends Service {
         if (!profileCurrent.valid || Math.abs(profileCurrent.temp - heatCurve.temp[0]) > 0.2f || profileCurrent.duration < heatCurve.duration() || profileCurrent.duration > 120) {
             throw new IllegalStateException("Back up and prepare the selected profile before starting");
         }
-        float fF32 = Protocol.f32(this.ble.read("/p/app/thc/temp"));
-        if (!Float.isFinite(fF32) || (fF32 != 0.0f && (fF32 < 204.5f || fF32 > 310.0f))) {
-            throw new IllegalStateException("Device live-target format is unsupported");
-        }
-        this.curveStartAttempted = true;
-        start(i);
-        if (!Protocol.active(this.state.state) || !Float.isFinite(this.state.deviceTarget) || Math.abs(this.state.deviceTarget - heatCurve.temp[0]) > 1.5f) {
-            try {
-                this.ble.write(Protocol.MODE, new byte[]{8});
-                poll();
-            } catch (Exception e) {
-            }
-            this.curveStartAttempted = false;
-            throw new IllegalStateException("Initial heater target was not confirmed; check the device");
-        }
-        this.curveStartAttempted = false;
+        if(runtimeLightingOwned&&thermalOriginal!=null&&state.connected&&!endQueued.get())try{ble.restoreRuntimeLight(thermalOriginal,()->state.connected&&!endQueued.get()&&!stopping);}catch(Exception lightingRestore){state.thermalLighting="Prior LED restore unconfirmed; heating remains available";}
+        runtimeLightingOwned=false;thermalOriginal=null;thermalOutputFailed=false;
+        if(Store.prefs(this).getBoolean("thermal_device_experimental",false)&&Store.prefs(this).getBoolean("thermal_flow",false))try{
+            thermalOriginal=LightingRead.collect(new LightingRead.Io(){public boolean idle()throws Exception{return !endQueued.get()&&state.connected&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}public byte[] read(int offset,int count)throws Exception{return ble.readAt(RuntimeLightProgram.PATH,offset,count);}});
+            if(!RuntimeLightProgram.structured(thermalOriginal))thermalOriginal=null;
+        }catch(Exception lightUnavailable){state.thermalLighting="Lighting backup unavailable; app preview only";}
+        final int slot=i;
+        CurveStartTransaction.start(new CurveStartTransaction.Io(){
+            public boolean ready()throws Exception{return !endQueued.get()&&state.connected&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)))&&Protocol.u8(ble.read(Protocol.PROFILE))==slot;}
+            public void select(int selected)throws Exception{ble.write(Protocol.PROFILE,new byte[]{(byte)selected});}
+            public float target()throws Exception{return SessionWire.target(ble.read(SessionWire.TARGET));}
+            public int duration()throws Exception{return Protocol.duration(ble.read("/p/app/thc/time"));}
+            public float temperatureOverride()throws Exception{return Protocol.f32(ble.read(SessionWire.TEMP_OVERRIDE));}
+            public float timeOverride()throws Exception{return Protocol.f32(ble.read(SessionWire.TIME_OVERRIDE));}
+            public void start()throws Exception{curveStartAttempted=true;PeakService.this.start(slot);}
+        },slot,heatCurve.temp[0],(int)Math.ceil(heatCurve.duration()));
+        if(endQueued.get())throw new IllegalStateException("End requested during Start");
         this.curve = new CurveRunner(heatCurve, i, SystemClock.elapsedRealtime());
+        this.curve.initialMeasured=this.state.temp;
+        this.curveStartAttempted = false;
         Store.prefs(this).edit().putBoolean("curve_journal", true).apply();
         this.curveWake = ((PowerManager) getSystemService(PowerManager.class)).newWakeLock(1, "PuffcoPlus:curve");
         this.curveWake.acquire(240000L);
-        this.state.message = "Phone-driven curve: heating. Keep Bluetooth connected.";
+        this.state.message = "Start sent · waiting for device heating confirmation. Keep Bluetooth connected.";
         publish();
     }
 
@@ -1088,6 +1134,7 @@ public final class PeakService extends Service {
     private void tickCurve() throws Exception {
         final CurveRunner curveRunner = this.curve;
         curveRunner.tick(SystemClock.elapsedRealtime(), this.state.state, this.state.selected, this.state.elapsed, this.state.fresh(), this.state.deviceTarget, new CurveRunner.Io() {
+            @Override public float measured(){return PeakService.this.state.temp;}
             @Override public boolean stopped(){return PeakService.this.state.connected&&PeakService.this.state.fresh()&&Protocol.idle(PeakService.this.state.state);}
 
             @Override
@@ -1304,6 +1351,7 @@ public final class PeakService extends Service {
         }
         this.worker.shutdownNow();
         PeakWidget.updateAll(this);
+        if(thermal!=null)thermal.close();if(thermalPreferences!=null)Store.prefs(this).unregisterOnSharedPreferenceChangeListener(thermalPreferences);
         super.onDestroy();
     }
 

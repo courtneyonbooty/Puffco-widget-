@@ -114,7 +114,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
     private void device() {
         screen("device", "Device & tools");
         final Store.Snapshot snapshot = PeakService.snapshot(this);
-        label(snapshot.connected ? snapshot.device + " · Connected" : "Disconnected · reconnect in Control");
+        label(snapshot.connected ? DeviceLabel.readable(snapshot.device) + " · Connected" : "Disconnected · reconnect in Control");
         this.running = Ui.text(this, snapshot.metrics, 14, Ui.colors(this).secondary);
         Ui.add(this.body, this.running, 12);
         label("Device metrics above are unavailable until refreshed from the device. Cached metrics are not live sensor readings.");
@@ -124,6 +124,13 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
                 CurvesActivity.this.m12lambda$device$46$comzeuspeakwidgetCurvesActivity();
             }
         });
+        button("Read lighting diagnostic", false, () -> PeakService.request(this,"lighting_diagnostic",-1));
+        button("Export lighting diagnostic", false, () -> {
+            String report=Store.prefs(this).getString("lighting_diagnostic","");
+            if(report.isEmpty()){toast("Read the lighting diagnostic while connected and idle first");return;}
+            pendingExport=report;startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"PuffcoPlus-lighting-diagnostic.json"),22);
+        });
+        label("Read-only lighting program and firmware export. No heat or lighting settings are changed.");
         button("Stealth on · lantern off", false, new Runnable() {
             @Override
             public final void run() {
@@ -613,6 +620,8 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
             });
             i++;
         }
+        Ui.line(linearLayoutColumn,0);
+        Ui.navigationRow(linearLayoutRow2);
         linearLayoutColumn.addView(linearLayoutRow2);
         setContentView(linearLayoutColumn);
     }
@@ -1333,6 +1342,10 @@ try(InputStream in=getContentResolver().openInputStream(data.getData())){ByteArr
 
     @Override
     public void onBackPressed() {
+        if (page.equals("appearance") || page.equals("device") || page.equals("graph") || page.equals("target")) {
+            finish();
+            return;
+        }
         if (this.page.equals("preview")) {
             edit();
             return;

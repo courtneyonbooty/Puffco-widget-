@@ -6,6 +6,7 @@ import android.view.MotionEvent;
 import android.view.View;
 
 class CurveChart extends View {
+    boolean thermalLive;
     Changed changed;
     float cursor;
     HeatCurve curve;
@@ -79,7 +80,7 @@ class CurveChart extends View {
     @Override protected void onDraw(android.graphics.Canvas canvas){
         super.onDraw(canvas);
         ThemeSpec.Palette palette=Ui.colors(getContext());
-        int style=styleOverride>=0?styleOverride:ThemeLibrary.style(getContext());
+        int style=thermalLive?0:styleOverride>=0?styleOverride:ThemeLibrary.style(getContext());
         int accent=Accent.visible(CurveEffects.accent(style,getContext()),Ui.light(getContext()));
         float stroke=Ui.dp(getContext(),1);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(stroke);p.setPathEffect(null);p.setShader(null);
         p.setColor(palette.line);
@@ -95,8 +96,8 @@ class CurveChart extends View {
         CurveEffects.backdrop(canvas,getContext(),style,new android.graphics.RectF(left(),top(),right(),bottom()),phase);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Ui.dp(getContext(),2));p.setStrokeJoin(Paint.Join.ROUND);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(accent);
         if(style==3||style==6||style==11)p.setShader(new android.graphics.LinearGradient(left(),top(),right(),bottom(),new int[]{accent,Ui.light(getContext())?0xffb63d31:0xffffa45e},null,android.graphics.Shader.TileMode.CLAMP));
-        if(curve!=null){try{curve.validateGeometry();android.graphics.Path line=new android.graphics.Path();line.moveTo(x(curve.time[0]),y(curve.temp[0]));for(int i=1;i<curve.time.length;i++){if("Hold".equals(curve.mode))line.lineTo(x(curve.time[i]),y(curve.temp[i-1]));line.lineTo(x(curve.time[i]),y(curve.temp[i]));}canvas.drawPath(line,p);p.setShader(null);p.setStyle(Paint.Style.FILL);for(int i=0;i<curve.time.length;i++){if(style>0)CurveEffects.node(canvas,getContext(),style,x(curve.time[i]),y(curve.temp[i]),Ui.dp(getContext(),editable?6:4),phase,false);else canvas.drawCircle(x(curve.time[i]),y(curve.temp[i]),Ui.dp(getContext(),editable?5:3),p);}}catch(IllegalArgumentException ignored){}}
-        if(trace!=null){java.util.ArrayList<SessionTrace.Point> samples=trace.copy();for(int channel=0;channel<2;channel++){p.setStyle(Paint.Style.STROKE);p.setShader(null);p.setColor(channel==0?accent:palette.ink);p.setPathEffect(channel==1?new android.graphics.DashPathEffect(new float[]{Ui.dp(getContext(),5),Ui.dp(getContext(),4)},0):null);SessionTrace.Point previous=null;for(SessionTrace.Point point:samples){float value=channel==0?point.target:point.measured;float before=previous==null?Float.NaN:channel==0?previous.target:previous.measured;if(previous!=null&&point.t-previous.t<=3&&Float.isFinite(before)&&Float.isFinite(value))canvas.drawLine(x(previous.t),y(before),x(point.t),y(value),p);previous=point;}}}
+        if(thermalLive){p.setColor(palette.secondary);p.setAlpha(110);p.setPathEffect(new android.graphics.DashPathEffect(new float[]{Ui.dp(getContext(),5),Ui.dp(getContext(),4)},0));}if(curve!=null){try{curve.validateGeometry();android.graphics.Path line=new android.graphics.Path();line.moveTo(x(curve.time[0]),y(curve.temp[0]));for(int i=1;i<curve.time.length;i++){if("Hold".equals(curve.mode))line.lineTo(x(curve.time[i]),y(curve.temp[i-1]));line.lineTo(x(curve.time[i]),y(curve.temp[i]));}canvas.drawPath(line,p);p.setShader(null);p.setStyle(Paint.Style.FILL);for(int i=0;i<curve.time.length;i++){if(style>0)CurveEffects.node(canvas,getContext(),style,x(curve.time[i]),y(curve.temp[i]),Ui.dp(getContext(),editable?6:4),phase,false);else canvas.drawCircle(x(curve.time[i]),y(curve.temp[i]),Ui.dp(getContext(),editable?5:3),p);}}catch(IllegalArgumentException ignored){}}
+        p.setPathEffect(null);p.setAlpha(255);if(trace!=null){java.util.ArrayList<SessionTrace.Point> samples=trace.copy();for(int channel=0;channel<2;channel++){p.setStyle(Paint.Style.STROKE);p.setShader(null);p.setColor(channel==0?accent:palette.ink);p.setPathEffect(channel==1?new android.graphics.DashPathEffect(new float[]{Ui.dp(getContext(),5),Ui.dp(getContext(),4)},0):null);SessionTrace.Point previous=null;for(SessionTrace.Point point:samples){float value=channel==0?point.target:point.measured;float before=previous==null?Float.NaN:channel==0?previous.target:previous.measured;if(previous!=null&&point.t-previous.t<=3&&Float.isFinite(before)&&Float.isFinite(value)){if(thermalLive){p.setColor(channel==1?ThermalPalette.color((before+value)/2):palette.secondary);p.setPathEffect(channel==0?new android.graphics.DashPathEffect(new float[]{5,4},0):null);}canvas.drawLine(x(previous.t),y(before),x(point.t),y(value),p);}previous=point;}}}
         p.setShader(null);p.setPathEffect(null);p.setColor(palette.ink);p.setStrokeWidth(stroke);if(cursor>=0&&cursor<=duration())canvas.drawLine(x(cursor),top(),x(cursor),bottom(),p);
         canvas.restoreToCount(saved);p.setStyle(Paint.Style.FILL);p.setAlpha(255);if(animate)postInvalidateDelayed(50);
 

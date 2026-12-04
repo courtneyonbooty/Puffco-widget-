@@ -13,9 +13,11 @@ public final class Protocol {
   if(seq<1||seq>65535)throw new IllegalArgumentException("Sequence");
   return ByteBuffer.allocate(body.length+3).order(ByteOrder.LITTLE_ENDIAN).putShort((short)seq).put((byte)op).put(body).array();
  }
- public static byte[] read(String path) {
+ public static byte[] read(String path) {return readAt(path,0,64);}
+ static byte[] readAt(String path,int offset,int count) {
+  if(offset<0||offset>4096||count<1||count>64||offset+count>4096)throw new IllegalArgumentException("Read bounds");
   byte[] p=path.getBytes(StandardCharsets.UTF_8);
-  return ByteBuffer.allocate(p.length+4).order(ByteOrder.LITTLE_ENDIAN).putShort((short)0).putShort((short)64).put(p).array();
+  return ByteBuffer.allocate(p.length+4).order(ByteOrder.LITTLE_ENDIAN).putShort((short)offset).putShort((short)count).put(p).array();
  }
  public static byte[] write(String path,byte[] value) {
   // Explicit profile, heat and bounded native lantern commands; no tables or firmware writes.
