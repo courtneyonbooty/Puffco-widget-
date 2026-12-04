@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 21,
-  "versionName": "0.12.0",
+  "versionCode": 22,
+  "versionName": "0.12.1",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.12.0.apk",
-  "sha256": "046c24b37b5c22d64ca032aaf37b806c2184ff579e2a38327e24665f97182389",
-  "sizeBytes": 916232,
-  "releaseNotes": "Puffco+ 0.12.0\n\u2022 Cleaner main tabs with no generic page headings; one connection control in the Control header.\n\u2022 Grouped Settings with full Appearance catalogs, preferences, updates, device information, Backups & restore and Diagnostics.\n\u2022 Curve style is preserved; Keyframes, options and details collapse below the graph.\n\u2022 Updated eight-size widgets: less duplicated text, elapsed/total captions, no offline curve panels, and Disconnected text only on 2\u00d72.\n\u2022 Persisted master Stealth overrides app LED effects, cancels callbacks/Lantern and checks native Stealth plus zero global brightness. Physical blackout, charging/status LEDs and Candle flicker still need testing on your device.\n\u2022 Existing profiles, curve history, settings and app-update signing identity are preserved.\nInstall over the existing app; do not uninstall.",
-  "publishedAt": "2026-12-04T12:22:23.085414+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.12.1.apk",
+  "sha256": "812451ab6b0ac3260d17b6f085a79799fa8d03c5dab0efb1c1691525986c82de",
+  "sizeBytes": 920328,
+  "releaseNotes": "Puffco+ 0.12.1\n\u2022 Compact Control header, grouped Settings cards, smaller profile rows, analytics summary cards and navigation icons.\n\u2022 Offline app and widget headers no longer show cached device names. Connected identity is read from the device; unavailable names and model badges remain blank.\n\u2022 Removed the repeated profile name from widget centres. Saved favourites are dimmed and labelled Saved on phone while offline.\n\u2022 Favourite slots now support device profiles or saved custom curves. Curves remain app-managed and use the existing runner; a compatible prepared device profile is required before starting.\n\u2022 Connected portrait, tall and wide widgets show the selected curve and real running progress. Graphs disappear on disconnect.\n\u2022 Existing settings, data, device controls and signing identity are preserved.\nPhysical-device validation of live identity, curve-favourite execution, layout fit and LED output is still required.\nInstall over the existing app; do not uninstall.",
+  "publishedAt": "2026-12-04T14:36:10.858151+00:00"
 }

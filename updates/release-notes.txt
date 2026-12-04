@@ -1,8 +1,9 @@
-Puffco+ 0.12.0
-• Cleaner main tabs with no generic page headings; one connection control in the Control header.
-• Grouped Settings with full Appearance catalogs, preferences, updates, device information, Backups & restore and Diagnostics.
-• Curve style is preserved; Keyframes, options and details collapse below the graph.
-• Updated eight-size widgets: less duplicated text, elapsed/total captions, no offline curve panels, and Disconnected text only on 2×2.
-• Persisted master Stealth overrides app LED effects, cancels callbacks/Lantern and checks native Stealth plus zero global brightness. Physical blackout, charging/status LEDs and Candle flicker still need testing on your device.
-• Existing profiles, curve history, settings and app-update signing identity are preserved.
+Puffco+ 0.12.1
+• Compact Control header, grouped Settings cards, smaller profile rows, analytics summary cards and navigation icons.
+• Offline app and widget headers no longer show cached device names. Connected identity is read from the device; unavailable names and model badges remain blank.
+• Removed the repeated profile name from widget centres. Saved favourites are dimmed and labelled Saved on phone while offline.
+• Favourite slots now support device profiles or saved custom curves. Curves remain app-managed and use the existing runner; a compatible prepared device profile is required before starting.
+• Connected portrait, tall and wide widgets show the selected curve and real running progress. Graphs disappear on disconnect.
+• Existing settings, data, device controls and signing identity are preserved.
+Physical-device validation of live identity, curve-favourite execution, layout fit and LED output is still required.
 Install over the existing app; do not uninstall.
