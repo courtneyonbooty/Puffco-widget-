@@ -348,7 +348,7 @@ public final class MainActivity extends Activity {
         add(linearLayout, linearLayoutRow2, 0);
         LinearLayout linearLayoutRow3 = row();
         linearLayoutRow3.addView(text("Favourites", 16, this.palette.ink), new LinearLayout.LayoutParams(0, -2, 1.0f));
-        Button editFav=button("Edit");editFav.setTextSize(12);linearLayoutRow3.addView(editFav,new LinearLayout.LayoutParams(dp(54),dp(48)));editFav.setOnClickListener(v->editFavourites());add(linearLayout, linearLayoutRow3, 0);
+        android.widget.ImageButton editFav=new android.widget.ImageButton(this);editFav.setImageResource(R.drawable.ic_edit);editFav.setImageTintList(ColorStateList.valueOf(palette.secondary));editFav.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x22555555),null,Ui.shape(this,0xffffffff,24,0)));editFav.setPadding(dp(13),dp(13),dp(13),dp(13));editFav.setContentDescription("Edit favourites");editFav.setTooltipText("Edit favourites");linearLayoutRow3.addView(editFav,new LinearLayout.LayoutParams(dp(48),dp(48)));editFav.setOnClickListener(v->editFavourites());add(linearLayout, linearLayoutRow3, 0);
         this.quickProfiles = Ui.row(this);
         add(linearLayout, this.quickProfiles, 0);
         this.start = Ui.button(this, "Reconnect", true);
