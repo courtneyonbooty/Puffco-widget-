@@ -1,8 +1,8 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.11.5. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.11.6. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.5.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.6.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
 
 ## Curve editor, named widgets and analytics (0.11.2)
 
@@ -105,3 +105,12 @@ Peak Pro and Proxy outline badges appear in titled widgets and the Control heade
 Compact and tall widgets use the approved profile/progress layout, centred temperature text and no Profiles/Open app footer. Tap a non-control background area to open Control. Very small allocations retain their smaller fallback. Target-entry decimal and device badge fixes remain.
 
 Thermal Flow uses measured temperature, fixed blue/red scale, peak handling and a ten-second app breathing finish. Settings include an optional experimental transient device LED output. Enable before starting a curve. This reads/backups the current /p/app/thc/colr program, sends bounded solid CBOR colours during active curve states, and attempts restoration. It does not stream writes to saved profile flash or change heater safety limits. Device writes/restore are not physically verified; post-session blue breathing remains app-only. Experimental output defaults OFF. Acknowledgement is not a visual compatibility test. The measured graph overlay is now optional and defaults OFF; the planned curve and moving indicator remain.
+
+## 0.11.6 lighting, style and navigation corrections
+Structured lantern programs are supported separately from the curve LED path. Device lighting includes colour selection, native breathing/circling, timer/readback and warm-yellow shortcuts. Candle flicker uses app-driven transient solid colours while connected and stops its updates when heating begins or the connection is lost. Its device timer still bounds the lamp duration. Legacy 8-byte lamps keep their original controls; candle is unavailable there.
+
+Curve graph skins and axis ranges no longer switch when Thermal Flow becomes active. Device LED output is sent by a bounded worker stage rather than inside snapshot publication, with continuous retargeted colour fades. The one-off curve stop reported by the owner has not been reproduced; timing/temperature checks remain intact and End origins are recorded.
+
+Displayed profiles can be edited under Settings → Main page · displayed profiles. Circle effects include Match app theme and Classic White. Explicit custom/theme/white choices apply consistently to app and widget rather than being overwritten by an active device profile. App/widget theme selection does not command device LEDs. Tab transitions use tab-order direction in both directions and respect Reduced motion.
+
+The owner confirmed curve-matched device colours on 0.11.5. New lantern appearances, smoother physical fades and native navigation layouts still need on-device visual verification for this release. Host tests and readback logic are not visual confirmation.

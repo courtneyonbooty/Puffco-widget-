@@ -230,15 +230,17 @@ public final class LightingActivity extends Activity {
         Ui.add(linearLayoutColumn, linearLayoutRow, 8);
         Ui.add(linearLayoutColumn, Ui.text(this, "Device animation", 16, paletteColors.ink), 20);
         final Spinner spinner = new Spinner(this);
-        spinner.setAdapter((SpinnerAdapter) new ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, new String[]{"Solid", "Breathing", "Circling"}));
-        spinner.setSelection(Math.max(0, Math.min(2, Store.prefs(this).getInt("device_light_effect", 0))));
+        spinner.setAdapter((SpinnerAdapter) new ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, new String[]{"Solid", "Breathing", "Circling", "Candle flicker"}));
+        spinner.setSelection(Math.max(0, Math.min(3, Store.prefs(this).getInt("device_light_effect", 0))));
         Ui.add(linearLayoutColumn, spinner, 8);
         Ui.add(linearLayoutColumn, Ui.text(this, "Sleep timer", 16, paletteColors.ink), 20);
         this.sleepTimer = new Spinner(this);
         this.sleepTimer.setAdapter((SpinnerAdapter) new ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, new String[]{"1 minute", "5 minutes", "10 minutes", "30 minutes", "60 minutes"}));
         this.sleepTimer.setSelection(Math.max(0, Math.min(4, Store.prefs(this).getInt("device_light_timer", 2))));
         Ui.add(linearLayoutColumn, this.sleepTimer, 8);
-        Ui.add(linearLayoutColumn, Ui.text(this, "Runs on the device with the chosen sleep timer. An unlimited timer is not verified. The effect can continue after Bluetooth disconnects. Applying a light never starts heating. Firmware support varies; changes must be read back before confirmation.", 14, paletteColors.secondary), 16);
+        Ui.add(linearLayoutColumn, Ui.text(this, "Breathing runs natively; Candle flicker uses the connected app and pauses if the connection is lost. Uses the chosen device sleep timer. An unlimited timer is not verified. The effect can continue after Bluetooth disconnects. Applying a light never starts heating. Firmware support varies; changes must be read back before confirmation.", 14, paletteColors.secondary), 16);
+        Button warm=Ui.button(this,"Warm yellow · breathing",false);Ui.add(linearLayoutColumn,warm,12);warm.setOnClickListener(v->{editText.setText("#FFB347");spinner.setSelection(1);});
+        Button candle=Ui.button(this,"Warm candle · flicker",false);Ui.add(linearLayoutColumn,candle,8);candle.setOnClickListener(v->{editText.setText("#FFB347");spinner.setSelection(3);});
         this.applyLight = Ui.button(this, "Apply to device", true);
         this.offLight = Ui.button(this, "Turn lantern off", false);
         Ui.add(linearLayoutColumn, this.applyLight, 20);
@@ -301,8 +303,9 @@ public final class LightingActivity extends Activity {
         Ui.add(this.body, Ui.text(this, "These effects change the app circle and widget palette. They do not control device LEDs.", 14, paletteColors.secondary), 12);
         this.preview = new SessionRing(this);
         this.body.addView(this.preview, new LinearLayout.LayoutParams(-1, Ui.dp(this, 240.0f)));
-        this.preview.preview(Experience.selected(this));
+        if(Store.prefs(this).getString("accent_source","device").equals("experience"))this.preview.preview(Experience.selected(this));else this.preview.update(PeakService.snapshot(this));
         this.preview.running(this.resumed);
+        for(String option:new String[]{"Match app theme","Classic White"}){Button b=Ui.button(this,option,false);Ui.add(this.body,b,8);b.setOnClickListener(v->{Store.prefs(this).edit().putString("accent_source",option.equals("Classic White")?"white":"theme").apply();preview.preview(null);preview.update(PeakService.snapshot(this));PeakWidget.updateAll(this);});}
         Iterator<Experience> it = Experience.library(this).iterator();
         while (it.hasNext()) {
             final Experience next = it.next();
@@ -423,7 +426,7 @@ public final class LightingActivity extends Activity {
         }
         int selectedItemPosition = spinner.getSelectedItemPosition();
         Store.prefs(this).edit().putString("device_light_color", strTrim).putInt("device_light_effect", selectedItemPosition).putInt("device_light_timer", this.sleepTimer.getSelectedItemPosition()).apply();
-        sendLight("light_apply", Color.parseColor(strTrim), new int[]{1, 5, 7}[selectedItemPosition]);
+        sendLight("light_apply", Color.parseColor(strTrim), new int[]{1, 5, 7, 101}[selectedItemPosition]);
     }
 
     void m76lambda$showDevice$4$comzeuspeakwidgetLightingActivity(View view) {

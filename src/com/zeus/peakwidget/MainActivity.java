@@ -357,14 +357,6 @@ public final class MainActivity extends Activity {
         add(linearLayout, linearLayoutRow2, 0);
         LinearLayout linearLayoutRow3 = row();
         linearLayoutRow3.addView(text("Favourites", 16, this.palette.ink), new LinearLayout.LayoutParams(0, -2, 1.0f));
-        Button button = button("Edit");
-        linearLayoutRow3.addView(button, new LinearLayout.LayoutParams(dp(64.0f), dp(48.0f)));
-        button.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m98lambda$buildControl$5$comzeuspeakwidgetMainActivity(view);
-            }
-        });
         add(linearLayout, linearLayoutRow3, 0);
         this.quickProfiles = Ui.row(this);
         add(linearLayout, this.quickProfiles, 0);
@@ -489,6 +481,7 @@ public final class MainActivity extends Activity {
 
     private void buildSettings(LinearLayout linearLayout) {
         heading(linearLayout, "Settings");
+        Button mainDisplay=button("Main page · displayed profiles");add(linearLayout,mainDisplay,12);mainDisplay.setOnClickListener(v->editFavourites());
         Button button = button("App themes & curve styles");
         add(linearLayout, button, 16);
         button.setOnClickListener(new View.OnClickListener() {
@@ -751,7 +744,8 @@ public final class MainActivity extends Activity {
     }
 
     private void handlePage(Intent intent) {
-        String requested=intent.getStringExtra("page");if("analytics".equals(requested)||"curves".equals(requested)){intent.removeExtra("page");startActivity(new Intent(this,"analytics".equals(requested)?AnalyticsActivity.class:CurveHubActivity.class));return;}
+        incomingTab=intent.getIntExtra("_tab_from",-1);intent.removeExtra("_tab_from");
+        String requested=intent.getStringExtra("page");if("analytics".equals(requested)||"curves".equals(requested)){intent.removeExtra("page");TabMotion.open(this,new Intent(this,"analytics".equals(requested)?AnalyticsActivity.class:CurveHubActivity.class),incomingTab>=0?incomingTab:(selectedPage==0?0:selectedPage==1?2:4),TabMotion.index(requested),false);incomingTab=-1;return;}
         String stringExtra = intent.getStringExtra("page");
         intent.removeExtra("page");
         int i = 1;
@@ -844,7 +838,7 @@ public final class MainActivity extends Activity {
   boolean pending=!s.pending.isEmpty(),ending=s.curveActive||SessionControl.end(s.connected,live,s.state),heatPending=s.pending.equals(PeakService.CURVE_START)||s.pending.equals(PeakService.START)||s.pending.equals(PeakService.END);start.setText(ending&&!heatPending?"End":pending?(s.pending.equals(PeakService.START)?"Starting…":s.pending.equals(PeakService.END)?"Ending…":"Updating…"):ending?"End":s.connected?"Start":s.busy?"Connecting…":"Reconnect");start.setEnabled((ending&&!heatPending)||!pending&&(ending||(s.connected?(live&&!s.busy&&Protocol.idle(s.state)&&p.valid):!s.busy)));if(start.getText().toString().equals("Start")&&Store.prefs(this).getBoolean("hold_start",false))start.setText("Hold to start");start.setContentDescription(start.getText());refresh.setEnabled(live&&!s.busy);
   if(startDialog!=null&&startDialog.isShowing()&&(!live||s.busy||!Protocol.idle(s.state)))startDialog.dismiss();
   String msg=s.curveActive?s.curveName+" · "+s.curveStatus:s.message;if(msg.isEmpty()&&!live)msg=Store.prefs(this).getString("last_message","");if(msg.equals("Disconnected")||msg.startsWith("Connected.")||msg.startsWith("Selected ")||msg.contains("Chamber may still be hot")||msg.startsWith("Heat cycle ended")||msg.startsWith("Device reports an active"))msg="";message.setText(msg);message.setVisibility(msg.isEmpty()?View.GONE:View.VISIBLE);
-  boolean f=Store.fahrenheit(this);StringBuilder signature=new StringBuilder(s.selected+":"+s.state+":"+live+":"+s.busy+":"+f+Arrays.toString(Store.favourites(this)));for(Store.Profile x:s.profiles)signature.append(x.name).append(x.temp).append(x.duration).append(x.valid);if(!signature.toString().equals(lastSignature)){lastSignature=signature.toString();profiles.removeAllViews();quickProfiles.removeAllViews();favouriteProfiles.removeAllViews();for(Store.Profile x:s.profiles)addProfile(profiles,x,s);int[] favourites=Store.favourites(this);for(int slot:favourites){addTile(quickProfiles,s.profiles[slot],s);addProfile(favouriteProfiles,s.profiles[slot],s);}if(favourites.length==0)add(favouriteProfiles,text("Add up to three saved profiles.",14,palette.secondary),8);if(favourites.length==0)add(quickProfiles,text("Choose profiles with Edit.",14,palette.secondary),8);}
+  boolean f=Store.fahrenheit(this);StringBuilder signature=new StringBuilder(s.selected+":"+s.state+":"+live+":"+s.busy+":"+f+Arrays.toString(Store.favourites(this)));for(Store.Profile x:s.profiles)signature.append(x.name).append(x.temp).append(x.duration).append(x.valid);if(!signature.toString().equals(lastSignature)){lastSignature=signature.toString();profiles.removeAllViews();quickProfiles.removeAllViews();favouriteProfiles.removeAllViews();for(Store.Profile x:s.profiles)addProfile(profiles,x,s);int[] favourites=Store.favourites(this);for(int slot:favourites){addTile(quickProfiles,s.profiles[slot],s);addProfile(favouriteProfiles,s.profiles[slot],s);}if(favourites.length==0)add(favouriteProfiles,text("Add up to three saved profiles.",14,palette.secondary),8);if(favourites.length==0)add(quickProfiles,text("Choose displayed profiles in Settings.",14,palette.secondary),8);}
  }
 
     private void reorder() {
@@ -898,7 +892,9 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private int incomingTab=-1;
     private void showPage(int i) {
+        int previousTab=incomingTab>=0?incomingTab:(selectedPage==0?0:selectedPage==1?2:4);incomingTab=-1;
         int next=Math.max(0,Math.min(2,i));
         if(!returningBack && next!=selectedPage){pageHistory.push(selectedPage);while(pageHistory.size()>30)pageHistory.removeLast();}
 
@@ -915,6 +911,8 @@ public final class MainActivity extends Activity {
             i2++;
         }
         int i3 = this.selectedPage == 0 ? 0 : this.selectedPage == 1 ? 2 : 4;
+        for(ScrollView page:pages){page.animate().cancel();page.setTranslationX(0);}
+        TabMotion.page(this,null,pages[selectedPage],previousTab,i3);
         String[] strArr = {"Control", "Curves", "Profiles", "Analytics", "Settings"};
         int i4 = 0;
         while (i4 < 5) {
@@ -1032,9 +1030,9 @@ public final class MainActivity extends Activity {
 
     void m89lambda$build$3$comzeuspeakwidgetMainActivity(int i, View view) {
         if (i == 1) {
-            startActivity(new Intent(this, (Class<?>) CurveHubActivity.class));
+            TabMotion.open(this,new Intent(this,CurveHubActivity.class),selectedPage==0?0:selectedPage==1?2:4,1,false);
         } else {
-            if(i==3)startActivity(new Intent(this,AnalyticsActivity.class));else showPage(i==0?0:i==2?1:2);
+            if(i==3)TabMotion.open(this,new Intent(this,AnalyticsActivity.class),selectedPage==0?0:selectedPage==1?2:4,3,false);else showPage(i==0?0:i==2?1:2);
         }
     }
 
@@ -1053,7 +1051,7 @@ public final class MainActivity extends Activity {
             return;
         }
         try {
-            startForegroundService(new Intent(this, (Class<?>) PeakService.class).setAction("light_apply").putExtra("color", Color.parseColor(Store.prefs(this).getString("device_light_color", "#EAB87C"))).putExtra("effect", new int[]{1, 5, 7}[Math.max(0, Math.min(2, Store.prefs(this).getInt("device_light_effect", 0)))]).putExtra("sleep_seconds", new int[]{60, 300, 600, 1800, 3600}[Math.max(0, Math.min(4, Store.prefs(this).getInt("device_light_timer", 2)))]));
+            startForegroundService(new Intent(this, (Class<?>) PeakService.class).setAction("light_apply").putExtra("color", Color.parseColor(Store.prefs(this).getString("device_light_color", "#FFB347"))).putExtra("effect", new int[]{1, 5, 7, 101}[Math.max(0, Math.min(3, Store.prefs(this).getInt("device_light_effect", 1)))]).putExtra("sleep_seconds", new int[]{60, 300, 600, 1800, 3600}[Math.max(0, Math.min(4, Store.prefs(this).getInt("device_light_timer", 2)))]));
         } catch (Exception e) {
             toast("Choose a valid colour in Device lighting");
         }

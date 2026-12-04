@@ -55,7 +55,7 @@ public final class PeakService extends Service {
     static final String TARGET_SET = "target_set";
     static volatile PeakService instance;
     static final SessionTrace trace = new SessionTrace();
-    private ThermalBridge thermal;private byte[] thermalOriginal;private boolean thermalOutputFailed,runtimeLightingOwned;
+    private ThermalBridge thermal;private byte[] thermalOriginal;private java.util.concurrent.ScheduledFuture<?> candleTask;private int candleRgb,candleCap;private long candleStarted;private boolean thermalOutputFailed,runtimeLightingOwned;
     private android.content.SharedPreferences.OnSharedPreferenceChangeListener thermalPreferences;
     private BleClient ble;
     private int connectionGeneration;
@@ -348,7 +348,7 @@ public final class PeakService extends Service {
     private void end() throws Exception {
         if (this.curve != null && this.curve.active) {
             this.curve.active = false;
-            this.curve.status = "Aborted";
+            this.curve.status = "Stopped · End requested";
             releaseCurve();
         }
         requireConnection();
@@ -452,8 +452,12 @@ public final class PeakService extends Service {
         }
     }
 
+    private byte[] readLamp(final String path)throws Exception{return LightingRead.collect(new LightingRead.Io(){public boolean idle()throws Exception{return state.connected&&!endQueued.get()&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}public byte[] read(int offset,int count)throws Exception{return ble.readAt(path,offset,count);}});}
+    private void cancelCandle(){if(candleTask!=null)candleTask.cancel(false);candleTask=null;}
+    private void candleFrame(){candleTask=null;if(stopping||!state.connected||endQueued.get()||startQueued.get()||state.stealth==1||SystemClock.elapsedRealtime()>=state.lanternUntil)return;
+      try{if(!Protocol.idle(Protocol.u8(ble.read(Protocol.STATE))))return;double t=(SystemClock.elapsedRealtime()-candleStarted)/1000d;double level=.72+.17*Math.sin(t*3.1)+.08*Math.sin(t*7.7+.4);ble.lanternSolid(ThermalPalette.scale(candleRgb,level*candleCap/255d));candleTask=worker.schedule(this::candleFrame,350,java.util.concurrent.TimeUnit.MILLISECONDS);}catch(Exception e){state.lighting="Candle animation paused · "+rootMessage(e);publish();}}
     private void lighting(boolean z, int i, int i2, int i3) throws Exception {
-        if(thermal!=null)thermal.manual();runtimeLightingOwned=false;
+        cancelCandle();if(thermal!=null)thermal.manual();runtimeLightingOwned=false;
         requireConnection();
         poll();
         if (this.state.busy || !this.state.fresh() || !Protocol.idle(this.state.state)) {
@@ -498,11 +502,14 @@ public final class PeakService extends Service {
                 }
             }
             try {
-                float fApply = DeviceLights.apply(io, i, i2, i3);
+                byte[] lanternHeader=ble.read(DeviceLights.COLOR);
+                float fApply;
+                if(lanternHeader.length==8&&DeviceLights.supported(lanternHeader)){if(i2==101)throw new IllegalStateException("Choose Breathing on this legacy lighting firmware");fApply=DeviceLights.apply(io,i,i2,i3);}
+                else fApply=LanternControl.apply(new LanternControl.Io(){public boolean idle()throws Exception{return !endQueued.get()&&state.connected&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}public byte[] readAll(String path)throws Exception{if(RuntimeLightProgram.PATH.equals(path)&&thermalOriginal!=null&&LampCbor.nativeTemplate(thermalOriginal))return thermalOriginal.clone();byte[] data=readLamp(path);if(RuntimeLightProgram.PATH.equals(path)&&!LampCbor.nativeTemplate(data))return readLamp("/u/app/hc/"+state.selected+"/colr");return data;}public byte[] read(String path)throws Exception{return ble.read(path);}public void program(byte[] data)throws Exception{ble.lanternProgram(data,()->state.connected&&!endQueued.get()&&!stopping);}public void write(String path,byte[] data)throws Exception{if(!idle())throw new IllegalStateException("Lantern interrupted");ble.write(path,data);}},i,i2,i3,Store.prefs(this).getInt("device_brightness_cap",128));
                 this.state.stealth = 0;
                 this.state.lanternUntil = SystemClock.elapsedRealtime() + ((long) (fApply * 1000.0f));
                 this.state.lanternColor = (16777215 & i) | (-16777216);
-                this.state.lighting = LightCodec.description(DeviceLights.color(i, i2));
+                this.state.lighting = (i2==101?"Candle flicker":i2==5?"Breathing":i2==7?"Circling":"Solid");if(i2==101){candleRgb=i;candleCap=Store.prefs(this).getInt("device_brightness_cap",128);candleStarted=SystemClock.elapsedRealtime();candleTask=worker.schedule(this::candleFrame,350,java.util.concurrent.TimeUnit.MILLISECONDS);}
             } catch (Exception e) {
                 if (iU8 == 1 && !this.endQueued.get() && Protocol.idle(Protocol.u8(this.ble.read(Protocol.STATE)))) {
                     this.ble.write("/u/app/ui/stlm", new byte[]{1});
@@ -830,7 +837,7 @@ public final class PeakService extends Service {
 
     static void request(Context context, String str, int i) {
         try {
-            context.startForegroundService(new Intent(context, (Class<?>) PeakService.class).setAction(str).putExtra("slot", i));
+            context.startForegroundService(new Intent(context, (Class<?>) PeakService.class).setAction(str).putExtra("origin",context.getClass().getSimpleName()).putExtra("slot", i));
         } catch (Exception e) {
             Toast.makeText(context, "Open Puffco+ to reconnect first", 1).show();
         }
@@ -1088,7 +1095,7 @@ public final class PeakService extends Service {
             throw new IllegalStateException("Back up and prepare the selected profile before starting");
         }
         if(runtimeLightingOwned&&thermalOriginal!=null&&state.connected&&!endQueued.get())try{ble.restoreRuntimeLight(thermalOriginal,()->state.connected&&!endQueued.get()&&!stopping);}catch(Exception lightingRestore){state.thermalLighting="Prior LED restore unconfirmed; heating remains available";}
-        runtimeLightingOwned=false;thermalOriginal=null;thermalOutputFailed=false;
+        cancelCandle();runtimeLightingOwned=false;thermalOriginal=null;thermalOutputFailed=false;
         if(Store.prefs(this).getBoolean("thermal_device_experimental",false)&&Store.prefs(this).getBoolean("thermal_flow",false))try{
             thermalOriginal=LightingRead.collect(new LightingRead.Io(){public boolean idle()throws Exception{return !endQueued.get()&&state.connected&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}public byte[] read(int offset,int count)throws Exception{return ble.readAt(RuntimeLightProgram.PATH,offset,count);}});
             if(!RuntimeLightProgram.structured(thermalOriginal))thermalOriginal=null;
@@ -1349,7 +1356,7 @@ public final class PeakService extends Service {
         if (this.ble != null) {
             this.ble.close();
         }
-        this.worker.shutdownNow();
+        cancelCandle();this.worker.shutdownNow();
         PeakWidget.updateAll(this);
         if(thermal!=null)thermal.close();if(thermalPreferences!=null)Store.prefs(this).unregisterOnSharedPreferenceChangeListener(thermalPreferences);
         super.onDestroy();
@@ -1367,6 +1374,7 @@ public final class PeakService extends Service {
             return 2;
         }
         final String action = intent.getAction();
+        if(END.equals(action))Store.prefs(this).edit().putString("last_curve_stop","End requested at "+System.currentTimeMillis()+" · "+intent.getStringExtra("origin")).apply();
         final int intExtra = intent.getIntExtra("slot", -1);
         if (action == null) {
             return 2;

@@ -1,3 +1,3 @@
-Puffco+ 0.11.5
+Puffco+ 0.11.6
 
-Redesigned compact/large widgets with centred temperature, expanded profile, session-progress bar and elapsed/countdown. Removed Profiles/Open app footers. Integrated curve startup confirmation and Back navigation fixes. Thermal Flow includes measured red/blue app visuals and optional experimental transient device LED sync. Physical LED operation requires visual verification; post-session blue breathing remains app-only. Previous icon and one-decimal input fixes retained.
+Fixed structured Device lighting and Lantern controls, with warm-yellow breathing and connected candle flicker. Added smoother curve-colour fades and kept selected graph skins during playback. Moved main-page profile editing to Settings. Added Match app theme and Classic White circle styles shared by app/widget. Fixed tab transition direction. Lighting output is queued separately from snapshot rendering; heating safety checks remain intact. New physical lantern effects still need visual confirmation.

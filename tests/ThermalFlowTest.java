@@ -18,7 +18,7 @@ public final class ThermalFlowTest {
   f=ready();f.capability=new ThermalFlow.Capability(ThermalFlow.Tier.TRANSIENT_COLOR_BRIGHTNESS,"TEST ONLY","fixture",true,true,true,true);io=new Io();f.tick(0,1,s(0,260));f.flush(4000,s(0,260),io);ok(io.writes==0,"stale queued frame is dropped");
   f=ready();f.capability=new ThermalFlow.Capability(ThermalFlow.Tier.STATIC_COLOR,"TEST ONLY","fixture",true,true,true,true);io=new Io();for(long at=0;at<3000;at+=50){f.tick(at,1,s(at,250+at/150d));f.flush(at,s(at,250+at/150d),io);}ok(io.writes<=3&&io.configs==0,"static fallback bounded to one write per second");
   f=ready();for(long at=0;at<1500;at+=100)f.tick(at,1,s(at,295));for(long at=1500;at<=5000;at+=100){double elapsed=43+(at-1500)/3500d*23;double temp=290-(at-1500)/3500d*20;f.tick(at,elapsed,s(at,temp));}ok(f.peakEvents()==1,"A cooling-only pass through the second target is not a reheating peak");
-  f=ready();f.experimental=true;io=new Io();for(long at=0;at<2100;at+=50){f.tick(at,1,s(at,240+at/50d));f.flush(at,s(at,240+at/50d),io);}ok(io.writes==3,"experimental transient frames capped to one per 700ms");f.experimental=false;f.cancel("Disabled");f.flush(2200,s(2200,260),io);ok(io.restores==1,"disabling experimental output still restores original");
+  f=ready();f.experimental=true;io=new Io();for(long at=0;at<2100;at+=50){f.tick(at,1,s(at,240+at/50d));f.flush(at,s(at,240+at/50d),io);}ok(io.writes<=9&&io.writes>3,"experimental transient frames capped to four per second");f.experimental=false;f.cancel("Disabled");f.flush(2200,s(2200,260),io);ok(io.restores==1,"disabling experimental output still restores original");
   System.out.println("PASS: "+n+" Thermal Flow mapping, peak, lifecycle, capability and queue assertions");
  }
 }

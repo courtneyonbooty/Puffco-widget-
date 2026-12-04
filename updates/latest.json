@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 17,
-  "versionName": "0.11.5",
+  "versionCode": 18,
+  "versionName": "0.11.6",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.5.apk",
-  "sha256": "396e8c2b9a2a0b85809a5fa0e9882252ad4185ea66fc5a169bffee7764f01f48",
-  "sizeBytes": 891136,
-  "releaseNotes": "Puffco+ 0.11.5\n\nRedesigned compact/large widgets with centred temperature, expanded profile, session-progress bar and elapsed/countdown. Removed Profiles/Open app footers. Integrated curve startup confirmation and Back navigation fixes. Thermal Flow includes measured red/blue app visuals and optional experimental transient device LED sync. Physical LED operation requires visual verification; post-session blue breathing remains app-only. Previous icon and one-decimal input fixes retained.",
-  "publishedAt": "2026-12-04T02:18:39.123981+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.6.apk",
+  "sha256": "e16b6bb6f929a07183038345a8e200e360bcabce54ccd3df05e7e353761c2162",
+  "sizeBytes": 903716,
+  "releaseNotes": "Puffco+ 0.11.6\n\nFixed structured Device lighting and Lantern controls, with warm-yellow breathing and connected candle flicker. Added smoother curve-colour fades and kept selected graph skins during playback. Moved main-page profile editing to Settings. Added Match app theme and Classic White circle styles shared by app/widget. Fixed tab transition direction. Lighting output is queued separately from snapshot rendering; heating safety checks remain intact. New physical lantern effects still need visual confirmation.",
+  "publishedAt": "2026-12-04T02:53:22.479660+00:00"
 }
