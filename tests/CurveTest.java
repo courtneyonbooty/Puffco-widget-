@@ -1,7 +1,7 @@
 package com.zeus.peakwidget;
 public final class CurveTest {
  static int checks;static void ok(boolean value){checks++;if(!value)throw new AssertionError("Curve check "+checks);}static void bad(Runnable r){boolean failed=false;try{r.run();}catch(IllegalArgumentException e){failed=true;}ok(failed);}
- static final class Io implements CurveRunner.Io{int writes,ends;float target=246;boolean cancel,reject,freeze,confirmStop=true;public boolean cancelled(){return cancel;}public boolean stopped(){return ends>0&&confirmStop;}public float setTarget(float value){writes++;if(!freeze)target=value;return reject?Float.NaN:value;}public void end(){ends++;}}
+ static final class Io implements CurveRunner.Io{int writes,ends;float target=260;float bowl=Float.NaN;public float measured(){return bowl;}boolean cancel,reject,freeze,confirmStop=true;public boolean cancelled(){return cancel;}public boolean stopped(){return ends>0&&confirmStop;}public float setTarget(float value){writes++;if(!freeze)target=value;return reject?Float.NaN:value;}public void end(){ends++;}}
  public static void main(String[] args)throws Exception{
  for(HeatCurve c:HeatCurve.presets()){c.validate();for(float t=0;t<=c.duration();t+=.1f){float value=c.at(t);ok(value>=HeatCurve.MIN&&value<=HeatCurve.MAX);}for(int i=0;i<c.time.length;i++)ok(c.at(c.time[i])==c.temp[i]);}
  HeatCurve c=new HeatCurve();c.time=new float[]{0,18,60};c.temp=new float[]{260,245,230};ok(Math.abs(c.at(9)-252.5f)<.001f);c.mode="Hold";ok(c.at(17)==260&&c.at(18)==245);c.mode="Linear";HeatCurve copy=c.copy();copy.temp[0]=240;ok(c.temp[0]==260);HeatCurve draft=c.copy();draft.name="";bad(draft::validate);ok(draft.at(18)==245);
@@ -20,6 +20,12 @@ public final class CurveTest {
  ok(Protocol.duration(Protocol.restoreDurationLike(DeviceLights.seconds(60),130))==130);byte[] integer={60,0,0,0};ok(Protocol.duration(Protocol.restoreDurationLike(integer,130))==130);
  io=new Io();io.confirmStop=false;r=new CurveRunner(c,0,0);for(int i=1;i<100&&r.active;i++)r.tick(i*700,8,0,(i-1)*.7f,true,io.target,io);ok(!r.active&&r.status.startsWith("Stopping"));
  io=new Io();r=new CurveRunner(c,0,0);r.tick(700,7,0,0,true,260,io);r.tick(1400,7,0,0,true,260,io);ok(r.elapsed==0&&io.writes==0);r.tick(2100,8,0,0,true,260,io);ok(r.elapsed==0&&r.started);
+ io=new Io();r=new CurveRunner(c,0,0);r.tick(700,5,0,0,true,Float.NaN,io);ok(r.active&&!r.started&&io.ends==0);r.tick(1400,7,0,0,true,Float.NaN,io);ok(r.active&&!r.started);r.tick(2100,7,0,0,true,260,io);ok(r.active);r.tick(2800,8,0,0,true,260,io);ok(r.started);
+ io=new Io();r=new CurveRunner(c,0,0);r.initialMeasured=25;io.bowl=25;for(int at=700;at<17000&&r.active;at+=700)r.tick(at,7,0,0,true,260,io);ok(!r.active&&io.ends==1&&r.failure.contains("did not rise")&&io.writes==0);
+ io=new Io();r=new CurveRunner(c,0,0);r.initialMeasured=25;io.bowl=25;r.tick(700,8,0,0,true,260,io);ok(!r.started&&io.writes==0);io.bowl=250;r.tick(1400,8,0,0,true,260,io);ok(r.started);
+ io=new Io();r=new CurveRunner(c,0,0);r.tick(700,8,0,0,true,Float.NaN,io);r.tick(1400,8,0,0,true,Float.NaN,io);ok(r.active&&!r.started&&io.writes==0);r.tick(2100,8,0,0,true,260,io);ok(r.started&&io.ends==0);
+ io=new Io();r=new CurveRunner(c,0,0);for(int at=700;at<=4900&&r.active;at+=700)r.tick(at,8,0,0,true,Float.NaN,io);ok(!r.active&&io.ends==1&&io.writes==0);
+ io=new Io();r=new CurveRunner(c,0,0);r.lastTick=65000;r.tick(65700,8,0,0,true,Float.NaN,io);ok(!r.active&&io.ends==1&&r.failure.contains("Warm-up"));
  System.out.println("PASS: "+checks+" curve, wire and actual-trace checks");
  }
 }

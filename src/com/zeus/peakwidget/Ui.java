@@ -82,6 +82,19 @@ final class Ui {
         linearLayout.addView(view, layoutParams);
     }
 
+    /** Shared tab chrome: selected fill only, matching the Control screen. */
+    static void navigationRow(LinearLayout row) {
+        Context c=row.getContext();row.setPadding(dp(c,8),dp(c,8),dp(c,8),dp(c,8));
+        for(int i=0;i<row.getChildCount();i++){
+            Button b=(Button)row.getChildAt(i);b.setBackground(navigation(c));
+            b.setTextSize(12);b.setPadding(dp(c,3),0,dp(c,3),0);b.setMaxLines(1);
+            b.setTextColor(b.isSelected()?colors(c).ink:colors(c).secondary);
+            b.setContentDescription(b.getText()+" tab"+(b.isSelected()?", selected":""));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(c,48),1);
+            lp.setMargins(dp(c,4),0,dp(c,4),0);b.setLayoutParams(lp);
+        }
+    }
+
     static Drawable navigation(Context context) {
         ThemeSpec.Palette paletteColors = colors(context);
         StateListDrawable stateListDrawable = new StateListDrawable();

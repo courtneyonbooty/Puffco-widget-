@@ -73,6 +73,7 @@ final class BleClient {
   } finally {if(response==f)response=null;operation=null;}
  }
  byte[] read(String path)throws Exception{return send(0x10,Protocol.read(path));}
+ byte[] readAt(String path,int offset,int count)throws Exception{return send(0x10,Protocol.readAt(path,offset,count));}
  void write(String path,byte[] value)throws Exception{byte[] ack=send(0x11,Protocol.write(path,value));if(ack.length!=0)throw new IllegalStateException("Unexpected write acknowledgement");}
  void fail(Exception e){CompletableFuture<Integer> a=operation;if(a!=null)a.completeExceptionally(e);CompletableFuture<byte[]> b=response;if(b!=null)b.completeExceptionally(e);}
  void close(){closing=true;fail(new IllegalStateException("Connection closed"));BluetoothGatt old=gatt;gatt=null;if(old!=null){try{old.disconnect();}catch(Exception ignored){}old.close();}}

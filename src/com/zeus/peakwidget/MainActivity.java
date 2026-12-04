@@ -90,6 +90,14 @@ public final class MainActivity extends Activity {
     private Runnable scanTimeout;
     private BluetoothLeScanner scanner;
     private int selectedPage;
+    private final java.util.ArrayDeque<Integer> pageHistory=new java.util.ArrayDeque<>();
+    private boolean returningBack;
+    @Override public void onBackPressed(){
+        if(!pageHistory.isEmpty()){returningBack=true;showPage(pageHistory.pop());returningBack=false;return;}
+        if(selectedPage!=0){returningBack=true;showPage(0);returningBack=false;return;}
+        super.onBackPressed();
+    }
+
     private SessionRing sessionRing;
     private TextView sessionState;
     private TextView sessionTime;
@@ -888,6 +896,9 @@ public final class MainActivity extends Activity {
     }
 
     private void showPage(int i) {
+        int next=Math.max(0,Math.min(2,i));
+        if(!returningBack && next!=selectedPage){pageHistory.push(selectedPage);while(pageHistory.size()>30)pageHistory.removeLast();}
+
         if (i != 0 && this.hold != null) {
             this.hold.cancel();
         }
@@ -1326,6 +1337,8 @@ public final class MainActivity extends Activity {
         this.appearanceSignature = appearanceSignature();
         this.palette = Ui.colors(this);
         this.selectedPage = bundle == null ? 0 : bundle.getInt("page", 0);
+        if(bundle!=null){java.util.ArrayList<Integer> savedHistory=bundle.getIntegerArrayList("page_history");if(savedHistory!=null)pageHistory.addAll(savedHistory);}
+
         build();
         render();
         showPage(this.selectedPage);
@@ -1413,6 +1426,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle bundle) {
         bundle.putInt("page", this.selectedPage);
+        bundle.putIntegerArrayList("page_history",new java.util.ArrayList<Integer>(pageHistory));
         super.onSaveInstanceState(bundle);
     }
 

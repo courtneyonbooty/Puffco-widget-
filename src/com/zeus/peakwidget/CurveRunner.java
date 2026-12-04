@@ -10,6 +10,8 @@ final class CurveRunner {
     long runningAt;
     final int slot;
     boolean started;
+    float initialMeasured=Float.NaN;
+    long readySince=-1;
     float commanded = Float.NaN;
     float confirmed = Float.NaN;
     String status = "Waiting for device";
@@ -18,6 +20,7 @@ final class CurveRunner {
 
     interface Io {
         boolean cancelled();
+        default float measured(){return Float.NaN;}
         default boolean stopped(){return false;}
 
         void end() throws Exception;
@@ -63,6 +66,14 @@ final class CurveRunner {
                     fail("Warm-up was not confirmed", io);
                     return;
                 }
+                float measured=io.measured();
+                if(Float.isFinite(initialMeasured)&&Float.isFinite(measured)&&initialMeasured<curve.temp[0]-15&&j-armed>15000&&measured<initialMeasured+2&&measured<curve.temp[0]-15){fail("Heating was not detected: bowl temperature did not rise",io);return;}
+                if(i==8&&(!Float.isFinite(f2)||Math.abs(f2-curve.temp[0])>1.5f)){
+                    if(readySince<0)readySince=j;
+                    if(j-readySince>3000){fail("Initial heater target was not confirmed",io);return;}
+                    status="Waiting for initial heater target";return;
+                }
+
                 if (i != 8) {
                     if (Protocol.active(i) || j - this.armed <= 7000) {
                         this.status = "Preheating";
@@ -71,6 +82,9 @@ final class CurveRunner {
                         fail("Device did not confirm heating", io);
                         return;
                     }
+                }
+                if(Float.isFinite(initialMeasured)&&(!Float.isFinite(measured)||measured<curve.temp[0]-15)){
+                    status="Waiting for measured bowl heating";return;
                 }
                 if (!Float.isFinite(f) || f < 0.0f || f > 3600.0f) {
                     fail("Cannot align curve with device session clock", io);
