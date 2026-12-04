@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 19,
-  "versionName": "0.11.7",
+  "versionCode": 20,
+  "versionName": "0.11.8",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.7.apk",
-  "sha256": "921d8f454a485bef71e02bd1d4bc28dd962f756873c11ac30acb9289b4abdc6a",
-  "sizeBytes": 908040,
-  "releaseNotes": "Puffco+ 0.11.7\n\u2022 Responsive widgets use actual launcher dimensions: compact square, strip, compact wide, medium, square, portrait, tall and wide.\n\u2022 Centred labels, larger controls, elapsed progress plus countdown, three presets where space permits, and shared app circle styles.\n\u2022 Larger widgets add supported controls and genuine custom curve previews.\n\u2022 Candle keeps the working native Breathing engine and varies brightness; physical flicker still needs confirmation on your device.\n\u2022 Removed the Curves top back arrow and Start confirmation; readiness and duplicate-command checks remain.\n\u2022 New custom-curve history entries keep the curve name/ID rather than using only the underlying profile.\nInstall over the existing app to preserve settings and history.",
-  "publishedAt": "2026-12-04T09:23:13.012098+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.8.apk",
+  "sha256": "8118c0bfc1711545587381962312e6a1817d97db17f244a361982cc0dc56459c",
+  "sizeBytes": 912136,
+  "releaseNotes": "Puffco+ 0.11.8\n\u2022 Fixed 4\u00d72 widget alignment: profile/disconnection and target/duration text now centre on the whole widget.\n\u2022 Symmetric spacing keeps the text clear of the temperature ring, including narrower sizes and longer names.\n\u2022 Larger widget layouts keep their existing arrangement.\nInstall over your existing app to preserve settings and history.",
+  "publishedAt": "2026-12-04T10:29:48.842371+00:00"
 }
