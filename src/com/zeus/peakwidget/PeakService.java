@@ -55,7 +55,7 @@ public final class PeakService extends Service {
     static final String TARGET_SET = "target_set";
     static volatile PeakService instance;
     static final SessionTrace trace = new SessionTrace();
-    private ThermalBridge thermal;private byte[] thermalOriginal;private java.util.concurrent.ScheduledFuture<?> candleTask;private int candleRgb,candleCap;private long candleStarted;private boolean thermalOutputFailed,runtimeLightingOwned;
+    private ThermalBridge thermal;private byte[] thermalOriginal;private java.util.concurrent.ScheduledFuture<?> candleTask;private int candleRgb,candleCap;private CandleProgram candleProgram;private long candleStarted;private boolean thermalOutputFailed,runtimeLightingOwned;
     private android.content.SharedPreferences.OnSharedPreferenceChangeListener thermalPreferences;
     private BleClient ble;
     private int connectionGeneration;
@@ -455,7 +455,7 @@ public final class PeakService extends Service {
     private byte[] readLamp(final String path)throws Exception{return LightingRead.collect(new LightingRead.Io(){public boolean idle()throws Exception{return state.connected&&!endQueued.get()&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}public byte[] read(int offset,int count)throws Exception{return ble.readAt(path,offset,count);}});}
     private void cancelCandle(){if(candleTask!=null)candleTask.cancel(false);candleTask=null;}
     private void candleFrame(){candleTask=null;if(stopping||!state.connected||endQueued.get()||startQueued.get()||state.stealth==1||SystemClock.elapsedRealtime()>=state.lanternUntil)return;
-      try{if(!Protocol.idle(Protocol.u8(ble.read(Protocol.STATE))))return;double t=(SystemClock.elapsedRealtime()-candleStarted)/1000d;double level=.72+.17*Math.sin(t*3.1)+.08*Math.sin(t*7.7+.4);ble.lanternSolid(ThermalPalette.scale(candleRgb,level*candleCap/255d));candleTask=worker.schedule(this::candleFrame,350,java.util.concurrent.TimeUnit.MILLISECONDS);}catch(Exception e){state.lighting="Candle animation paused · "+rootMessage(e);publish();}}
+      try{if(!Protocol.idle(Protocol.u8(ble.read(Protocol.STATE))))return;if(candleProgram==null)return;CandleProgram.Patch patch=candleProgram.at(SystemClock.elapsedRealtime()-candleStarted);if(patch!=null)ble.lanternBrightness(patch);candleTask=worker.schedule(this::candleFrame,350,java.util.concurrent.TimeUnit.MILLISECONDS);}catch(Exception e){state.lighting="Candle variation paused; native breathing retained · "+rootMessage(e);publish();}}
     private void lighting(boolean z, int i, int i2, int i3) throws Exception {
         cancelCandle();if(thermal!=null)thermal.manual();runtimeLightingOwned=false;
         requireConnection();
@@ -509,7 +509,7 @@ public final class PeakService extends Service {
                 this.state.stealth = 0;
                 this.state.lanternUntil = SystemClock.elapsedRealtime() + ((long) (fApply * 1000.0f));
                 this.state.lanternColor = (16777215 & i) | (-16777216);
-                this.state.lighting = (i2==101?"Candle flicker":i2==5?"Breathing":i2==7?"Circling":"Solid");if(i2==101){candleRgb=i;candleCap=Store.prefs(this).getInt("device_brightness_cap",128);candleStarted=SystemClock.elapsedRealtime();candleTask=worker.schedule(this::candleFrame,350,java.util.concurrent.TimeUnit.MILLISECONDS);}
+                this.state.lighting = (i2==101?"Candle flicker":i2==5?"Breathing":i2==7?"Circling":"Solid");if(i2==101){candleRgb=i;candleCap=Store.prefs(this).getInt("device_brightness_cap",128);candleProgram=new CandleProgram(readLamp(DeviceLights.COLOR));candleStarted=SystemClock.elapsedRealtime();candleTask=worker.schedule(this::candleFrame,350,java.util.concurrent.TimeUnit.MILLISECONDS);}
             } catch (Exception e) {
                 if (iU8 == 1 && !this.endQueued.get() && Protocol.idle(Protocol.u8(this.ble.read(Protocol.STATE)))) {
                     this.ble.write("/u/app/ui/stlm", new byte[]{1});
@@ -663,7 +663,7 @@ public final class PeakService extends Service {
         this.state.curveStarted = this.state.curveActive && this.curve.started;
         if (this.curve != null) {
             this.state.curveStatus = this.curve.status + (this.curve.failure.isEmpty() ? "" : " · " + this.curve.failure);
-            this.state.curveName = this.curve.curve.name;
+            this.state.curveName = this.curve.curve.name;this.state.curveId=this.curve.curve.id;
             this.state.curveElapsed = this.curve.elapsed;
             this.state.curveDuration = this.curve.curve.duration();
             this.state.curveTarget = this.curve.confirmed;
@@ -674,7 +674,7 @@ public final class PeakService extends Service {
         snapshot.curveActive = this.state.curveActive;
         snapshot.curveStarted = this.state.curveStarted;
         snapshot.curveStatus = this.state.curveStatus;
-        snapshot.curveName = this.state.curveName;
+        snapshot.curveName = this.state.curveName;snapshot.curveId=this.state.curveId;
         snapshot.curveElapsed = this.state.curveElapsed;
         snapshot.curveDuration = this.state.curveDuration;
         snapshot.curveTarget = this.state.curveTarget;

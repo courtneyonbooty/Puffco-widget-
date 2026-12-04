@@ -27,13 +27,13 @@ for root in (large,medium,ET.parse('res/layout/widget_medium.xml').getroot(),ET.
  tiles=[x for x in root.iter('TextView') if x.get(a+'id') in ('@+id/fav0','@+id/fav1','@+id/fav2')]
  assert len(tiles)==3 and all(x.get(a+'layout_weight')=='1' for x in tiles);checks+=1
  assert not any(x.get(a+'id')=='@+id/end' for x in root.iter());checks+=1
- assert all(x.get(a+'layout_height') in ('48dp','60dp','64dp') for x in tiles);checks+=1
+ assert all(int(x.get(a+'layout_height').removesuffix('dp'))>=48 for x in tiles);checks+=1
  ring=next(x for x in root.iter() if x.get(a+'id')=='@+id/ring');assert ring.tag=='ImageView';checks+=1
 print('PASS:',checks,'neutral-theme contrast, favourite tiles and single-control checks')
 
 widget=Path('src/com/zeus/peakwidget/PeakWidget.java').read_text()
-assert 'command(c,PeakService.START,s.selected,200+s.selected)' in widget
-assert 'command(c,PeakService.END,-1,31)' in widget
+assert 'command(c,PeakService.START,s.selected,200+s.selected,widget)' in widget
+assert 'command(c,PeakService.END,-1,31,widget)' in widget
 assert 'FLAG_MUTABLE' not in widget
 print('PASS: direct widget Start/End, selected-slot binding and immutable intents')
 

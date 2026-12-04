@@ -1,15 +1,5 @@
 package com.zeus.peakwidget;
-public class WidgetSizingTest {
- static int count;
- static void check(int w,int h,boolean compact,float font,int expected){count++;if(WidgetSizing.layout(w,h,compact,font)!=expected)throw new AssertionError(w+"x"+h+" font="+font+" compact="+compact);}
- public static void main(String[] args){
-  check(140,64,false,1,WidgetSizing.TINY);check(250,64,false,1,WidgetSizing.TINY);check(350,100,false,1,WidgetSizing.STRIP);check(140,400,false,1,WidgetSizing.TINY);
-  check(250,149,false,1,WidgetSizing.TINY);check(249,400,false,1,WidgetSizing.TINY);check(250,150,false,1,WidgetSizing.TINY);check(350,300,false,1,WidgetSizing.MEDIUM);
-  check(250,399,false,1,WidgetSizing.MEDIUM);check(250,400,false,1,WidgetSizing.FULL);check(350,500,false,1,WidgetSizing.FULL);check(350,500,true,1,WidgetSizing.MEDIUM);
-  check(250,150,false,1.3f,WidgetSizing.TINY);check(325,208,false,1.3f,WidgetSizing.STRIP);check(325,520,false,1.3f,WidgetSizing.FULL);
-  check(259,64,false,1,WidgetSizing.TINY);check(260,64,false,1,WidgetSizing.TINY);check(260,63,false,1,WidgetSizing.TINY);check(350,100,true,1.3f,WidgetSizing.STRIP);
-  check(250,160,false,1,WidgetSizing.TINY);check(300,180,false,1.3f,WidgetSizing.STRIP);
-  check(260,90,false,1,WidgetSizing.STRIP);check(300,240,false,1,WidgetSizing.COMPACT);check(300,560,false,1,WidgetSizing.TALL);check(350,700,false,1.3f,WidgetSizing.FULL);check(350,730,false,1.3f,WidgetSizing.TALL);check(250,800,false,2,WidgetSizing.TINY);
-  System.out.println("PASS: "+count+" widget size and font-scale checks");
- }
+public final class WidgetSizingTest {
+ static int checks;static void check(float w,float h,int expected){checks++;if(WidgetPlan.of(w,h,1).type!=expected)throw new AssertionError(w+"x"+h+" got "+WidgetPlan.name(WidgetPlan.of(w,h,1).type));}
+ public static void main(String[] args){check(180,190,WidgetPlan.SMALL);check(350,96,WidgetPlan.STRIP);check(320,240,WidgetPlan.COMPACT);check(340,320,WidgetPlan.MEDIUM);check(340,420,WidgetPlan.SQUARE);check(340,560,WidgetPlan.PORTRAIT);check(340,700,WidgetPlan.TALL);check(600,330,WidgetPlan.WIDE);check(140,64,WidgetPlan.MINI);check(700,700,WidgetPlan.SQUARE);check(600,200,WidgetPlan.STRIP);check(320,221,WidgetPlan.SMALL);check(320,222,WidgetPlan.COMPACT);for(float scale:new float[]{1,1.3f,1.6f})for(int w=130;w<=800;w+=17)for(int h=64;h<=850;h+=19){WidgetPlan a=WidgetPlan.of(w,h,scale),b=WidgetPlan.of(w,h,scale);if(a.type!=b.type||a.ring<44||a.ring>280||a.button<48||a.tiles<48)throw new AssertionError("bounds");checks++;}System.out.println("PASS: "+checks+" eight-family, aspect-ratio, intermediate-resize and font policy checks");}
 }

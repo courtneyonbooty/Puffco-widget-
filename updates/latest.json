@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 18,
-  "versionName": "0.11.6",
+  "versionCode": 19,
+  "versionName": "0.11.7",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.6.apk",
-  "sha256": "e16b6bb6f929a07183038345a8e200e360bcabce54ccd3df05e7e353761c2162",
-  "sizeBytes": 903716,
-  "releaseNotes": "Puffco+ 0.11.6\n\nFixed structured Device lighting and Lantern controls, with warm-yellow breathing and connected candle flicker. Added smoother curve-colour fades and kept selected graph skins during playback. Moved main-page profile editing to Settings. Added Match app theme and Classic White circle styles shared by app/widget. Fixed tab transition direction. Lighting output is queued separately from snapshot rendering; heating safety checks remain intact. New physical lantern effects still need visual confirmation.",
-  "publishedAt": "2026-12-04T02:53:22.479660+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.7.apk",
+  "sha256": "921d8f454a485bef71e02bd1d4bc28dd962f756873c11ac30acb9289b4abdc6a",
+  "sizeBytes": 908040,
+  "releaseNotes": "Puffco+ 0.11.7\n\u2022 Responsive widgets use actual launcher dimensions: compact square, strip, compact wide, medium, square, portrait, tall and wide.\n\u2022 Centred labels, larger controls, elapsed progress plus countdown, three presets where space permits, and shared app circle styles.\n\u2022 Larger widgets add supported controls and genuine custom curve previews.\n\u2022 Candle keeps the working native Breathing engine and varies brightness; physical flicker still needs confirmation on your device.\n\u2022 Removed the Curves top back arrow and Start confirmation; readiness and duplicate-command checks remain.\n\u2022 New custom-curve history entries keep the curve name/ID rather than using only the underlying profile.\nInstall over the existing app to preserve settings and history.",
+  "publishedAt": "2026-12-04T09:23:13.012098+00:00"
 }

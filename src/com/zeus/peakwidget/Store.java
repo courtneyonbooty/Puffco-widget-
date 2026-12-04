@@ -35,7 +35,7 @@ final class Store {
         boolean busy;
         boolean connected;
         boolean curveActive;
-        boolean curveStarted;
+        boolean curveStarted;String curveId="";
         float curveDuration;
         float curveElapsed;
         int lanternColor;

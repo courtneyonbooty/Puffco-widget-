@@ -1,8 +1,16 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.11.6. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.11.7. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.6.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.11.7.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+
+## Responsive widgets and candle update (0.11.7)
+
+Widgets now choose compact square, strip, compact wide, medium, square, portrait, tall or wide layouts from the actual launcher dp dimensions. Three favourite presets remain on layouts with enough space, with centred text, larger rings/controls as space grows, and no Profiles/Open app footer. Portrait/tall widgets add target/duration cards and state-gated Boost, Stealth and Lantern; tall/wide layouts show a genuine selected/running custom curve when available. Resizing sends no device commands. Session progress increases with elapsed time while the countdown decreases; custom playback uses the same curve clock in the app and widget.
+
+Candle now retains the native Breathing program confirmed working by the owner and modulates only its encoded brightness byte, instead of repeatedly switching to Solid. Brightness is bounded to the selected cap. Physical candle behaviour still needs the owner's confirmation; emulation cannot verify device LEDs.
+
+Curves has no redundant top back arrow. Start runs directly after the existing readiness checks. New observed custom sessions snapshot their curve ID/name for history and export while retaining the underlying device profile. Older entries keep their recorded labels.
 
 ## Curve editor, named widgets and analytics (0.11.2)
 
@@ -34,7 +42,7 @@ Appearance has eighteen app palettes and twelve independent chart styles (nine a
 
 ## Connect and control
 
-Grant Nearby devices, close Puffco Connect and choose your own Peak Pro. Check the four saved device profiles before starting. App Start asks for confirmation; widget Start and End act directly through the foreground service after setup. Selecting a favourite does not heat. One primary button shows Start, Starting…, End or Ending… from command/device state. Pending commands suppress duplicate taps. A stale connected state keeps End available.
+Grant Nearby devices, close Puffco Connect and choose your own Peak Pro. Check the four saved device profiles before starting. App and widget Start act directly through the foreground service after readiness checks; optional hold-to-start remains available in the app. Selecting a favourite does not heat. One primary button shows Start, Starting…, End or Ending… from command/device state. Pending commands suppress duplicate taps. A stale connected state keeps End available.
 
 The foreground connection survives leaving/swiping away the app. Explicit Disconnect stops it. Optional reconnect retries three times, never saves/replays heat commands and rejects callbacks from previous connections. Android may still stop a process or service. If Bluetooth fails, use the physical device control; losing the connection does not stop heating.
 
@@ -42,7 +50,7 @@ The foreground connection survives leaving/swiping away the app. Explicit Discon
 
 Dark, Light or System base appearance. Accent source: device, selected profile, local Experience or custom colour. RGB data is read where supported; unreadable animation tables remain unknown. Device-specific last-confirmed colours are cached. Thin arcs use contrast-adjusted display colours without changing device values. Selected tiles retain neutral fill and an outline, distinct from the filled action.
 
-The foreground ring shows actual chamber temperature. Heating fill uses a measured starting temperature toward the saved target, only where known. It does not infer session start from a full arc. Session remaining time uses reported elapsed/total data. Quiet ready state, external wisps during active states and optional reduced motion. Rendering stops when hidden/backgrounded. Active widgets ease between received readings at about four visual frames per second, without extra Bluetooth reads. Idle widgets remain static; reduced motion disables interpolation.
+The foreground ring shows actual chamber temperature. Heating fill uses a measured starting temperature toward the saved target, only where known. It does not infer session start from a full arc. Session remaining time uses reported elapsed/total data. Quiet ready state, external wisps during active states and optional reduced motion. Rendering stops when hidden/backgrounded. Active widgets refresh at most once per second while the screen is on, without extra Bluetooth reads. Idle widgets update on state changes.
 
 ## Device lighting and circle effects
 
@@ -52,7 +60,7 @@ Only the recognised eight-byte single-colour RGB layout is writable. An existing
 
 Settings → Appearance → Circle effects contains Colour Drift, Breathing Colours and Colour Wave, plus the existing editor for palettes, speed and app brightness. These affect the app circle and widget palette only. Appearance preferences and existing local Experiences are preserved. Choosing a circle effect never sends a device lighting command.
 
-The Control screen also has smaller favourite tiles, an Edit shortcut, and a ring sized from the available viewport. Larger text or smaller windows retain scrolling rather than clipping controls. Device lighting and connection shortcuts stay below the primary Start/End button.
+The Control screen also has smaller favourite tiles, display editing in Settings, and a ring sized from the available viewport. Larger text or smaller windows retain scrolling rather than clipping controls. Device lighting and connection shortcuts stay below the primary Start/End button.
 
 ## Profiles and favourites
 
