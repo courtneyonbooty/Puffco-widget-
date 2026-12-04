@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.zeus.peakwidget" android:versionCode="23" android:versionName="0.12.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.zeus.peakwidget" android:versionCode="24" android:versionName="0.13.0">
  <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
@@ -11,11 +11,12 @@
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
- <application android:label="Puffco+" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true">
+ <application android:name=".PeakApplication" android:label="Puffco+" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true">
   <activity android:name=".MainActivity" android:exported="true">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>
   <activity android:name=".ThermalFlowActivity" android:exported="false" />
+  <activity android:name=".VisualSettingsActivity" android:exported="false"/>
   <activity android:name=".LightingActivity" android:exported="false"/>
   <activity android:name=".AnalyticsActivity" android:exported="false"/>
   <activity android:name=".CurveHubActivity" android:exported="false"/>

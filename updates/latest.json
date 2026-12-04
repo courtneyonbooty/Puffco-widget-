@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 23,
-  "versionName": "0.12.2",
+  "versionCode": 24,
+  "versionName": "0.13.0",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.12.2.apk",
-  "sha256": "07a9a0c422288fc61012c2f2a5a53a3fb040d4109d55f7f6b6cc50e7dd56412e",
-  "sizeBytes": 924494,
-  "releaseNotes": "Puffco+ 0.12.2\n\u2022 Replaced the main-page Favourites Edit button with a compact, theme-aware pencil icon. The full 48dp tap target and accessibility label are preserved.\n\u2022 Removed Saved on phone captions from disconnected widget profile and curve tiles. Tiles remain greyed out and unavailable until connected.\n\u2022 Existing favourites, profiles, curves and settings are preserved.\nInstall over the existing app; do not uninstall.",
-  "publishedAt": "2026-12-04T14:51:36.131911+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.13.0.apk",
+  "sha256": "93129d92af47ae094d81a14dc543fcef7c7612c9410293f8d6e88bd663dd614c",
+  "sizeBytes": 940878,
+  "releaseNotes": "Puffco+ 0.13.0\n\u2022 Redesigned native favourites dialogs with Profiles/Curves tabs, saved-curve thumbnails and full-slot replacement. The pencil now sits beside Favourites.\n\u2022 Favourite changes stay in a draft until Save favourites. Cancel, close and Back discard edits; rotation keeps the draft.\n\u2022 Added 10 optional app motion themes, with Static/Off, intensity and speed controls.\n\u2022 Added 10 brighter palettes, including two light palettes, while keeping all existing choices. Circle and curve styles stay independent.\n\u2022 Added optional confirmed-session smoke in the main app and static mist in supported widgets. Smoke defaults off; configure it under Settings \u2192 Session effects.\n\u2022 Fixed deleted-curve saves and kept widget temperature text clear beneath mist.\nExisting favourites, curves and settings are preserved. Install over the existing app; do not uninstall.",
+  "publishedAt": "2026-12-04T20:31:49.267078+00:00"
 }

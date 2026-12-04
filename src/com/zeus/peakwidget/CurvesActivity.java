@@ -714,7 +714,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
         LinearLayout linearLayoutRow = null;
         int loop_i2 = 0;
         while (loop_i2 < ThemeLibrary.NAMES.length) { final int i2=loop_i2;
-            if ((i != 1 || i2 < 14) && (i != 2 || i2 >= 14)) {
+            if ((i != 1 || !ThemeLibrary.lightIndex(i2)) && (i != 2 || ThemeLibrary.lightIndex(i2))) {
                 if (linearLayoutRow == null || linearLayoutRow.getChildCount() == 2) {
                     linearLayoutRow = Ui.row(this);
                     Ui.add(this.rows, linearLayoutRow, 8);
@@ -728,7 +728,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
                         super.onDraw(canvas);
                         this.paint.setColor(ThemeLibrary.BG[i2]);
                         canvas.drawRoundRect(0.0f, 0.0f, getWidth(), getHeight(), CurvesActivity.this.dp(10), CurvesActivity.this.dp(10), this.paint);
-                        this.paint.setColor(i2 >= 14 ? -14671840 : -1118482);
+                        this.paint.setColor(ThemeLibrary.lightIndex(i2) ? -14671840 : -1118482);
                         this.paint.setTextSize(CurvesActivity.this.dp(12));
                         canvas.drawText("P+    Peak Pro", CurvesActivity.this.dp(12), CurvesActivity.this.dp(22), this.paint);
                         this.paint.setStyle(Paint.Style.STROKE);
@@ -736,7 +736,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
                         this.paint.setColor(ThemeLibrary.ACCENT[i2]);
                         canvas.drawCircle(getWidth() / 2.0f, CurvesActivity.this.dp(58), CurvesActivity.this.dp(22), this.paint);
                         this.paint.setStyle(Paint.Style.FILL);
-                        this.paint.setColor(i2 < 14 ? -1118482 : -14671840);
+                        this.paint.setColor(ThemeLibrary.lightIndex(i2) ? -14671840 : -1118482);
                         canvas.drawRoundRect(CurvesActivity.this.dp(16), CurvesActivity.this.dp(90), getWidth() - CurvesActivity.this.dp(16), CurvesActivity.this.dp(102), CurvesActivity.this.dp(4), CurvesActivity.this.dp(4), this.paint);
                     }
                 }, new LinearLayout.LayoutParams(-1, dp(112)));
@@ -974,12 +974,14 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
     void m35lambda$edit$21$comzeuspeakwidgetCurvesActivity() {
         final EditText editText = new EditText(this);
         editText.setText(this.draft.notes);
-        new AlertDialog.Builder(this).setTitle("Curve notes").setView(editText).setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Save", new DialogInterface.OnClickListener() {
-            @Override
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                CurvesActivity.this.m34lambda$edit$20$comzeuspeakwidgetCurvesActivity(editText, dialogInterface, i);
-            }
-        }).show();
+        NativeSheet sheet = new NativeSheet(this, "Curve notes");
+        sheet.preferredHeight = 400;
+        Ui.add(sheet.body, editText, 12);
+        sheet.buttons("Cancel", sheet::dismiss, "Save", () -> {
+            m34lambda$edit$20$comzeuspeakwidgetCurvesActivity(editText, null, 0);
+            sheet.dismiss();
+        });
+        sheet.show();
     }
 
     void m36lambda$edit$22$comzeuspeakwidgetCurvesActivity() {
@@ -1007,12 +1009,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
     }
 
     void m39lambda$edit$25$comzeuspeakwidgetCurvesActivity() {
-        new AlertDialog.Builder(this).setTitle("Delete " + this.draft.name + "?").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Delete", new DialogInterface.OnClickListener() {
-            @Override
-            public final void onClick(DialogInterface dialogInterface, int i) {
-                CurvesActivity.this.m38lambda$edit$24$comzeuspeakwidgetCurvesActivity(dialogInterface, i);
-            }
-        }).show();
+        NativeSheet.confirm(this, "Delete " + draft.name + "?", "This removes the saved curve from this phone. It does not change a device profile.", "Delete", () -> m38lambda$edit$24$comzeuspeakwidgetCurvesActivity(null, 0));
     }
 
     void m40lambda$editPoint$27$comzeuspeakwidgetCurvesActivity(int i, EditText editText, EditText editText2, AlertDialog alertDialog, View view) throws NumberFormatException {
