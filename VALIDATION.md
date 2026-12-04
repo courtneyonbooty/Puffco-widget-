@@ -104,3 +104,7 @@ Integrated the startup/navigation candidate into current production source witho
 
 ## 0.11.6
 Existing suites and structured lantern transaction/fade tests pass. Tested the owner's 413-byte runtime program offline: decoding, native breathing edits and metadata retention pass; no personal/device IDs were committed as a fixture. Native Android compilation/signing and APK metadata are checked. No physical lamp operation or native navigation animation was performed in this session. Keep new effects visually unverified until device feedback. Intermittent early termination was not reproduced and safety thresholds were not weakened.
+
+## 0.13.0
+
+See [the full verification record](docs/0.13.0-verification.md). The restored source compiles and retains the original signing identity. Existing host suites plus 44 new visual state/lifecycle checks pass. The signed 0.12.2 to 0.13.0 package upgrade and 1,023 API31 native dialog, actual recreation, palette, eight-family widget and motion checks pass. Native previews are committed with the source. No physical BLE/optical/launcher validation is claimed.

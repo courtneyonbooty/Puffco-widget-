@@ -1,5 +1,8 @@
-Puffco+ 0.12.2
-• Replaced the main-page Favourites Edit button with a compact, theme-aware pencil icon. The full 48dp tap target and accessibility label are preserved.
-• Removed Saved on phone captions from disconnected widget profile and curve tiles. Tiles remain greyed out and unavailable until connected.
-• Existing favourites, profiles, curves and settings are preserved.
-Install over the existing app; do not uninstall.
+Puffco+ 0.13.0
+• Redesigned native favourites dialogs with Profiles/Curves tabs, saved-curve thumbnails and full-slot replacement. The pencil now sits beside Favourites.
+• Favourite changes stay in a draft until Save favourites. Cancel, close and Back discard edits; rotation keeps the draft.
+• Added 10 optional app motion themes, with Static/Off, intensity and speed controls.
+• Added 10 brighter palettes, including two light palettes, while keeping all existing choices. Circle and curve styles stay independent.
+• Added optional confirmed-session smoke in the main app and static mist in supported widgets. Smoke defaults off; configure it under Settings → Session effects.
+• Fixed deleted-curve saves and kept widget temperature text clear beneath mist.
+Existing favourites, curves and settings are preserved. Install over the existing app; do not uninstall.
