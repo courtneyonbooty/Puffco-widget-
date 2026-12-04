@@ -30,6 +30,7 @@ final class Store {
     }
 
     static final class Snapshot {
+        ThermalFlow.Frame thermalFrame;
         int activeColor;
         boolean busy;
         boolean connected;
@@ -53,6 +54,7 @@ final class Store {
         String curveName = "";
         String metrics = "Not read";
         String firmware = "";
+        String thermalLighting = "Refresh hardware metrics while connected and idle to check the lighting format.";
         String serial = "";
         float curveTarget = Float.NaN;
         float deviceTarget = Float.NaN;

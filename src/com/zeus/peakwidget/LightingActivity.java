@@ -32,6 +32,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 public final class LightingActivity extends Activity {
+    private SeekBar globalBrightness;
     private Button applyLight;
     private LinearLayout body;
     private boolean circleEffects;
@@ -202,6 +203,7 @@ public final class LightingActivity extends Activity {
         this.deviceStatus = Ui.text(this, "", 14, paletteColors.secondary);
         this.deviceStatus.setAccessibilityLiveRegion(1);
         Ui.add(linearLayoutColumn, this.deviceStatus, 16);
+        Button thermal=Ui.button(this,"Thermal Flow · curve lighting",false);Ui.add(linearLayoutColumn,thermal,14);thermal.setOnClickListener(v->startActivity(new Intent(this,ThermalFlowActivity.class)));
         Ui.add(linearLayoutColumn, Ui.text(this, "Colour", 16, paletteColors.ink), 20);
         final EditText editText = new EditText(this);
         editText.setSingleLine(true);
@@ -256,7 +258,7 @@ public final class LightingActivity extends Activity {
         Ui.add(linearLayoutColumn, Ui.text(this, "Multicolour device Experiences are not supported yet. Circle effects are in Settings → Appearance.", 13, paletteColors.secondary), 20);
         final SeekBar seekBar = new SeekBar(this);
         seekBar.setMax(255);
-        seekBar.setProgress(128);
+        seekBar.setProgress(Store.prefs(this).getInt("device_brightness_cap",128));this.globalBrightness=seekBar;seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean user){}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){Store.prefs(LightingActivity.this).edit().putInt("device_brightness_cap",b.getProgress()).apply();}});
         Ui.add(linearLayoutColumn, Ui.text(this, "Global LED brightness", 16, paletteColors.ink), 20);
         Ui.add(linearLayoutColumn, seekBar, 8);
         Button button3 = Ui.button(this, "Apply brightness to all LEDs", false);
@@ -482,7 +484,7 @@ public final class LightingActivity extends Activity {
 
     @Override
     public void onResume() {
-        super.onResume();
+        super.onResume();if(globalBrightness!=null)globalBrightness.setProgress(Store.prefs(this).getInt("device_brightness_cap",128));
         this.resumed = true;
         if (!this.circleEffects) {
             this.deviceTicker.run();

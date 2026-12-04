@@ -55,6 +55,8 @@ public final class PeakService extends Service {
     static final String TARGET_SET = "target_set";
     static volatile PeakService instance;
     static final SessionTrace trace = new SessionTrace();
+    private ThermalBridge thermal;
+    private android.content.SharedPreferences.OnSharedPreferenceChangeListener thermalPreferences;
     private BleClient ble;
     private int connectionGeneration;
     private CurveRunner curve;
@@ -111,6 +113,7 @@ public final class PeakService extends Service {
         this.profileSync.reset();
         this.nextSlow = 0L;
         this.state = Store.cached(this);
+        thermal=new ThermalBridge(this,worker,this::publish);thermalPreferences=(prefs,key)->{if(key!=null&&(key.startsWith("thermal_")||key.equals("device_brightness_cap")))try{worker.execute(this::publish);}catch(java.util.concurrent.RejectedExecutionException ignored){}};Store.prefs(this).registerOnSharedPreferenceChangeListener(thermalPreferences);
         this.state.status = "Connecting…";
         this.state.busy = true;
         publish();
@@ -153,6 +156,7 @@ public final class PeakService extends Service {
                     throw new IllegalStateException("Use device tools while idle");
                 }
                 if (BRIGHTNESS.equals(str)) {
+                    if(thermal!=null)thermal.manual();
                     int iRound = Math.round(f);
                     if (!Float.isFinite(f) || iRound < 0 || iRound > 255) {
                         throw new IllegalArgumentException("Brightness must be 0–255");
@@ -203,6 +207,7 @@ public final class PeakService extends Service {
                                 throw new IllegalStateException("Stealth readback failed");
                             }
                             this.state.stealth = z ? 1 : 0;
+                            if(thermal!=null)thermal.manual();
                             snapshot = this.state;
                             str2 = "Stealth " + (z ? "on" : "off") + " confirmed";
                         } else if (METRICS.equals(str)) {
@@ -231,6 +236,16 @@ public final class PeakService extends Service {
                                 sb.append("—");
                             }
                             sb.append("\nDevice identifier: ").append(this.state.serial.isEmpty() ? "—" : this.state.serial);
+                            this.state.thermalLighting = "Lighting format unavailable";
+                            if (!this.endQueued.get() && Protocol.idle(Protocol.u8(this.ble.read(Protocol.STATE)))) {
+                                try {
+                                    byte[] lightingPrefix = this.ble.read("/p/app/thc/colr");
+                                    this.state.thermalLighting = LightingProbe.describe(lightingPrefix);
+                                } catch (Exception unavailable) {
+                                    this.state.thermalLighting = "Device did not return its lighting format";
+                                }
+                            }
+                            sb.append("\nHeat-cycle lighting: ").append(this.state.thermalLighting);
                             this.state.metrics = sb.toString();
                             snapshot = this.state;
                             str2 = "Device metrics refreshed";
@@ -427,6 +442,7 @@ public final class PeakService extends Service {
     }
 
     private void lighting(boolean z, int i, int i2, int i3) throws Exception {
+        if(thermal!=null)thermal.manual();
         requireConnection();
         poll();
         if (this.state.busy || !this.state.fresh() || !Protocol.idle(this.state.state)) {
@@ -614,6 +630,7 @@ public final class PeakService extends Service {
     }
 
     private void publish() {
+        if(thermal!=null)try{this.state.thermalFrame=thermal.update(this.state,this.curve,this.endQueued.get()||this.stopping);}catch(RuntimeException lightingFailure){this.state.thermalFrame=null;thermal.close();android.util.Log.w("ThermalFlow","Lighting preview paused; heat control unchanged",lightingFailure);}
         this.state.curveActive = this.curve != null && this.curve.active;
         if (this.curve != null) {
             this.state.curveStatus = this.curve.status + (this.curve.failure.isEmpty() ? "" : " · " + this.curve.failure);
@@ -623,6 +640,7 @@ public final class PeakService extends Service {
             this.state.curveTarget = this.curve.confirmed;
         }
         Store.Snapshot snapshot = new Store.Snapshot();
+        snapshot.thermalFrame=this.state.thermalFrame;
         snapshot.stealth = this.state.stealth;
         snapshot.curveActive = this.state.curveActive;
         snapshot.curveStatus = this.state.curveStatus;
@@ -633,6 +651,7 @@ public final class PeakService extends Service {
         snapshot.deviceTarget = this.state.deviceTarget;
         snapshot.metrics = this.state.metrics;
         snapshot.firmware = this.state.firmware;
+        snapshot.thermalLighting = this.state.thermalLighting;
         snapshot.serial = this.state.serial;
         snapshot.activeColor = this.state.activeColor;
         snapshot.activeLightSlot = this.state.activeLightSlot;
@@ -945,6 +964,7 @@ public final class PeakService extends Service {
     }
 
     private void shutdown(String str) {
+        if(thermal!=null)thermal.close();
         AnalyticsStore.disconnected(this);
         TraceStore.save(this, trace);
         if (this.stopping) {
@@ -1304,6 +1324,7 @@ public final class PeakService extends Service {
         }
         this.worker.shutdownNow();
         PeakWidget.updateAll(this);
+        if(thermal!=null)thermal.close();if(thermalPreferences!=null)Store.prefs(this).unregisterOnSharedPreferenceChangeListener(thermalPreferences);
         super.onDestroy();
     }
 
