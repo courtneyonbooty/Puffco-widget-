@@ -31,6 +31,7 @@ public final class VisualSettingsActivity extends Activity {
         setTheme(Ui.light(this) ? R.style.AppThemeLight : R.style.AppTheme);
         super.onCreate(bundle);
         this.page = getIntent().getStringExtra("visual_page");
+        if("motion".equals(page)){setContentView(AppearanceGallery.motionPage(this,this::finish));return;}
         build();
     }
 
@@ -99,7 +100,7 @@ public final class VisualSettingsActivity extends Activity {
                 return VisualSettingsActivity.applyInsets(view, windowInsets);
             }
         });
-        ScrollView scrollView = new ScrollView(this);
+        ScrollView scrollView = Ui.scroll(this);
         this.body = Ui.column(this);
         this.body.setPadding(Ui.dp(this, 20.0f), Ui.dp(this, 12.0f), Ui.dp(this, 20.0f), Ui.dp(this, 24.0f));
         scrollView.addView(this.body);

@@ -33,6 +33,11 @@ import java.util.function.Predicate;
 
 public final class LightingActivity extends Activity {
     private SeekBar globalBrightness;
+    private Spinner effectSpinner;
+    private DeviceEffectPreview effectPreview;
+    private boolean pendingMusic;
+    private int pendingMusicColor,pendingMusicTimer=600;
+    private static final int AUDIO_PERMISSION=94,PLAYBACK_CONSENT=95;
     private Button applyLight;private Button brightnessApply,connectLight;
     private LinearLayout body;
     private boolean circleEffects;
@@ -117,7 +122,7 @@ public final class LightingActivity extends Activity {
                 LightingActivity.lambda$edit$12(editText2, view);
             }
         });
-        ScrollView scrollView = new ScrollView(this);
+        ScrollView scrollView = Ui.scroll(this);
         scrollView.addView(linearLayoutColumn);
         final AlertDialog alertDialogCreate = new AlertDialog.Builder(this).setTitle(z ? "Create circle effect" : "Edit Experience").setView(scrollView).setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setNeutralButton("Preview", (DialogInterface.OnClickListener) null).setPositiveButton("Save", (DialogInterface.OnClickListener) null).create();
         alertDialogCreate.setOnDismissListener(new DialogInterface.OnDismissListener() {
@@ -152,20 +157,45 @@ public final class LightingActivity extends Activity {
             return;
         }
         Store.Snapshot snapshot = PeakService.snapshot(this);
-        boolean z = snapshot.readable() && !snapshot.busy && snapshot.pending.isEmpty() && !snapshot.stealthRequested && snapshot.stealth!=1 && Protocol.idle(snapshot.state);
-        this.applyLight.setEnabled(z);if(brightnessApply!=null)brightnessApply.setEnabled(z);if(connectLight!=null){connectLight.setVisibility(snapshot.connected?View.GONE:View.VISIBLE);connectLight.setText(snapshot.busy?"Connecting…":"Connect");connectLight.setEnabled(!snapshot.busy&&snapshot.pending.isEmpty());}
+        boolean z = snapshot.readable() && !snapshot.busy && snapshot.pending.isEmpty() && !snapshot.stealthRequested && snapshot.stealth==0 && Protocol.idle(snapshot.state);
+        this.applyLight.setEnabled(z&&!pendingMusic);if(brightnessApply!=null)brightnessApply.setEnabled(z);if(connectLight!=null){connectLight.setVisibility(snapshot.connected?View.GONE:View.VISIBLE);connectLight.setText(snapshot.busy?"Connecting…":"Connect");connectLight.setEnabled(!snapshot.busy&&snapshot.pending.isEmpty());}
         this.offLight.setEnabled(z);
-        String str = snapshot.stealthRequested||snapshot.stealth==1 ? "Stealth overrides device lighting. Turn it off in Control before applying an effect. Device blackout still needs physical verification." : !snapshot.connected ? "Reconnect in Control to change device lights" : snapshot.busy ? "Updating device…" : !Protocol.idle(snapshot.state) ? "End the current session before changing lights" : snapshot.lanternUntil > SystemClock.elapsedRealtime() ? snapshot.lighting + " · " + Protocol.clock((snapshot.lanternUntil - SystemClock.elapsedRealtime()) / 1000.0f) + " left" : (snapshot.lighting.equals("Lantern off") || snapshot.lighting.equals("No active lantern reported")) ? "Lantern off · last checked" : "Lantern status unavailable";
+        String str = snapshot.stealthRequested||snapshot.stealth==1 ? "Stealth overrides device lighting. Turn it off in Control before applying an effect." : !snapshot.connected ? "Reconnect in Control to change device lights" : snapshot.busy ? "Updating device…" : !Protocol.idle(snapshot.state) ? "End the current session before changing lights" : snapshot.lanternUntil > SystemClock.elapsedRealtime() ? snapshot.lighting + " · " + Protocol.clock((snapshot.lanternUntil - SystemClock.elapsedRealtime()) / 1000.0f) + " left" : (snapshot.lighting.equals("Lantern off") || snapshot.lighting.equals("No active lantern reported")) ? "Lantern off · last checked" : "Lantern status unavailable";
         if (snapshot.message.startsWith("Device lighting:") || snapshot.message.startsWith("Device confirmed")) {
             str = str + "\n" + snapshot.message;
         }
         if(snapshot.stealthRequested&&!snapshot.stealthConfirmed)str+="\n"+snapshot.lighting;
+        if(effectSpinner!=null&&DeviceEffects.idAt(effectSpinner.getSelectedItemPosition())==DeviceEffects.MUSIC)str+="\n"+MusicCaptureService.status+(MusicCaptureService.capturing()?" · "+Math.round(100*MusicCaptureService.level())+"%":"");
         this.deviceStatus.setText(str);
     }
 
+    private void requestMusic(int color,int timer){
+        if(pendingMusic)return;Store.Snapshot s=PeakService.snapshot(this);
+        if(!s.readable()||s.busy||!s.pending.isEmpty()||!Protocol.idle(s.state)||s.stealthRequested||s.stealth!=0){deviceStatus.setText("Connect an idle device with Stealth off first");return;}
+        if(MusicCaptureService.capturing()){sendLight("light_apply",color,DeviceEffects.MUSIC);return;}
+        pendingMusic=true;pendingMusicColor=color;pendingMusicTimer=timer;applyLight.setEnabled(false);
+        if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},AUDIO_PERMISSION);return;}
+        playbackConsent();
+    }
+    private void playbackConsent(){
+        android.media.projection.MediaProjectionManager manager=getSystemService(android.media.projection.MediaProjectionManager.class);
+        try{Intent permission=android.os.Build.VERSION.SDK_INT>=34?manager.createScreenCaptureIntent(android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay()):manager.createScreenCaptureIntent();startActivityForResult(permission,PLAYBACK_CONSENT);}catch(Exception failure){pendingMusic=false;deviceStatus.setText("Playback capture is unavailable on this phone");}
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(request,permissions,results);
+        if(request==AUDIO_PERMISSION){if(results.length>0&&results[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)playbackConsent();else{pendingMusic=false;MusicCaptureService.status="Audio permission was not granted";deviceStatus.setText("Audio permission was not granted; music lighting has not started");}}
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=PLAYBACK_CONSENT)return;pendingMusic=false;
+        if(result!=RESULT_OK||data==null){MusicCaptureService.status="Playback sharing cancelled";deviceStatus.setText("Playback sharing cancelled; music lighting has not started");return;}
+        try{startForegroundService(new Intent(this,MusicCaptureService.class).putExtra("projection_result",result).putExtra("projection_data",data).putExtra("color",pendingMusicColor).putExtra("sleep_seconds",pendingMusicTimer));deviceStatus.setText("Starting music reactive lighting…");}catch(Exception failure){deviceStatus.setText("Playback capture could not start");}
+    }
+    @Override protected void onSaveInstanceState(Bundle state){state.putBoolean("music_pending",pendingMusic);state.putInt("music_color",pendingMusicColor);state.putInt("music_timer",pendingMusicTimer);super.onSaveInstanceState(state);}
+
     private void sendLight(String str, int i, int i2) {
         Store.Snapshot snapshot = PeakService.snapshot(this);
-        if (snapshot.readable() && !snapshot.busy && !snapshot.stealthRequested && snapshot.stealth!=1 && Protocol.idle(snapshot.state)) {
+        if (snapshot.readable() && !snapshot.busy && !snapshot.stealthRequested && snapshot.stealth==0 && Protocol.idle(snapshot.state)) {
             this.applyLight.setEnabled(false);
             this.offLight.setEnabled(false);
             this.deviceStatus.setText("Sending device lighting command…");
@@ -179,7 +209,7 @@ public final class LightingActivity extends Activity {
 
     private void showDevice() {
         ThemeSpec.Palette paletteColors = Ui.colors(this);
-        ScrollView scrollView = new ScrollView(this);
+        ScrollView scrollView = Ui.scroll(this);
         LinearLayout linearLayoutColumn = Ui.column(this);
         linearLayoutColumn.setBackgroundColor(paletteColors.bg);
         linearLayoutColumn.setPadding(Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 20.0f), Ui.dp(this, 28.0f));
@@ -230,16 +260,19 @@ public final class LightingActivity extends Activity {
         }
         Ui.add(linearLayoutColumn, linearLayoutRow, 8);
         Ui.add(linearLayoutColumn, Ui.text(this, "Device animation", 16, paletteColors.ink), 20);
-        final Spinner spinner = new Spinner(this);
-        spinner.setAdapter((SpinnerAdapter) new ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, new String[]{"Solid", "Breathing", "Circling", "Candle flicker"}));
-        spinner.setSelection(Math.max(0, Math.min(3, Store.prefs(this).getInt("device_light_effect", 0))));
+        final Spinner spinner = new Spinner(this);effectSpinner=spinner;
+        spinner.setAdapter((SpinnerAdapter) new ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, DeviceEffects.choices()));
+        spinner.setSelection(Math.max(0, Math.min(DeviceEffects.IDS.length-1, Store.prefs(this).getInt("device_light_effect", 0))));
         Ui.add(linearLayoutColumn, spinner, 8);
+        effectPreview=new DeviceEffectPreview(this);linearLayoutColumn.addView(effectPreview,new LinearLayout.LayoutParams(-1,Ui.dp(this,150)));
+        TextView effectDetails=Ui.text(this,"",14,paletteColors.secondary);Ui.add(linearLayoutColumn,effectDetails,8);
+        spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){int mode=DeviceEffects.idAt(position);int color;try{color=Color.parseColor(editText.getText().toString().trim());}catch(Exception ignored){color=0xffb347;}effectPreview.select(mode,color);effectDetails.setText(DeviceEffects.custom(mode)?DeviceEffects.DETAILS[mode-DeviceEffects.FIRST]+" · connected app required":"Native lantern effect");if(applyLight!=null)applyLight.setText(mode==DeviceEffects.MUSIC?"Start music lighting":"Apply device lighting");}public void onNothingSelected(android.widget.AdapterView<?> parent){}});
         Ui.add(linearLayoutColumn, Ui.text(this, "Sleep timer", 16, paletteColors.ink), 20);
         this.sleepTimer = new Spinner(this);
         this.sleepTimer.setAdapter((SpinnerAdapter) new ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, new String[]{"1 minute", "5 minutes", "10 minutes", "30 minutes", "60 minutes"}));
         this.sleepTimer.setSelection(Math.max(0, Math.min(4, Store.prefs(this).getInt("device_light_timer", 2))));
         Ui.add(linearLayoutColumn, this.sleepTimer, 8);
-        Ui.add(Ui.disclosure(this,linearLayoutColumn,"Effect details"), Ui.text(this, "Breathing runs natively; Candle flicker uses the connected app and pauses if the connection is lost. Uses the chosen device sleep timer. An unlimited timer is not verified. The effect can continue after Bluetooth disconnects. Applying a light never starts heating. Firmware support varies; changes must be read back before confirmation.", 14, paletteColors.secondary), 16);
+        Ui.add(Ui.disclosure(this,linearLayoutColumn,"Effect details"), Ui.text(this, "Breathing and Circling run on the device. Candle and the 12 new presets use the connected app. Custom presets use their own palettes and the brightness cap. Music uses phone playback audio after Android approval; some apps protect their audio. Newer Android versions stop sharing when the phone locks. No audio is saved. All effects use the sleep timer and stop updating when Stealth or heating takes over.", 14, paletteColors.secondary), 16);
         Button warm=Ui.button(this,"Warm yellow · breathing",false);Ui.add(linearLayoutColumn,warm,12);warm.setOnClickListener(v->{editText.setText("#FFB347");spinner.setSelection(1);});
         Button candle=Ui.button(this,"Warm candle · flicker",false);Ui.add(linearLayoutColumn,candle,8);candle.setOnClickListener(v->{editText.setText("#FFB347");spinner.setSelection(3);});
         this.applyLight = Ui.button(this, "Apply to device", true);
@@ -258,7 +291,7 @@ public final class LightingActivity extends Activity {
                 LightingActivity.this.m76lambda$showDevice$4$comzeuspeakwidgetLightingActivity(view);
             }
         });
-        Ui.add(linearLayoutColumn, Ui.text(this, "Multicolour device Experiences are not supported yet. Circle effects are in Settings → Appearance.", 13, paletteColors.secondary), 20);
+        Ui.add(linearLayoutColumn, Ui.text(this, "12 connected-app presets include Lightning, Rainbow Flow, Aurora and music-reactive lighting. Choose a mode above and tap Apply.", 13, paletteColors.secondary), 20);
         final SeekBar seekBar = new SeekBar(this);
         seekBar.setMax(255);
         seekBar.setProgress(Store.prefs(this).getInt("device_brightness_cap",128));this.globalBrightness=seekBar;seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean user){}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){Store.prefs(LightingActivity.this).edit().putInt("device_brightness_cap",b.getProgress()).apply();}});
@@ -272,13 +305,13 @@ public final class LightingActivity extends Activity {
                 LightingActivity.this.m77lambda$showDevice$5$comzeuspeakwidgetLightingActivity(seekBar, view);
             }
         });
-        Ui.add(linearLayoutColumn, Ui.text(this, "Individual LED zone mapping is not verified. Ember, Aurora, Flash and other multicolour table effects remain unavailable.", 13, paletteColors.secondary), 16);
+        Ui.add(linearLayoutColumn, Ui.text(this, "These presets change whole-lamp colour and intensity. Individual LED zones are not mapped.", 13, paletteColors.secondary), 16);
         renderDevice();
     }
 
     private void showLibrary() {
         ThemeSpec.Palette paletteColors = Ui.colors(this);
-        ScrollView scrollView = new ScrollView(this);
+        ScrollView scrollView = Ui.scroll(this);
         this.body = Ui.column(this);
         this.body.setPadding(Ui.dp(this, 20.0f), Ui.dp(this, 24.0f), Ui.dp(this, 20.0f), Ui.dp(this, 32.0f));
         this.body.setBackgroundColor(paletteColors.bg);
@@ -427,7 +460,9 @@ public final class LightingActivity extends Activity {
         }
         int selectedItemPosition = spinner.getSelectedItemPosition();
         Store.prefs(this).edit().putString("device_light_color", strTrim).putInt("device_light_effect", selectedItemPosition).putInt("device_light_timer", this.sleepTimer.getSelectedItemPosition()).apply();
-        sendLight("light_apply", Color.parseColor(strTrim), new int[]{1, 5, 7, 101}[selectedItemPosition]);
+        int effect=DeviceEffects.idAt(selectedItemPosition);
+        if(effect==DeviceEffects.MUSIC)requestMusic(Color.parseColor(strTrim),new int[]{60,300,600,1800,3600}[sleepTimer.getSelectedItemPosition()]);
+        else sendLight("light_apply",Color.parseColor(strTrim),effect);
     }
 
     void m76lambda$showDevice$4$comzeuspeakwidgetLightingActivity(View view) {
@@ -465,6 +500,7 @@ public final class LightingActivity extends Activity {
     public void onCreate(Bundle bundle) {
         setTheme(Ui.light(this) ? R.style.AppThemeLight : R.style.AppTheme);
         super.onCreate(bundle);
+        if(bundle!=null){pendingMusic=bundle.getBoolean("music_pending");pendingMusicColor=bundle.getInt("music_color");pendingMusicTimer=bundle.getInt("music_timer",600);}
         this.circleEffects = getIntent().getBooleanExtra("circle_effects", false);
         if (this.circleEffects) {
             showLibrary();
@@ -490,6 +526,7 @@ public final class LightingActivity extends Activity {
     public void onResume() {
         super.onResume();if(globalBrightness!=null)globalBrightness.setProgress(Store.prefs(this).getInt("device_brightness_cap",128));
         this.resumed = true;
+        if(!circleEffects&&getIntent().getBooleanExtra("request_music",false)){getIntent().removeExtra("request_music");effectSpinner.setSelection(DeviceEffects.IDS.length-1);handler.post(()->{int color;try{color=Color.parseColor(Store.prefs(this).getString("device_light_color","#A252FF"));}catch(Exception ignored){color=0xffa252ff;}requestMusic(color,new int[]{60,300,600,1800,3600}[sleepTimer.getSelectedItemPosition()]);});}
         if (!this.circleEffects) {
             this.deviceTicker.run();
         }

@@ -12,6 +12,7 @@ out=subprocess.check_output([str(aapt),'dump','badging',str(apk)],text=True)
 assert "sdkVersion:'31'" in out and "targetSdkVersion:'35'" in out
 assert "provides-component:'app-widget'" in out
 permissions=[line.split("'")[1] for line in out.splitlines() if line.startswith('uses-permission:')]
-assert len(permissions)==9 and 'android.permission.INTERNET' in permissions and 'android.permission.REQUEST_INSTALL_PACKAGES' in permissions and not any('LOCATION' in x for x in permissions)
+assert len(permissions)==11 and 'android.permission.INTERNET' in permissions and 'android.permission.REQUEST_INSTALL_PACKAGES' in permissions and not any('LOCATION' in x for x in permissions)
+assert 'android.permission.RECORD_AUDIO' in permissions and 'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION' in permissions
 assert "name='com.zeus.peakwidget'" in out
 print('PASS: compiled APK metadata, dex, assets, permissions and widget')

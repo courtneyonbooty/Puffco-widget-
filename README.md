@@ -1,8 +1,18 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.12.0. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.14.0. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.12.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.14.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+
+## Themes, lighting and compact favourites (0.14.0)
+
+The normal App theme gallery now includes all 10 animated themes alongside the 28 palettes, ordered dark first and light last. The Control Lighting label stays on one line; app scrollbars are hidden while touch scrolling remains available.
+
+Lighting adds 12 app-driven whole-lamp animations, including Lightning, Confetti and Music reactive. Music uses user-approved phone playback capture, with a Stop notification and no microphone source, saved audio or upload. Source apps can block capture, and Android may end sharing on lock. These timelines require a supported native lamp template and an active app connection; actual LEDs remain hardware-unverified.
+
+The approved short, wide widget adds three name-only favourites beside the temperature ring and separate Start button, with a picker when space is limited. Stealth transitions now skip redundant writes, retain pairing and require an explicit retry after failure; reconnect does not replay a failed exit.
+
+Details, primary references and device-testing limits: [0.14.0 implementation](docs/0.14.0-implementation.md).
 
 ## Full app, widget and master Stealth update (0.12.0)
 
@@ -10,7 +20,7 @@ Control has one connection action in its compact device header. Session Start re
 
 Widgets remove disconnected text except on the compact square (2×2) layout. Compact-wide drops the duplicate target/duration subtitle; tall/portrait use dedicated metric cards. Progress captions show elapsed/total. Disconnected/connecting widgets never display a stale custom curve. A custom curve preview requires a fresh connected active curve controller and valid program data; an idle ordinary profile never borrows a saved editor curve. The eight layouts continue to use launcher dp dimensions and bounded active updates.
 
-Stealth now persists the requested master state, reconciles on connect and suppresses every app-controlled lamp output. Enabling cancels app loops and native Lantern, requests the native Stealth flag and zeroes the four supported global brightness fields with readback. Turning it off restores the captured brightness (or saved brightness cap if no capture exists) without replaying old Lantern/Candle timers or curve effects. Device LEDs remain hardware-unverified: charging/status LEDs that ignore these exposed firmware fields cannot be claimed suppressed. No heat, haptic or temperature setting changes are used for lighting suppression. Candle continues using the native Breathing engine plus bounded brightness variation; physical flicker needs confirmation.
+Stealth now persists the requested master state, reconciles on connect and suppresses every app-controlled lamp output. Enabling cancels app loops and native Lantern, requests the native Stealth flag and zeroes the four supported global brightness fields with readback. Turning it off restores the captured brightness (in 0.14.0, actual brightness is preserved if no capture exists) without replaying old Lantern/Candle timers or curve effects. Device LEDs remain hardware-unverified: charging/status LEDs that ignore these exposed firmware fields cannot be claimed suppressed. No heat, haptic or temperature setting changes are used for lighting suppression. Candle continues using the native Breathing engine plus bounded brightness variation; physical flicker needs confirmation.
 
 Implementation/acceptance status: [0.12.0 checklist](docs/0.12.0-implementation.md).
 

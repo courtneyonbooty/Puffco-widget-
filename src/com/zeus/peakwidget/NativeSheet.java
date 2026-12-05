@@ -50,7 +50,7 @@ final class NativeSheet extends Dialog {
             }
         });
         linearLayoutColumn.addView(this.header);
-        this.scroll = new ScrollView(activity);
+        this.scroll = Ui.scroll(activity);
         this.scroll.setFillViewport(false);
         this.body = Ui.column(activity);
         this.scroll.addView(this.body);

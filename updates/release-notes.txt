@@ -1,8 +1,11 @@
-Puffco+ 0.13.0
-• Redesigned native favourites dialogs with Profiles/Curves tabs, saved-curve thumbnails and full-slot replacement. The pencil now sits beside Favourites.
-• Favourite changes stay in a draft until Save favourites. Cancel, close and Back discard edits; rotation keeps the draft.
-• Added 10 optional app motion themes, with Static/Off, intensity and speed controls.
-• Added 10 brighter palettes, including two light palettes, while keeping all existing choices. Circle and curve styles stay independent.
-• Added optional confirmed-session smoke in the main app and static mist in supported widgets. Smoke defaults off; configure it under Settings → Session effects.
-• Fixed deleted-curve saves and kept widget temperature text clear beneath mist.
-Existing favourites, curves and settings are preserved. Install over the existing app; do not uninstall.
+Puffco+ 0.14.0
+• Fixed the clipped Lighting shortcut and hid app scrollbars while keeping scrolling.
+• Spaced Bluetooth away from a subtly red Disconnect button.
+• Moved the working Curve options Back up & prepare action above Save/Delete. It appears only when preparation is needed and disappears once ready.
+• Put all 10 animated app themes on the normal App theme page. Dark palettes appear first, light palettes last, with filters for each.
+• Added 12 device lighting modes: Lightning, Rainbow Flow, Aurora Drift, Neon Pulse, Ocean Tide, Ember Glow, Lava Lamp, Heartbeat, Confetti, Candy Flip, Twilight and Music reactive.
+• Music reactive uses phone playback audio after Android approval, with a foreground Stop action. No microphone source, saved audio or upload. Some apps protect playback; Android may end sharing on lock.
+• Updated the short, wide compact widget to match the approved favourite-shortcut design: temperature ring, up to three outlined name-only favourite tiles and a separate Start button. Smaller widths use a favourites picker. The square layout is preserved.
+• Bounded Stealth recovery, skipped redundant LED writes and stopped replaying failed exits on reconnect. Pairing is kept; an unconfirmed change can be retried from Control.
+New lighting timelines need an active app connection and a supported native lamp template. Physical LED behaviour and the reported Stealth disconnect still need a device check.
+Install over the existing app; favourites, curves and settings are preserved.

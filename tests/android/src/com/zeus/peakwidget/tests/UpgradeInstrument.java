@@ -1,0 +1,8 @@
+package com.zeus.peakwidget.tests;
+import android.app.*;import android.content.*;import android.os.*;
+/** Seed on the signed public 0.13.0, verify after replacing it with 0.14.0. */
+public final class UpgradeInstrument extends Instrumentation {
+ boolean seed;
+ @Override public void onCreate(Bundle b){super.onCreate(b);seed=b!=null&&"true".equals(b.getString("seed"));start();}
+ @Override public void onStart(){Bundle result=new Bundle();try{SharedPreferences p=getTargetContext().getSharedPreferences("peak_widget_private",0);if(seed){p.edit().putString("upgrade_fixture","keep-me").putString("release_upgrade_curve","preserve-curve-choice").putString("favourites_v2","[{\"slot\":0},{\"slot\":2}]").putInt("motion_preset",7).putBoolean("motion_enabled",true).putBoolean("smoke_enabled",false).putBoolean("auto_reconnect",false).putBoolean("auto_updates",false).putBoolean("intro_seen",true).commit();result.putString("stream","PASS: upgrade fixture seeded on "+getTargetContext().getPackageManager().getPackageInfo(getTargetContext().getPackageName(),0).versionName+"\n");}else{if(!p.getString("upgrade_fixture","").equals("keep-me")||!p.getString("release_upgrade_curve","").equals("preserve-curve-choice")||p.getInt("motion_preset",-1)!=7||!p.getBoolean("motion_enabled",false)||!p.getString("favourites_v2","").equals("[{\"slot\":0},{\"slot\":2}]"))throw new AssertionError("Update lost existing app preferences");result.putString("stream","PASS: signed 0.13.0 to 0.14.0 upgrade preserved favourites, animation and saved preferences\n");}finish(Activity.RESULT_OK,result);}catch(Throwable e){result.putString("stream","FAIL: "+android.util.Log.getStackTraceString(e));finish(Activity.RESULT_CANCELED,result);}}
+}

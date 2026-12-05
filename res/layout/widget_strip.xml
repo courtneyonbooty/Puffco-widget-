@@ -55,38 +55,21 @@
             android:layout_height="44dp"
             android:scaleType="fitCenter"
             android:contentDescription="Measured chamber temperature"/>
-        <LinearLayout
-            android:orientation="vertical"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1">
-            <TextView
-                android:textSize="14sp"
-                android:textColor="#f3f3f0"
-                android:ellipsize="end"
-                android:gravity="center"
-                android:id="@+id/status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:includeFontPadding="false"
-                android:fontFamily="sans-serif-medium"
-                android:autoSizeTextType="uniform"
-                android:autoSizeStepGranularity="1sp"
-                android:autoSizeMinTextSize="12sp"
-                android:autoSizeMaxTextSize="14sp"/>
-            <TextView
-                android:textSize="12sp"
-                android:textColor="#f3f3f0"
-                android:ellipsize="end"
-                android:gravity="center"
-                android:id="@+id/target"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:maxLines="2"
-                android:includeFontPadding="false"/>
+        <LinearLayout android:id="@+id/favourite_row" android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginStart="6dp" android:layout_marginEnd="6dp">
+            <FrameLayout android:id="@+id/strip_box0" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="4dp">
+                <ImageView android:id="@+id/strip_bg0" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+                <TextView android:id="@+id/fav0" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:fontFamily="sans-serif-medium" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" android:padding="3dp" android:includeFontPadding="false" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp" android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp"/>
+            </FrameLayout>
+            <FrameLayout android:id="@+id/strip_box1" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="4dp">
+                <ImageView android:id="@+id/strip_bg1" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+                <TextView android:id="@+id/fav1" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:fontFamily="sans-serif-medium" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" android:padding="3dp" android:includeFontPadding="false" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp" android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp"/>
+            </FrameLayout>
+            <FrameLayout android:id="@+id/strip_box2" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="4dp">
+                <ImageView android:id="@+id/strip_bg2" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+                <TextView android:id="@+id/fav2" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:fontFamily="sans-serif-medium" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" android:padding="3dp" android:includeFontPadding="false" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp" android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="1sp"/>
+            </FrameLayout>
         </LinearLayout>
+        <TextView android:id="@+id/favourite_picker" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginStart="6dp" android:layout_marginEnd="6dp" android:background="@drawable/chip" android:gravity="center" android:textSize="12sp" android:maxLines="2" android:ellipsize="end" android:includeFontPadding="false" android:visibility="gone"/>
         <TextView
             android:textSize="13sp"
             android:textColor="#f3f3f0"
@@ -100,4 +83,6 @@
             android:maxLines="2"
             android:includeFontPadding="false"/>
     </LinearLayout>
+    <TextView android:id="@+id/status" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
+    <TextView android:id="@+id/target" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone"/>
 </LinearLayout>
