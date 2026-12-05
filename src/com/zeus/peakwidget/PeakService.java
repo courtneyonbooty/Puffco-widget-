@@ -54,6 +54,7 @@ public final class PeakService extends Service {
     static final String STEALTH = "stealth";
     static final String TARGET_SET = "target_set";
     static volatile PeakService instance;
+    static final java.util.concurrent.atomic.AtomicInteger visualStops = new java.util.concurrent.atomic.AtomicInteger();
     static final SessionTrace trace = new SessionTrace();
     private ThermalBridge thermal;private byte[] thermalOriginal;private java.util.concurrent.ScheduledFuture<?> candleTask;private int candleRgb,candleCap;private CandleProgram candleProgram;private long candleStarted;private boolean thermalOutputFailed,runtimeLightingOwned;
     private ScheduledFuture<?> partyTask;
@@ -77,6 +78,8 @@ public final class PeakService extends Service {
     private boolean retryScheduled;
     private Store.Snapshot state;
     private volatile boolean stopping;
+    private volatile boolean sessionVisualsCancelled;
+    static boolean visualsCancelled(){PeakService service=instance;return service!=null&&service.sessionVisualsCancelled;}
     private long traceOrigin;
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -407,6 +410,7 @@ public final class PeakService extends Service {
             else if(SAVE_PROFILE.equals(action))saveProfile(slot,intent.getStringExtra("name"),intent.getFloatExtra("temp",Float.NaN),intent.getIntExtra("duration",0));
             else handle(action,slot);
         } catch(Exception failure) {
+            if(START.equals(action)||CURVE_START.equals(action)||END.equals(action)){sessionVisualsCancelled=true;visualStops.incrementAndGet();}
             state.busy=false;String reason=rootMessage(failure);
             if(CURVE_START.equals(action)){
                 boolean attempted=curveStartAttempted||(curve!=null&&curve.active);
@@ -685,6 +689,7 @@ public final class PeakService extends Service {
         if (Protocol.active(this.traceState) && !Protocol.active(iU8)) {
             TraceStore.save(this, trace);
         }
+        if(!Protocol.active(iU8)||iU8==7&&state.state!=7)sessionVisualsCancelled=false;
         this.traceState = iU8;
         this.state.state = iU8;
         this.state.temp = fTemperature;
@@ -1483,6 +1488,7 @@ public final class PeakService extends Service {
             this.configQueued.set(false);
             return 2;
         }
+        if(END.equals(action)){sessionVisualsCancelled=true;visualStops.incrementAndGet();SessionScene.refresh();}
         this.lastInteraction = SystemClock.elapsedRealtime();
         if (z || END.equals(action)) {
             this.fastUntil = this.lastInteraction + 15000;

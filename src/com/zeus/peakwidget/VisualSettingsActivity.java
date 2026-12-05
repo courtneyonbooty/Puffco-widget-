@@ -69,8 +69,7 @@ public final class VisualSettingsActivity extends Activity {
 
     void choices(String str, final String str2, String[] strArr, int i) {
         Ui.add(this.body, Ui.text(this, str, 15, Ui.colors(this).ink), 14);
-        Spinner spinner = new Spinner(this);
-        spinner.setAdapter((SpinnerAdapter) new ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, strArr));
+        Spinner spinner = Ui.spinner(this,str,strArr);
         spinner.setSelection(Store.prefs(this).getInt(str2, i));
         Ui.add(this.body, spinner, 4);
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -154,8 +153,8 @@ public final class VisualSettingsActivity extends Activity {
         toggle("Show in widgets", "smoke_widgets", true);
         choices("Intensity", "smoke_intensity", new String[]{"Subtle", "Balanced", "Dense"}, 0);
         choices("Colour", "smoke_colour", new String[]{"Neutral smoke", "Match app palette"}, 0);
-        Ui.add(this.body, Ui.text(this, "App smoke follows confirmed sessions. Widgets show static mist on existing session refreshes; smooth widget smoke animation is not supported. Reduced motion disables moving app smoke.", 14, Ui.colors(this).secondary), 18);
-        Button button4 = Ui.button(this, "Preview effect · local only", false);
+        Ui.add(this.body, Ui.text(this, "Smoke fills the app after the device reaches temperature. Widgets show intermittent mist inside their bounds on existing session refreshes. Reduced motion uses static mist. Preview is local and works disconnected.", 14, Ui.colors(this).secondary), 18);
+        Button button4 = Ui.button(this, "Preview full-screen", false);
         Ui.add(this.body, button4, 16);
         button4.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -182,20 +181,11 @@ public final class VisualSettingsActivity extends Activity {
     }
 
      void previewSmoke(View view) {
-        final NativeSheet nativeSheet = new NativeSheet(this, "Local smoke preview");
-        Ui.add(nativeSheet.body, Ui.text(this, "Preview only · no device commands", 14, Ui.colors(this).secondary), 4);
-        nativeSheet.body.addView(new MotionPreview(this, 0, true), new LinearLayout.LayoutParams(-1, Ui.dp(this, 300.0f)));
-        Objects.requireNonNull(nativeSheet);
-        Runnable closePreview = nativeSheet::dismiss;
-        Objects.requireNonNull(nativeSheet);
-        nativeSheet.buttons("Close", closePreview, "Done", new Runnable() {
-            @Override
-            public final void run() {
-                nativeSheet.dismiss();
-            }
-        });
-        nativeSheet.show();
+        SessionScene.preview(this);
     }
+
+
+    @Override public void onBackPressed(){ if(SessionScene.previewing()){SessionScene.stopPreview();return;} super.onBackPressed(); }
 
     static final class MotionPreview extends View {
         long frameOverride;

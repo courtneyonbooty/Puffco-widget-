@@ -61,7 +61,7 @@ public final class LightingActivity extends Activity {
 
     private void actions(final Experience experience) {
         this.preview.preview(experience);
-        new AlertDialog.Builder(this).setTitle(experience.name).setItems(new String[]{"Use for circle and widget", "Edit", "Duplicate", "Delete"}, new DialogInterface.OnClickListener() {
+        new AppDialog.Builder(this).setTitle(experience.name).setItems(new String[]{"Use for circle and widget", "Edit", "Duplicate", "Delete"}, new DialogInterface.OnClickListener() {
             @Override
             public final void onClick(DialogInterface dialogInterface, int i) {
                 LightingActivity.this.m71lambda$actions$11$comzeuspeakwidgetLightingActivity(experience, dialogInterface, i);
@@ -94,9 +94,8 @@ public final class LightingActivity extends Activity {
         Ui.add(linearLayoutColumn, editText, 8);
         Ui.add(linearLayoutColumn, Ui.text(this, "Palette · 1–5 hex colours in order", 14, paletteColors.ink), 12);
         Ui.add(linearLayoutColumn, editText2, 8);
-        final Spinner spinner = new Spinner(this);
         final String[] strArr = {"Solid", "Drift", "Breathing", "Wave"};
-        spinner.setAdapter((SpinnerAdapter) new ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, strArr));
+        final Spinner spinner=Ui.spinner(this,"App animation",strArr);
         for (int i2 = 0; i2 < 4; i2++) {
             if (strArr[i2].equals(experience.mode)) {
                 spinner.setSelection(i2);
@@ -124,7 +123,7 @@ public final class LightingActivity extends Activity {
         });
         ScrollView scrollView = Ui.scroll(this);
         scrollView.addView(linearLayoutColumn);
-        final AlertDialog alertDialogCreate = new AlertDialog.Builder(this).setTitle(z ? "Create circle effect" : "Edit Experience").setView(scrollView).setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setNeutralButton("Preview", (DialogInterface.OnClickListener) null).setPositiveButton("Save", (DialogInterface.OnClickListener) null).create();
+        final AlertDialog alertDialogCreate = new AppDialog.Builder(this).setTitle(z ? "Create circle effect" : "Edit Experience").setView(scrollView).setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setNeutralButton("Preview", (DialogInterface.OnClickListener) null).setPositiveButton("Save", (DialogInterface.OnClickListener) null).create();
         alertDialogCreate.setOnDismissListener(new DialogInterface.OnDismissListener() {
             @Override
             public final void onDismiss(DialogInterface dialogInterface) {
@@ -260,16 +259,14 @@ public final class LightingActivity extends Activity {
         }
         Ui.add(linearLayoutColumn, linearLayoutRow, 8);
         Ui.add(linearLayoutColumn, Ui.text(this, "Device animation", 16, paletteColors.ink), 20);
-        final Spinner spinner = new Spinner(this);effectSpinner=spinner;
-        spinner.setAdapter((SpinnerAdapter) new ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, DeviceEffects.choices()));
+        final Spinner spinner=Ui.spinner(this,"Device animation",DeviceEffects.choices());effectSpinner=spinner;
         spinner.setSelection(Math.max(0, Math.min(DeviceEffects.IDS.length-1, Store.prefs(this).getInt("device_light_effect", 0))));
         Ui.add(linearLayoutColumn, spinner, 8);
         effectPreview=new DeviceEffectPreview(this);linearLayoutColumn.addView(effectPreview,new LinearLayout.LayoutParams(-1,Ui.dp(this,150)));
         TextView effectDetails=Ui.text(this,"",14,paletteColors.secondary);Ui.add(linearLayoutColumn,effectDetails,8);
         spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){int mode=DeviceEffects.idAt(position);int color;try{color=Color.parseColor(editText.getText().toString().trim());}catch(Exception ignored){color=0xffb347;}effectPreview.select(mode,color);effectDetails.setText(DeviceEffects.custom(mode)?DeviceEffects.DETAILS[mode-DeviceEffects.FIRST]+" · connected app required":"Native lantern effect");if(applyLight!=null)applyLight.setText(mode==DeviceEffects.MUSIC?"Start music lighting":"Apply device lighting");}public void onNothingSelected(android.widget.AdapterView<?> parent){}});
         Ui.add(linearLayoutColumn, Ui.text(this, "Sleep timer", 16, paletteColors.ink), 20);
-        this.sleepTimer = new Spinner(this);
-        this.sleepTimer.setAdapter((SpinnerAdapter) new ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, new String[]{"1 minute", "5 minutes", "10 minutes", "30 minutes", "60 minutes"}));
+        this.sleepTimer=Ui.spinner(this,"Sleep timer",new String[]{"1 minute", "5 minutes", "10 minutes", "30 minutes", "60 minutes"});
         this.sleepTimer.setSelection(Math.max(0, Math.min(4, Store.prefs(this).getInt("device_light_timer", 2))));
         Ui.add(linearLayoutColumn, this.sleepTimer, 8);
         Ui.add(Ui.disclosure(this,linearLayoutColumn,"Effect details"), Ui.text(this, "Breathing and Circling run on the device. Candle and the 12 new presets use the connected app. Custom presets use their own palettes and the brightness cap. Music uses phone playback audio after Android approval; some apps protect their audio. Newer Android versions stop sharing when the phone locks. No audio is saved. All effects use the sleep timer and stop updating when Stealth or heating takes over.", 14, paletteColors.secondary), 16);
