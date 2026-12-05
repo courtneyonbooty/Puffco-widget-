@@ -9,4 +9,4 @@ These are production views rendered on Android 12/API 31 at 540×1200, with samp
 
 807 native assertions passed (793 release UI/widget checks, 11 preparation/header checks, 3 settled-preview checks). Fixtures are in `tests/android/src/com/zeus/peakwidget/tests/LightingReleaseInstrument.java`, `CurvePreviewInstrument.java` and `PagePreviewInstrument.java`. Physical Peak Pro LED output, real audio timing and Stealth disconnect recovery remain unverified.
 
-PR #3 remains a draft for the requested preview review. The public updater still serves 0.13.0.
+These native previews accompany the 0.14.0 release in PR #3. The signed 0.13.0 → 0.14.0 update preserves favourites, animation choices and saved settings.
