@@ -95,7 +95,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
             if (snapshot.connected && !snapshot.busy && !snapshot.curveActive && Protocol.idle(snapshot.state) && snapshot.current().valid) {
                 final int i = snapshot.selected;
                 if(z){if(!ready(snapshot)){toast("Connect and prepare the selected profile first");return;}m11lambda$confirmCurve$32$comzeuspeakwidgetCurvesActivity(true,i,null,0);return;}
-                new AlertDialog.Builder(this).setTitle((z ? new StringBuilder().append("Start ").append(this.draft.name).append("?") : new StringBuilder().append("Prepare slot ").append(i + 1).append("?")).toString()).setMessage(z ? "Phone-driven playback uses the selected profile. Its start temperature must match the first point and its duration must cover the curve. Keep Bluetooth connected. End stops the curve. Playback is not certified on your firmware." : "Back up supported profile fields locally, then change slot " + (i + 1) + " to " + Store.formatTemp(this.draft.temp[0], Store.fahrenheit(this)) + " / " + Protocol.clock(this.draft.duration()) + ". This does not start heating. Restore the original in Backups & restore.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton(z ? "Start heating" : "Back up & prepare", new DialogInterface.OnClickListener() {
+                new AppDialog.Builder(this).setTitle((z ? new StringBuilder().append("Start ").append(this.draft.name).append("?") : new StringBuilder().append("Prepare slot ").append(i + 1).append("?")).toString()).setMessage(z ? "Phone-driven playback uses the selected profile. Its start temperature must match the first point and its duration must cover the curve. Keep Bluetooth connected. End stops the curve. Playback is not certified on your firmware." : "Back up supported profile fields locally, then change slot " + (i + 1) + " to " + Store.formatTemp(this.draft.temp[0], Store.fahrenheit(this)) + " / " + Protocol.clock(this.draft.duration()) + ". This does not start heating. Restore the original in Backups & restore.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton(z ? "Start heating" : "Back up & prepare", new DialogInterface.OnClickListener() {
                     @Override
                     public final void onClick(DialogInterface dialogInterface, int i2) {
                         CurvesActivity.this.m11lambda$confirmCurve$32$comzeuspeakwidgetCurvesActivity(z, i, dialogInterface, i2);
@@ -271,7 +271,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
         Ui.add(linearLayoutColumn, editText, 8);
         Ui.add(linearLayoutColumn, Ui.text(this, Store.fahrenheit(this) ? "Target °F" : "Target °C", 14, Ui.colors(this).ink), 8);
         Ui.add(linearLayoutColumn, editText2, 8);
-        final AlertDialog alertDialogCreate = new AlertDialog.Builder(this).setTitle("Keyframe " + (i + 1)).setView(linearLayoutColumn).setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setNeutralButton((i <= 0 || this.draft.time.length <= 2) ? "Close" : "Remove", (DialogInterface.OnClickListener) null).setPositiveButton("Apply", (DialogInterface.OnClickListener) null).create();
+        final AlertDialog alertDialogCreate = new AppDialog.Builder(this).setTitle("Keyframe " + (i + 1)).setView(linearLayoutColumn).setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setNeutralButton((i <= 0 || this.draft.time.length <= 2) ? "Close" : "Remove", (DialogInterface.OnClickListener) null).setPositiveButton("Apply", (DialogInterface.OnClickListener) null).create();
         alertDialogCreate.setOnShowListener(new DialogInterface.OnShowListener() {
             @Override
             public final void onShow(DialogInterface dialogInterface) {
@@ -340,7 +340,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
                 }
             }
         }
-        new AlertDialog.Builder(this).setTitle("Import this device backup?").setMessage("Save the four supported-field records locally. Import does not restore anything or start heating.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Save backup", new DialogInterface.OnClickListener() {
+        new AppDialog.Builder(this).setTitle("Import this device backup?").setMessage("Save the four supported-field records locally. Import does not restore anything or start heating.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Save backup", new DialogInterface.OnClickListener() {
             @Override
             public final void onClick(DialogInterface dialogInterface, int i3) {
                 CurvesActivity.this.m46lambda$importBackup$63$comzeuspeakwidgetCurvesActivity(string, str, dialogInterface, i3);
@@ -350,7 +350,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
 
     private void importCurve(String str) throws Exception {
         final HeatCurve heatCurve = CurveStore.parse(str);
-        new AlertDialog.Builder(this).setTitle("Import " + heatCurve.name + "?").setMessage(heatCurve.time.length + " points · " + Protocol.clock(heatCurve.duration()) + "\nImport saves a new curve. It never starts heating.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Save as new", new DialogInterface.OnClickListener() {
+        new AppDialog.Builder(this).setTitle("Import " + heatCurve.name + "?").setMessage(heatCurve.time.length + " points · " + Protocol.clock(heatCurve.duration()) + "\nImport saves a new curve. It never starts heating.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Save as new", new DialogInterface.OnClickListener() {
             @Override
             public final void onClick(DialogInterface dialogInterface, int i) {
                 CurvesActivity.this.m47lambda$importCurve$39$comzeuspeakwidgetCurvesActivity(heatCurve, dialogInterface, i);
@@ -571,7 +571,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
     public void share() {
         try {
             this.pendingExport = CurveStore.json(this.draft).toString();
-            new AlertDialog.Builder(this).setTitle("Share curve").setItems(new String[]{"Show QR", "Save JSON file", "Share text"}, new DialogInterface.OnClickListener() {
+            new AppDialog.Builder(this).setTitle("Share curve").setItems(new String[]{"Show QR", "Save JSON file", "Share text"}, new DialogInterface.OnClickListener() {
                 @Override
                 public final void onClick(DialogInterface dialogInterface, int i) {
                     CurvesActivity.this.m62lambda$share$38$comzeuspeakwidgetCurvesActivity(dialogInterface, i);
@@ -826,7 +826,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
     }
 
     void m17lambda$device$51$comzeuspeakwidgetCurvesActivity() {
-        new AlertDialog.Builder(this).setTitle("Replace the local backup?").setMessage("Read all four device slots while idle and replace this device's supported-field backup. Other profile fields are unchanged.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Back up", new DialogInterface.OnClickListener() {
+        new AppDialog.Builder(this).setTitle("Replace the local backup?").setMessage("Read all four device slots while idle and replace this device's supported-field backup. Other profile fields are unchanged.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Back up", new DialogInterface.OnClickListener() {
             @Override
             public final void onClick(DialogInterface dialogInterface, int i) {
                 CurvesActivity.this.m16lambda$device$50$comzeuspeakwidgetCurvesActivity(dialogInterface, i);
@@ -839,7 +839,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
     }
 
     void m19lambda$device$53$comzeuspeakwidgetCurvesActivity(DialogInterface dialogInterface, final int i) {
-        new AlertDialog.Builder(this).setTitle("Restore slot " + (i + 1) + "?").setMessage("Replace this slot's name, target and duration from this device's local backup. Nothing heats.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Restore", new DialogInterface.OnClickListener() {
+        new AppDialog.Builder(this).setTitle("Restore slot " + (i + 1) + "?").setMessage("Replace this slot's name, target and duration from this device's local backup. Nothing heats.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Restore", new DialogInterface.OnClickListener() {
             @Override
             public final void onClick(DialogInterface dialogInterface2, int i2) {
                 CurvesActivity.this.m18lambda$device$52$comzeuspeakwidgetCurvesActivity(i, dialogInterface2, i2);
@@ -848,7 +848,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
     }
 
     void m20lambda$device$54$comzeuspeakwidgetCurvesActivity() {
-        new AlertDialog.Builder(this).setTitle("Choose slot to restore").setItems(new String[]{"Slot 1", "Slot 2", "Slot 3", "Slot 4"}, new DialogInterface.OnClickListener() {
+        new AppDialog.Builder(this).setTitle("Choose slot to restore").setItems(new String[]{"Slot 1", "Slot 2", "Slot 3", "Slot 4"}, new DialogInterface.OnClickListener() {
             @Override
             public final void onClick(DialogInterface dialogInterface, int i) {
                 CurvesActivity.this.m19lambda$device$53$comzeuspeakwidgetCurvesActivity(dialogInterface, i);
@@ -960,7 +960,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
     }
 
     void m33lambda$edit$19$comzeuspeakwidgetCurvesActivity() {
-        new AlertDialog.Builder(this).setTitle("Interpolation").setItems(new String[]{"Linear", "Hold"}, new DialogInterface.OnClickListener() {
+        new AppDialog.Builder(this).setTitle("Interpolation").setItems(new String[]{"Linear", "Hold"}, new DialogInterface.OnClickListener() {
             @Override
             public final void onClick(DialogInterface dialogInterface, int i) {
                 CurvesActivity.this.m32lambda$edit$18$comzeuspeakwidgetCurvesActivity(dialogInterface, i);
@@ -1204,7 +1204,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
         try {
             ImageView imageView = new ImageView(this);
             imageView.setImageBitmap(CurveQr.image(this.pendingExport));
-            new AlertDialog.Builder(this).setTitle(this.draft.name).setView(imageView).setPositiveButton("Close", (DialogInterface.OnClickListener) null).show();
+            new AppDialog.Builder(this).setTitle(this.draft.name).setView(imageView).setPositiveButton("Close", (DialogInterface.OnClickListener) null).show();
         } catch (Exception e) {
             toast(e.getMessage());
         }
@@ -1240,7 +1240,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
                 throw new IllegalArgumentException("Target out of range");
             }
             final Store.Snapshot snapshot = PeakService.snapshot(this);
-            new AlertDialog.Builder(this).setTitle(Protocol.idle(snapshot.state) ? "Save selected profile target?" : "Apply live target?").setMessage(Store.formatTemp(f, z) + ". No heating is started by this action.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Apply", new DialogInterface.OnClickListener() {
+            new AppDialog.Builder(this).setTitle(Protocol.idle(snapshot.state) ? "Save selected profile target?" : "Apply live target?").setMessage(Store.formatTemp(f, z) + ". No heating is started by this action.").setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Apply", new DialogInterface.OnClickListener() {
                 @Override
                 public final void onClick(DialogInterface dialogInterface, int i) {
                     CurvesActivity.this.m65lambda$targetEditor$61$comzeuspeakwidgetCurvesActivity(snapshot, f, dialogInterface, i);
@@ -1275,7 +1275,7 @@ try(InputStream in=getContentResolver().openInputStream(data.getData())){ByteArr
             return;
         }
         if (this.dirty) {
-            new AlertDialog.Builder(this).setTitle("Discard unsaved changes?").setNegativeButton("Keep editing", (DialogInterface.OnClickListener) null).setPositiveButton("Discard", new DialogInterface.OnClickListener() {
+            new AppDialog.Builder(this).setTitle("Discard changes?").setMessage("Your unsaved curve edits will be lost.").setNegativeButton("Keep editing", (DialogInterface.OnClickListener) null).setPositiveButton("Discard", new DialogInterface.OnClickListener() {
                 @Override
                 public final void onClick(DialogInterface dialogInterface, int i) {
                     CurvesActivity.this.m55lambda$onBackPressed$0$comzeuspeakwidgetCurvesActivity(dialogInterface, i);

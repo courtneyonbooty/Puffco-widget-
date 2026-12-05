@@ -27,14 +27,27 @@ final class SessionSmoke {
         return Ui.light(context) ? -13290187 : -1118482;
     }
 
-    static Bitmap widget(Context context, Store.Snapshot snapshot, int i) {
-        if (!enabled(context, true) || !snapshot.readable() || snapshot.state != 8) {
-            return null;
+    private static int cachedPalette,cachedColor;
+    private static float cachedLimit=-1;
+    static synchronized float opacityLimit(Context context){
+        ThemeSpec.Palette p=Ui.colors(context);int color=color(context),key=p.bg*31+p.surface*17+p.well*13+p.ink*7+p.secondary;
+        if(key==cachedPalette&&color==cachedColor&&cachedLimit>=0)return cachedLimit;
+        float limit=.3f;
+        for(int background:new int[]{p.bg,p.surface,p.well})for(int text:new int[]{p.ink,p.secondary}){
+            double required=Math.min(4.5,ColorMath.contrast(text,background));
+            for(int n=1;n<=30;n++)if(ColorMath.contrast(text,Accent.mix(background,color,n/100f))+.001<required){limit=Math.min(limit,(n-1)/100f);break;}
         }
-        Bitmap bitmapCreateBitmap = Bitmap.createBitmap(i, i, Bitmap.Config.ARGB_8888);
-        float f = i;
-        new MotionPainter().smoke(new Canvas(bitmapCreateBitmap), 0.0f, 0.0f, f, f, 0.3f, strength(context), color(context));
-        return bitmapCreateBitmap;
+        cachedPalette=key;cachedColor=color;cachedLimit=limit;return limit;
+    }
+
+    static Bitmap widget(Context context, Store.Snapshot snapshot, int size) {
+        if (!enabled(context, true) || !snapshot.fresh() || snapshot.state != 8 || PeakService.visualsCancelled() || PeakService.END.equals(snapshot.pending)) return null;
+        float elapsed = snapshot.curveActive && snapshot.curveStarted ? snapshot.curveElapsed : snapshot.elapsed;
+        float level = Float.isFinite(elapsed) ? Math.max(0,Math.min(1,elapsed / 8f)) : 0;
+        Bitmap bitmap = Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
+        // A single bounded static frame, reused by all layouts on an existing session refresh.
+        new FullSmokeRenderer().draw(new Canvas(bitmap),size,size,level,strength(context)*.65f,color(context),0,opacityLimit(context));
+        return bitmap;
     }
 
     private SessionSmoke() {

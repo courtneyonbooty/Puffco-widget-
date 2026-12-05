@@ -29,7 +29,7 @@ final class AppMotionUi {
         Ui.add(root,Ui.text(a,"Animations use your selected colours. Reduced motion keeps a still preview.",13,colors.secondary),10);
     }
     private static void choice(Activity a,LinearLayout root,String title,String key,String[] items,int fallback){
-        Ui.add(root,Ui.text(a,title,14,Ui.colors(a).ink),10);Spinner spinner=new Spinner(a);spinner.setAdapter(new ArrayAdapter<String>(a,android.R.layout.simple_spinner_dropdown_item,items));spinner.setSelection(Math.max(0,Math.min(items.length-1,Store.prefs(a).getInt(key,fallback))));Ui.add(root,spinner,4);
+        Ui.add(root,Ui.text(a,title,14,Ui.colors(a).ink),10);Spinner spinner=Ui.spinner(a,title,items);spinner.setSelection(Math.max(0,Math.min(items.length-1,Store.prefs(a).getInt(key,fallback))));Ui.add(root,spinner,4);
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> parent,View view,int index,long id){if(Store.prefs(a).getInt(key,fallback)!=index){Store.prefs(a).edit().putInt(key,index).apply();AppVisuals.refresh();}}public void onNothingSelected(AdapterView<?> parent){}});
     }
     private AppMotionUi(){}

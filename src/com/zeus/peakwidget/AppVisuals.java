@@ -54,6 +54,7 @@ final class AppVisuals {
     }
 
     static void refresh() {
+        SessionScene.refresh();
         Iterator it = new ArrayList(backgrounds).iterator();
         while (it.hasNext()) {
             ((MotionBackground) it.next()).invalidateSelf();
@@ -152,6 +153,10 @@ final class AppVisuals {
         Column(Context context) {
             super(context);
         }
+
+        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); SessionScene.attach(this); }
+        @Override protected void onDetachedFromWindow() { SessionScene.detach(this); super.onDetachedFromWindow(); }
+        @Override protected void dispatchDraw(Canvas canvas) { SessionScene.paint(this,canvas); super.dispatchDraw(canvas); }
 
         @Override
         public void setBackgroundColor(int i) {

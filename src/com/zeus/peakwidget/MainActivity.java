@@ -227,7 +227,7 @@ public final class MainActivity extends Activity {
         if (appWidgetManager.isRequestPinAppWidgetSupported()) {
             appWidgetManager.requestPinAppWidget(new ComponentName(this, (Class<?>) PeakWidget.class), null, null);
         } else {
-            new AlertDialog.Builder(this).setTitle("Add a widget").setMessage("Long-press your home screen, open Widgets and select Puffco+.").setPositiveButton("OK", (DialogInterface.OnClickListener) null).show();
+            new AppDialog.Builder(this).setTitle("Add a widget").setMessage("Long-press your home screen, open Widgets and select Puffco+.").setPositiveButton("OK", (DialogInterface.OnClickListener) null).show();
         }
     }
 
@@ -249,7 +249,7 @@ public final class MainActivity extends Activity {
         this.devices.clear();
         this.found.clear();
         this.scanAdapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
-        this.scanDialog = new AlertDialog.Builder(this).setTitle("Scanning for Peak Pro…").setAdapter(this.scanAdapter, new DialogInterface.OnClickListener() {
+        this.scanDialog = new AppDialog.Builder(this).setTitle("Scanning for Peak Pro…").setAdapter(this.scanAdapter, new DialogInterface.OnClickListener() {
             @Override
             public final void onClick(DialogInterface dialogInterface, int i) {
                 MainActivity.this.m86lambda$beginScan$45$comzeuspeakwidgetMainActivity(dialogInterface, i);
@@ -489,7 +489,7 @@ public final class MainActivity extends Activity {
     private void buildSettings(LinearLayout linearLayout) {
       if(!settingsSection.isEmpty()){LinearLayout top=row();Button back=button("‹");back.setContentDescription("Back to Settings");top.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));back.setOnClickListener(v->section(""));top.addView(text(settingsSection,20,palette.ink),new LinearLayout.LayoutParams(0,-2,1));add(linearLayout,top,0);}
       if(settingsSection.equals("App preferences")){
-      settingsRow(linearLayout,"Base appearance · Dark / Light / System",()->new AlertDialog.Builder(this).setTitle("Base appearance").setSingleChoiceItems(new String[]{"Dark","Light","System"},java.util.Arrays.asList("dark","light","system").indexOf(Store.prefs(this).getString("theme","dark")),(d,i)->{Store.prefs(this).edit().remove("theme_preset").putString("theme",new String[]{"dark","light","system"}[i]).apply();PeakWidget.updateAll(this);d.dismiss();recreate();}).setNegativeButton("Cancel",null).show());
+      settingsRow(linearLayout,"Base appearance · Dark / Light / System",()->new AppDialog.Builder(this).setTitle("Base appearance").setSingleChoiceItems(new String[]{"Dark","Light","System"},java.util.Arrays.asList("dark","light","system").indexOf(Store.prefs(this).getString("theme","dark")),(d,i)->{Store.prefs(this).edit().remove("theme_preset").putString("theme",new String[]{"dark","light","system"}[i]).apply();PeakWidget.updateAll(this);d.dismiss();recreate();}).setNegativeButton("Cancel",null).show());
       settingsRow(linearLayout,"Accent source",()->m110lambda$buildSettings$26$comzeuspeakwidgetMainActivity(null));
       settingsRow(linearLayout,"Help & privacy",this::showHelp);settingsRow(linearLayout,"Open-source notices",this::showLicences);
         toggle(linearLayout, "Reduced motion", Store.prefs(this).getBoolean("reduced_motion", false), 12).setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -527,7 +527,7 @@ public final class MainActivity extends Activity {
       settingsRow(linearLayout,"Circle style",()->startActivity(new Intent(this,LightingActivity.class).putExtra("circle_effects",true)));
       settingsRow(linearLayout,"Curve style · "+ThemeLibrary.STYLES[ThemeLibrary.style(this)],()->AppearanceGallery.show(this,true,()->section("")));
       settingsGroup(linearLayout,"App preferences");
-      settingsRow(linearLayout,"Units · "+(Store.fahrenheit(this)?"°F":"°C"),()->new AlertDialog.Builder(this).setTitle("Temperature units").setSingleChoiceItems(new String[]{"Celsius","Fahrenheit"},Store.fahrenheit(this)?1:0,(d,i)->{Store.prefs(this).edit().putBoolean("fahrenheit",i==1).apply();lastSignature="";PeakWidget.updateAll(this);d.dismiss();section("");render();}).setNegativeButton("Cancel",null).show());
+      settingsRow(linearLayout,"Units · "+(Store.fahrenheit(this)?"°F":"°C"),()->new AppDialog.Builder(this).setTitle("Temperature units").setSingleChoiceItems(new String[]{"Celsius","Fahrenheit"},Store.fahrenheit(this)?1:0,(d,i)->{Store.prefs(this).edit().putBoolean("fahrenheit",i==1).apply();lastSignature="";PeakWidget.updateAll(this);d.dismiss();section("");render();}).setNegativeButton("Cancel",null).show());
       settingsRow(linearLayout,"Widgets",()->section("Widgets"));settingsRow(linearLayout,"App updates",()->section("App updates"));settingsRow(linearLayout,"App preferences",()->section("App preferences"));
       settingsGroup(linearLayout,"Device");settingsRow(linearLayout,"Device information",()->startActivity(new Intent(this,CurvesActivity.class).putExtra("page","device")));settingsRow(linearLayout,"Backups & restore",()->startActivity(new Intent(this,CurvesActivity.class).putExtra("page","backups")));
       settingsGroup(linearLayout,"Advanced");settingsRow(linearLayout,"Diagnostics",()->startActivity(new Intent(this,CurvesActivity.class).putExtra("page","diagnostics")));
@@ -580,7 +580,7 @@ public final class MainActivity extends Activity {
         final EditText editText = new EditText(this);
         editText.setSingleLine(true);
         editText.setText(String.format("#%06X", Integer.valueOf(Store.prefs(this).getInt("accent_custom", -11819062) & 16777215)));
-        new AlertDialog.Builder(this).setTitle("Custom accent · #RRGGBB").setView(editText).setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Save", new DialogInterface.OnClickListener() {
+        new AppDialog.Builder(this).setTitle("Custom accent · #RRGGBB").setView(editText).setNegativeButton("Cancel", (DialogInterface.OnClickListener) null).setPositiveButton("Save", new DialogInterface.OnClickListener() {
             @Override
             public final void onClick(DialogInterface dialogInterface, int i) {
                 MainActivity.this.m124lambda$customAccent$39$comzeuspeakwidgetMainActivity(editText, dialogInterface, i);
@@ -590,7 +590,7 @@ public final class MainActivity extends Activity {
 
     private void deviceDetails() {
         final Store.Snapshot snapshot = PeakService.snapshot(this);
-        new AlertDialog.Builder(this).setTitle("Devices").setMessage(snapshot.device + "\n" + (snapshot.fresh() ? "Connected" : snapshot.status) + ((!snapshot.fresh() || snapshot.battery < 0) ? "" : "\nDevice battery " + snapshot.battery + "%")).setPositiveButton(snapshot.connected ? "Disconnect" : "Reconnect", new DialogInterface.OnClickListener() {
+        new AppDialog.Builder(this).setTitle("Devices").setMessage(snapshot.device + "\n" + (snapshot.fresh() ? "Connected" : snapshot.status) + ((!snapshot.fresh() || snapshot.battery < 0) ? "" : "\nDevice battery " + snapshot.battery + "%")).setPositiveButton(snapshot.connected ? "Disconnect" : "Reconnect", new DialogInterface.OnClickListener() {
             @Override
             public final void onClick(DialogInterface dialogInterface, int i) {
                 MainActivity.this.m125lambda$deviceDetails$17$comzeuspeakwidgetMainActivity(snapshot, dialogInterface, i);
@@ -748,7 +748,7 @@ public final class MainActivity extends Activity {
         for (int i = 0; i < iArrFavourites.length; i++) {
             strArr[i] = snapshot.profiles[iArrFavourites[i]].name;
         }
-        new AlertDialog.Builder(this).setTitle("Move a favourite to first").setItems(strArr, new DialogInterface.OnClickListener() {
+        new AppDialog.Builder(this).setTitle("Move a favourite to first").setItems(strArr, new DialogInterface.OnClickListener() {
             @Override
             public final void onClick(DialogInterface dialogInterface, int i2) {
                 MainActivity.this.m132lambda$reorder$53$comzeuspeakwidgetMainActivity(iArrFavourites, dialogInterface, i2);
@@ -766,7 +766,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showHelp() {
-        new AlertDialog.Builder(this).setTitle("Help & privacy").setMessage("Close Puffco Connect before pairing. Enable pairing mode on your Peak Pro if it does not appear. Nearby devices permission is required.\n\nEnd stops heating when the Bluetooth command succeeds. If the connection drops, use the device button. Disconnecting Bluetooth does not stop a heat cycle. Pause is not supported. Temperature is not a guarantee that the chamber is safe to touch or clean.\n\nOnly the four device profiles are read. Sync cloud-only profiles with Puffco Connect first. Firmware writes are never made. Deliberate profile edits and device lantern changes are acknowledged and checked before confirmation.\n\nDevice information and preferences stay in app-private storage. No analytics, advertising or location collection. Internet is used only for GitHub app updates; no device readings are uploaded. GitHub receives normal request data such as IP address. Android asks before installing an update.\n\nUninstalling clears local data. Backup is disabled. Live behaviour still needs verification on your hardware.").setPositiveButton("Close", (DialogInterface.OnClickListener) null).show();
+        new AppDialog.Builder(this).setTitle("Help & privacy").setMessage("Close Puffco Connect before pairing. Enable pairing mode on your Peak Pro if it does not appear. Nearby devices permission is required.\n\nEnd stops heating when the Bluetooth command succeeds. If the connection drops, use the device button. Disconnecting Bluetooth does not stop a heat cycle. Pause is not supported. Temperature is not a guarantee that the chamber is safe to touch or clean.\n\nOnly the four device profiles are read. Sync cloud-only profiles with Puffco Connect first. Firmware writes are never made. Deliberate profile edits and device lantern changes are acknowledged and checked before confirmation.\n\nDevice information and preferences stay in app-private storage. No analytics, advertising or location collection. Internet is used only for GitHub app updates; no device readings are uploaded. GitHub receives normal request data such as IP address. Android asks before installing an update.\n\nUninstalling clears local data. Backup is disabled. Live behaviour still needs verification on your hardware.").setPositiveButton("Close", (DialogInterface.OnClickListener) null).show();
     }
 
     private void showLicences() {
@@ -778,7 +778,7 @@ public final class MainActivity extends Activity {
                 int i = inputStreamOpen.read(bArr);
                 if (i == -1) {
                     inputStreamOpen.close();
-                    new AlertDialog.Builder(this).setTitle("Open-source notices").setMessage(byteArrayOutputStream.toString("UTF-8")).setPositiveButton("OK", (DialogInterface.OnClickListener) null).show();
+                    new AppDialog.Builder(this).setTitle("Open-source notices").setMessage(byteArrayOutputStream.toString("UTF-8")).setPositiveButton("OK", (DialogInterface.OnClickListener) null).show();
                     return;
                 }
                 byteArrayOutputStream.write(bArr, 0, i);
@@ -872,7 +872,7 @@ public final class MainActivity extends Activity {
     }
 
     void m84lambda$addProfile$43$comzeuspeakwidgetMainActivity(final Store.Profile profile, View view) {
-        new AlertDialog.Builder(this).setTitle(profile.name).setMessage(profile.details(Store.fahrenheit(this)) + "\n" + profile.lighting).setPositiveButton("Select", new DialogInterface.OnClickListener() {
+        new AppDialog.Builder(this).setTitle(profile.name).setMessage(profile.details(Store.fahrenheit(this)) + "\n" + profile.lighting).setPositiveButton("Select", new DialogInterface.OnClickListener() {
             @Override
             public final void onClick(DialogInterface dialogInterface, int i) {
                 MainActivity.this.m82lambda$addProfile$41$comzeuspeakwidgetMainActivity(profile, dialogInterface, i);
@@ -1044,7 +1044,7 @@ public final class MainActivity extends Activity {
     }
 
     void m110lambda$buildSettings$26$comzeuspeakwidgetMainActivity(View view) {
-        new AlertDialog.Builder(this).setTitle("Accent source").setItems(new String[]{"Match device", "Match selected profile", "Circle effect", "Custom colour"}, new DialogInterface.OnClickListener() {
+        new AppDialog.Builder(this).setTitle("Accent source").setItems(new String[]{"Match device", "Match selected profile", "Circle effect", "Custom colour"}, new DialogInterface.OnClickListener() {
             @Override
             public final void onClick(DialogInterface dialogInterface, int i) {
                 MainActivity.this.m109lambda$buildSettings$25$comzeuspeakwidgetMainActivity(dialogInterface, i);
@@ -1146,7 +1146,7 @@ public final class MainActivity extends Activity {
             if (i2 >= 3) {
                 zArr[i] = false;
                 ((AlertDialog) dialogInterface).getListView().setItemChecked(i, false);
-                new AlertDialog.Builder(this).setTitle("Replace a favourite").setItems(new String[]{strArr[((Integer) list.get(0)).intValue()], strArr[((Integer) list.get(1)).intValue()], strArr[((Integer) list.get(2)).intValue()]}, new DialogInterface.OnClickListener() {
+                new AppDialog.Builder(this).setTitle("Replace a favourite").setItems(new String[]{strArr[((Integer) list.get(0)).intValue()], strArr[((Integer) list.get(1)).intValue()], strArr[((Integer) list.get(2)).intValue()]}, new DialogInterface.OnClickListener() {
                     @Override
                     public final void onClick(DialogInterface dialogInterface2, int i4) {
                         MainActivity.lambda$editFavourites$48(list, zArr, dialogInterface, i, dialogInterface2, i4);
@@ -1238,7 +1238,7 @@ public final class MainActivity extends Activity {
                 }
             });
         } else {
-            new AlertDialog.Builder(this).setTitle("Connect your Peak Pro").setMessage("Close Puffco Connect before pairing. Choose your device, then check its saved profiles before your first session.\n\nThis independent app has not been verified on your hardware. If Bluetooth drops, use the device button to end heating. Pause is not supported.").setPositiveButton("Continue", new DialogInterface.OnClickListener() {
+            new AppDialog.Builder(this).setTitle("Connect your Peak Pro").setMessage("Close Puffco Connect before pairing. Choose your device, then check its saved profiles before your first session.\n\nThis independent app has not been verified on your hardware. If Bluetooth drops, use the device button to end heating. Pause is not supported.").setPositiveButton("Continue", new DialogInterface.OnClickListener() {
                 @Override
                 public final void onClick(DialogInterface dialogInterface, int i) {
                     MainActivity.this.m130lambda$onCreate$0$comzeuspeakwidgetMainActivity(dialogInterface, i);

@@ -1,47 +1,25 @@
 package com.zeus.peakwidget;
 
+/** One emission timeline. Device elapsed time determines the point reached on resume. */
 final class SmokeModel {
+    static final long RAMP_MS = 8000, FADE_MS = 2500;
     private boolean active;
-    private long began = -1;
-    private long ended = -1;
+    private long began = -1, ended = -1;
     private float endingLevel;
 
-    SmokeModel() {
-    }
-
-    float update(boolean z, int i, float f, long j) {
-        if (!z) {
-            this.active = false;
-            this.ended = -1L;
-            this.began = -1L;
-            return 0.0f;
+    float update(boolean trustworthy, int phase, float elapsedSeconds, long now) {
+        if (!trustworthy || phase == 7) { clear(); return 0; }
+        if (phase == 8) {
+            long elapsed = Float.isFinite(elapsedSeconds) ? (long)(Math.max(0, elapsedSeconds) * 1000) : 0;
+            if (!active) began = now - Math.min(elapsed, RAMP_MS);
+            else if (elapsed > 0) began = Math.min(began, now - Math.min(elapsed, RAMP_MS));
+            active = true; ended = -1;
+            return level(now);
         }
-        if (i == 8) {
-            if (!this.active) {
-                this.began = f > 3.0f ? j - 1500 : j;
-                this.ended = -1L;
-            }
-            this.active = true;
-            return Math.min(1.0f, Math.max(0.0f, (j - this.began) / 1500.0f));
-        }
-        if (this.active) {
-            this.endingLevel = Math.min(1.0f, Math.max(0.0f, (j - this.began) / 1500.0f));
-            this.ended = j;
-            this.active = false;
-        }
-        if (this.ended < 0) {
-            return 0.0f;
-        }
-        return this.endingLevel * Math.max(0.0f, 1.0f - ((j - this.ended) / 2500.0f));
+        if (active) { endingLevel = level(now); ended = now; active = false; }
+        return ended < 0 ? 0 : endingLevel * Math.max(0, 1 - (now - ended)/(float)FADE_MS);
     }
-
-    boolean moving(long j) {
-        return this.active || (this.ended >= 0 && j - this.ended < 2500);
-    }
-
-    void clear() {
-        this.active = false;
-        this.ended = -1L;
-        this.began = -1L;
-    }
+    private float level(long now) { return Math.max(0, Math.min(1, (now - began)/(float)RAMP_MS)); }
+    boolean moving(long now) { return active || ended >= 0 && now - ended < FADE_MS; }
+    void clear() { active = false; ended = began = -1; endingLevel = 0; }
 }
