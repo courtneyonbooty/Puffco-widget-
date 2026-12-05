@@ -63,6 +63,7 @@ public final class PeakService extends Service {
     private android.content.SharedPreferences.OnSharedPreferenceChangeListener thermalPreferences;
     private BleClient ble;
     private volatile int connectionGeneration;
+    private final LanternTemplateCache lanternTemplateCache=new LanternTemplateCache();
     private CurveRunner curve;
     private boolean curveStartAttempted;
     private PowerManager.WakeLock curveWake;
@@ -402,7 +403,7 @@ public final class PeakService extends Service {
             if(CURVE_START.equals(action)){String program=intent.getStringExtra("curve_program");if(program!=null){CurveProgram parsed=CurveProgramStore.parse(program);String hardware=CurveStore.json(parsed.hardware()).toString();if(!hardware.equals(intent.getStringExtra("curve")))throw new IllegalArgumentException("Curve program mismatch");Store.prefs(this).edit().putString("active_curve_program",program).apply();CurveProgramStore.used(this,parsed.id);}startCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);}
             else if(CURVE_PREPARE.equals(action))prepareCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);
             else if(BOOST.equals(action)||STEALTH.equals(action)||BACKUP.equals(action)||RESTORE.equals(action)||METRICS.equals(action)||"lighting_diagnostic".equals(action)||TARGET_SET.equals(action)||BRIGHTNESS.equals(action))deviceAction(action,intent.getBooleanExtra("enabled",false),slot,intent.getFloatExtra("target",Float.NaN));
-            else if(LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action))lighting(LIGHT_OFF.equals(action),intent.getIntExtra("color",0xffeab87c),intent.getIntExtra("effect",1),intent.getIntExtra("sleep_seconds",600));
+            else if(LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action))lighting(LIGHT_OFF.equals(action),intent.getIntExtra("color",0xffeab87c),intent.getIntExtra("effect",1),intent.getIntExtra("sleep_seconds",600),intent.getBooleanExtra("allow_solid_fallback",false));
             else if(SAVE_PROFILE.equals(action))saveProfile(slot,intent.getStringExtra("name"),intent.getFloatExtra("temp",Float.NaN),intent.getIntExtra("duration",0));
             else handle(action,slot);
         } catch(Exception failure) {
@@ -521,7 +522,9 @@ public final class PeakService extends Service {
     }
     private void candleFrame(){candleTask=null;if(stopping||!state.connected||endQueued.get()||startQueued.get()||lightsBlocked()||SystemClock.elapsedRealtime()>=state.lanternUntil)return;
       try{if(!Protocol.idle(Protocol.u8(ble.read(Protocol.STATE))))return;if(candleProgram==null)return;CandleProgram.Patch patch=candleProgram.at(SystemClock.elapsedRealtime()-candleStarted);if(patch!=null)ble.lanternBrightness(patch);candleTask=worker.schedule(this::candleFrame,350,java.util.concurrent.TimeUnit.MILLISECONDS);}catch(Exception e){state.lighting="Candle variation paused; native breathing retained · "+rootMessage(e);publish();}}
-    private void lighting(boolean z, int i, int i2, int i3) throws Exception {
+    private void lighting(boolean z,int i,int i2,int i3)throws Exception{lighting(z,i,i2,i3,false);}
+    private void lighting(boolean z, int i, int i2, int i3, boolean allowSolidFallback) throws Exception {
+        boolean usedSolidFallback=false;
         cancelCandle(!z&&i2==DeviceEffects.MUSIC);if(thermal!=null)thermal.manual();runtimeLightingOwned=false;
         requireConnection();
         if(!z&&i2==DeviceEffects.MUSIC&&!MusicCaptureService.capturing())throw new IllegalStateException("Open Device lighting and allow phone playback capture first");
@@ -562,8 +565,21 @@ public final class PeakService extends Service {
             try {
                 byte[] lanternHeader=ble.read(DeviceLights.COLOR);
                 float fApply;
-                if(lanternHeader.length==8&&DeviceLights.supported(lanternHeader)){if(i2==101||DeviceEffects.custom(i2))throw new IllegalStateException("This effect needs the supported native lantern format; use Solid or Breathing on this firmware");fApply=DeviceLights.apply(io,i,i2,i3);}
-                else fApply=LanternControl.apply(new LanternControl.Io(){public boolean idle()throws Exception{return policy().allows(lightingRevision)&&!endQueued.get()&&state.connected&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}public byte[] readAll(String path)throws Exception{if(RuntimeLightProgram.PATH.equals(path)&&thermalOriginal!=null&&LampCbor.nativeTemplate(thermalOriginal))return thermalOriginal.clone();byte[] data=readLamp(path);if(RuntimeLightProgram.PATH.equals(path)&&!LampCbor.nativeTemplate(data))return readLamp("/u/app/hc/"+state.selected+"/colr");return data;}public byte[] read(String path)throws Exception{return ble.read(path);}public void program(byte[] data)throws Exception{ble.lanternProgram(data,()->policy().allows(lightingRevision)&&state.connected&&!endQueued.get()&&!stopping);}public void write(String path,byte[] data)throws Exception{if(!idle())throw new IllegalStateException("Lantern interrupted");ble.write(path,data);}},i,i2,i3,Store.prefs(this).getInt("device_brightness_cap",128));
+                if(lanternHeader.length==8&&DeviceLights.supported(lanternHeader)){if(i2==101||DeviceEffects.custom(i2)){if(!allowSolidFallback)throw new IllegalStateException("This effect needs the supported native lantern format; use Solid or Breathing on this firmware");i2=1;usedSolidFallback=true;MusicCaptureService.stop(this,false);}fApply=DeviceLights.apply(io,i,i2,i3);}
+                else {
+                    final int templateGeneration=connectionGeneration;
+                    LanternControl.Applied applied=LanternControl.apply(new LanternControl.Io(){
+                        public boolean idle()throws Exception{return templateGeneration==connectionGeneration&&policy().allows(lightingRevision)&&!endQueued.get()&&state.connected&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}
+                        public int selected(){return state.selected;}
+                        public byte[] cachedTemplate(){return lanternTemplateCache.at(templateGeneration);}
+                        public void rememberTemplate(byte[] value){if(templateGeneration==connectionGeneration){lanternTemplateCache.put(templateGeneration,value);}}
+                        public byte[] readAll(String path)throws Exception{if(!idle())throw new IllegalStateException("Lantern interrupted");return readLamp(path);}
+                        public byte[] read(String path)throws Exception{return ble.read(path);}
+                        public void program(byte[] data)throws Exception{ble.lanternProgram(data,()->templateGeneration==connectionGeneration&&policy().allows(lightingRevision)&&state.connected&&!endQueued.get()&&!stopping);}
+                        public void write(String path,byte[] data)throws Exception{if(!idle())throw new IllegalStateException("Lantern interrupted");ble.write(path,data);}
+                    },i,i2,i3,Store.prefs(this).getInt("device_brightness_cap",128),allowSolidFallback);
+                    fApply=applied.remaining;i2=applied.effect;usedSolidFallback=applied.fallback;if(usedSolidFallback)MusicCaptureService.stop(this,false);
+                }
                 this.state.stealth = 0;
                 this.state.lanternUntil = SystemClock.elapsedRealtime() + ((long) (fApply * 1000.0f));
                 this.state.lanternColor = (16777215 & i) | (-16777216);
@@ -578,7 +594,7 @@ public final class PeakService extends Service {
         }
         this.state.busy = false;
         poll();
-        this.state.message = z ? "Device confirmed lantern off" : "Device confirmed " + this.state.lighting.toLowerCase(Locale.UK) + " lighting · " + (i3 / 60) + " min";
+        this.state.message = z ? "Device confirmed lantern off" : "Device confirmed " + this.state.lighting.toLowerCase(Locale.UK) + " lighting · " + (i3 / 60) + " min"+(usedSolidFallback?" · selected animation unavailable; using Solid":"");
         publish();
     }
 
@@ -1161,6 +1177,7 @@ public final class PeakService extends Service {
         if(Store.prefs(this).getBoolean("thermal_device_experimental",false)&&Store.prefs(this).getBoolean("thermal_flow",false))try{
             thermalOriginal=LightingRead.collect(new LightingRead.Io(){public boolean idle()throws Exception{return !lightsBlocked()&&!endQueued.get()&&state.connected&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}public byte[] read(int offset,int count)throws Exception{return ble.readAt(RuntimeLightProgram.PATH,offset,count);}});
             if(!RuntimeLightProgram.structured(thermalOriginal))thermalOriginal=null;
+            if(thermalOriginal!=null)lanternTemplateCache.put(connectionGeneration,thermalOriginal);
         }catch(Exception lightUnavailable){state.thermalLighting="Lighting backup unavailable; app preview only";}
         final int slot=i;
         CurveStartTransaction.start(new CurveStartTransaction.Io(){

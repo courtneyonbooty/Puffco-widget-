@@ -1,8 +1,12 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.14.0. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.14.1. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.14.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.14.1.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+
+## Lantern template recovery (0.14.1)
+
+Lantern now checks all four device profiles and retains a validated native animation template for the active connection. Solid mode preserves a native template where one is available. If the device exposes none, the Control/widget Lantern switch uses Solid with a clear status message while keeping the saved effect choice. Explicit animation selection reports unavailability before writing. No profile or heating setting is changed by template recovery.
 
 ## Themes, lighting and compact favourites (0.14.0)
 

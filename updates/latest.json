@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 25,
-  "versionName": "0.14.0",
+  "versionCode": 26,
+  "versionName": "0.14.1",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.14.0.apk",
-  "sha256": "0f517a38dd88be1f715fa21f9efccebc1c951b7bf15bb78f674eddf9639235e4",
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.14.1.apk",
+  "sha256": "b1be84219435f59770b2f8e268c6b934526308af8fa51891e84b25901123231b",
   "sizeBytes": 957262,
-  "releaseNotes": "Puffco+ 0.14.0\n\u2022 Fixed the clipped Lighting shortcut and hid app scrollbars while keeping scrolling.\n\u2022 Spaced Bluetooth away from a subtly red Disconnect button.\n\u2022 Moved the working Curve options Back up & prepare action above Save/Delete. It appears only when preparation is needed and disappears once ready.\n\u2022 Put all 10 animated app themes on the normal App theme page. Dark palettes appear first, light palettes last, with filters for each.\n\u2022 Added 12 device lighting modes: Lightning, Rainbow Flow, Aurora Drift, Neon Pulse, Ocean Tide, Ember Glow, Lava Lamp, Heartbeat, Confetti, Candy Flip, Twilight and Music reactive.\n\u2022 Music reactive uses phone playback audio after Android approval, with a foreground Stop action. No microphone source, saved audio or upload. Some apps protect playback; Android may end sharing on lock.\n\u2022 Updated the short, wide compact widget to match the approved favourite-shortcut design: temperature ring, up to three outlined name-only favourite tiles and a separate Start button. Smaller widths use a favourites picker. The square layout is preserved.\n\u2022 Bounded Stealth recovery, skipped redundant LED writes and stopped replaying failed exits on reconnect. Pairing is kept; an unconfirmed change can be retried from Control.\nNew lighting timelines need an active app connection and a supported native lamp template. Physical LED behaviour and the reported Stealth disconnect still need a device check.\nInstall over the existing app; favourites, curves and settings are preserved.",
-  "publishedAt": "2026-12-05T04:40:42Z"
+  "releaseNotes": "Puffco+ 0.14.1\n\u2022 Fixed the Lantern switch failing with \u201cNative animation template unavailable\u201d when the active lighting no longer contains an animation template.\n\u2022 Searches all four device profiles and retains a validated template for the current connection. Reconnects and device changes cannot reuse another connection's template.\n\u2022 Solid mode preserves an available native template for later effects.\n\u2022 If no native animation template is readable, the Control/widget Lantern switch turns on Solid lighting and clearly reports the fallback. Your saved effect choice is kept. Explicit animation selection never silently substitutes a different mode.\nNo layout changes or additional permissions. Install over the existing app; settings and favourites are preserved.\nActual LED behaviour still needs a check on the device.",
+  "publishedAt": "2026-12-05T04:59:46.264Z"
 }
