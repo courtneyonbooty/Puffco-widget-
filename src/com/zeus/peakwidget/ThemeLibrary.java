@@ -23,6 +23,18 @@ final class ThemeLibrary {
         return (i >= 14 && i < 18) || i >= 26;
     }
 
+    /** Presentation order only; saved palette names and renderer indices stay stable. */
+    static int[] displayOrder() {
+        int[] order = new int[NAMES.length];
+        int next = 0;
+        for (int group = 0; group < 2; group++) {
+            for (int index = 0; index < NAMES.length; index++) {
+                if (lightIndex(index) == (group == 1)) order[next++] = index;
+            }
+        }
+        return order;
+    }
+
     static int accent(Context context) {
         int iIndex = index(context);
         if (iIndex < 0) {

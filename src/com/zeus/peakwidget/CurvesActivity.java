@@ -506,7 +506,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
                 return CurvesActivity.lambda$screen$1(view, windowInsets);
             }
         });
-        ScrollView scrollView = new ScrollView(this);
+        ScrollView scrollView = Ui.scroll(this);
         scrollView.setFillViewport(true);
         this.body = Ui.column(this);
         this.body.setPadding(dp(20), dp(16), dp(20), dp(24));
@@ -712,8 +712,9 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
     private void themeCards(int i) {
         this.rows.removeAllViews();
         LinearLayout linearLayoutRow = null;
+        int[] paletteOrder = ThemeLibrary.displayOrder();
         int loop_i2 = 0;
-        while (loop_i2 < ThemeLibrary.NAMES.length) { final int i2=loop_i2;
+        while (loop_i2 < paletteOrder.length) { final int i2=paletteOrder[loop_i2];
             if ((i != 1 || !ThemeLibrary.lightIndex(i2)) && (i != 2 || ThemeLibrary.lightIndex(i2))) {
                 if (linearLayoutRow == null || linearLayoutRow.getChildCount() == 2) {
                     linearLayoutRow = Ui.row(this);
@@ -872,6 +873,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
     void m23lambda$device$57$comzeuspeakwidgetCurvesActivity() {
         Store.Snapshot snapshot = PeakService.snapshot(this);
         this.pendingExport = "{\"app\":\"Puffco+\",\"connected\":" + snapshot.connected + ",\"state\":" + snapshot.state + ",\"curveActive\":" + snapshot.curveActive + ",\"curveStatus\":" + JSONObject.quote(snapshot.curveStatus) + "}";
+        try{JSONObject report=new JSONObject(this.pendingExport);report.put("stealthTransitions",new JSONArray(Store.prefs(this).getString("stealth_transitions","[]")));this.pendingExport=report.toString(2);}catch(Exception ignored){}
         createFile("PuffcoPlus-status.json");
     }
 

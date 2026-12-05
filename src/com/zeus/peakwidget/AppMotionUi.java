@@ -1,0 +1,36 @@
+package com.zeus.peakwidget;
+
+import android.app.Activity;
+import android.view.View;
+import android.widget.*;
+
+/** App animation controls live in the normal Themes gallery. */
+final class AppMotionUi {
+    static void add(Activity a,LinearLayout root,int columns,Runnable changed){
+        ThemeSpec.Palette colors=Ui.colors(a);
+        Ui.add(root,Ui.text(a,"Animated app themes",17,colors.ink),18);
+        Switch enabled=new Switch(a);enabled.setText("App animations");enabled.setTextColor(colors.ink);enabled.setMinHeight(Ui.dp(a,48));enabled.setChecked(Store.prefs(a).getBoolean("motion_enabled",false));Ui.add(root,enabled,6);
+        enabled.setOnCheckedChangeListener((v,on)->{Store.prefs(a).edit().putBoolean("motion_enabled",on).apply();AppVisuals.refresh();});
+        choice(a,root,"Motion amount","motion_amount",new String[]{"Subtle","Balanced","Vivid"},0);
+        choice(a,root,"Speed","motion_speed",new String[]{"Slow","Normal","Fast"},1);
+        Button off=Ui.button(a,"Static / Off",false);off.setSelected(!Store.prefs(a).getBoolean("motion_enabled",false));Ui.add(root,off,10);
+        off.setOnClickListener(v->{Store.prefs(a).edit().putInt("motion_preset",-1).putBoolean("motion_enabled",false).apply();AppVisuals.refresh();changed.run();});
+        LinearLayout row=null;
+        for(int i=0;i<MotionSpec.NAMES.length;i++){
+            final int index=i;
+            if(i%columns==0){row=Ui.row(a);row.setGravity(android.view.Gravity.TOP);Ui.add(root,row,10);}
+            LinearLayout card=Ui.column(a);card.setPadding(Ui.dp(a,8),Ui.dp(a,8),Ui.dp(a,8),Ui.dp(a,8));card.setBackground(Ui.shape(a,colors.well,12,colors.line));
+            card.addView(new VisualSettingsActivity.MotionPreview(a,index,false),new LinearLayout.LayoutParams(-1,Ui.dp(a,90)));
+            Button use=Ui.button(a,(Store.prefs(a).getBoolean("motion_enabled",false)&&Store.prefs(a).getInt("motion_preset",-1)==index?"✓ ":"")+MotionSpec.NAMES[index],false);use.setTextSize(13);card.addView(use);use.setOnClickListener(v->{Store.prefs(a).edit().putInt("motion_preset",index).putBoolean("motion_enabled",true).apply();AppVisuals.refresh();changed.run();});
+            Ui.add(card,Ui.text(a,MotionSpec.SECONDS[index]+" second loop",12,colors.secondary),4);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(Ui.dp(a,3),0,Ui.dp(a,3),0);row.addView(card,lp);
+        }
+        if(row!=null)while(row.getChildCount()<columns)row.addView(new View(a),new LinearLayout.LayoutParams(0,1,1));
+        Ui.add(root,Ui.text(a,"Animations use your selected colours. Reduced motion keeps a still preview.",13,colors.secondary),10);
+    }
+    private static void choice(Activity a,LinearLayout root,String title,String key,String[] items,int fallback){
+        Ui.add(root,Ui.text(a,title,14,Ui.colors(a).ink),10);Spinner spinner=new Spinner(a);spinner.setAdapter(new ArrayAdapter<String>(a,android.R.layout.simple_spinner_dropdown_item,items));spinner.setSelection(Math.max(0,Math.min(items.length-1,Store.prefs(a).getInt(key,fallback))));Ui.add(root,spinner,4);
+        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> parent,View view,int index,long id){if(Store.prefs(a).getInt(key,fallback)!=index){Store.prefs(a).edit().putInt(key,index).apply();AppVisuals.refresh();}}public void onNothingSelected(AdapterView<?> parent){}});
+    }
+    private AppMotionUi(){}
+}

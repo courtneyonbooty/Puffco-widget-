@@ -9,7 +9,7 @@ final class DeviceLights {
  static byte[] seconds(float n){return ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat(n).array();}
  interface Io {byte[] read(String path)throws Exception;void write(String path,byte[] value)throws Exception;boolean mayWrite()throws Exception;}
  private static void write(Io io,String path,byte[] value,boolean readback)throws Exception{if(!io.mayWrite())throw new IllegalStateException("Lighting interrupted by device activity");io.write(path,value);if(readback&&!Arrays.equals(value,io.read(path)))throw new IllegalStateException("Light setting was not confirmed");}
- static float remaining(byte[] value){float f=Protocol.f32(value);if(f<0||f>7200)throw new IllegalArgumentException("Unsupported timer");return f;}
+ static float remaining(byte[] value){float f=Protocol.f32(value);if(!Float.isFinite(f)||f<0||f>7200)throw new IllegalArgumentException("Unsupported timer");return f;}
  static float apply(Io io,int rgb,int mode)throws Exception{return apply(io,rgb,mode,600);}
  static float apply(Io io,int rgb,int mode,int timer)throws Exception {
  if(timer<60||timer>3600)throw new IllegalArgumentException("Timer must be 1–60 minutes");

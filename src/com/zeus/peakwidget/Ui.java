@@ -62,6 +62,14 @@ final class Ui {
         return column;
     }
 
+    static android.widget.ScrollView scroll(Context context) {
+        android.widget.ScrollView scroll = new android.widget.ScrollView(context);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setScrollIndicators(0);
+        return scroll;
+    }
+
     static int dp(Context context, float f) {
         return Math.round(f * context.getResources().getDisplayMetrics().density);
     }

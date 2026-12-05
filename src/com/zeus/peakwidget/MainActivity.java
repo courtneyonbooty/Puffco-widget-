@@ -421,7 +421,7 @@ public final class MainActivity extends Activity {
             }
         });
         Button button3 = button("Device information");
-        this.lightShortcut.setText("Lighting  ›");pair(linearLayoutRow5,this.lightShortcut,button2,48);
+        this.lightShortcut.setText("Lighting");this.lightShortcut.setSingleLine(true);this.lightShortcut.setEllipsize(android.text.TextUtils.TruncateAt.END);this.lightShortcut.setTextSize(14);this.lightShortcut.setPadding(dp(8),dp(8),dp(8),dp(8));pair(linearLayoutRow5,this.lightShortcut,button2,48);
         add(linearLayout, linearLayoutRow5, 8);
         button3.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -516,7 +516,6 @@ public final class MainActivity extends Activity {
       if(settingsSection.equals("App updates")){ensureUpdater();for(View view:new View[]{updateStatus,updateProgress,updateCheck,updateInstall}){if(view.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)view.getParent()).removeView(view);add(linearLayout,view,10);}add(linearLayout,text("Version "+version(),13,palette.secondary),8);toggle(linearLayout,"Check updates on open",Store.prefs(this).getBoolean("auto_updates",true),12).setOnCheckedChangeListener((v,on)->Store.prefs(this).edit().putBoolean("auto_updates",on).apply());updater.resume();return;}
       settingsGroup(linearLayout,"Appearance");
       settingsRow(linearLayout,"App theme",()->AppearanceGallery.show(this,false,()->{if(!appearanceSignature.equals(appearanceSignature()))recreate();}));
-      settingsRow(linearLayout,"App motion themes",()->startActivity(new Intent(this,VisualSettingsActivity.class).putExtra("visual_page","motion")));
       settingsRow(linearLayout,"Session effects",()->startActivity(new Intent(this,VisualSettingsActivity.class).putExtra("visual_page","effects")));
       settingsRow(linearLayout,"Circle style",()->startActivity(new Intent(this,LightingActivity.class).putExtra("circle_effects",true)));
       settingsRow(linearLayout,"Curve style · "+ThemeLibrary.STYLES[ThemeLibrary.style(this)],()->AppearanceGallery.show(this,true,()->section("")));
@@ -681,7 +680,7 @@ public final class MainActivity extends Activity {
     }
 
     private LinearLayout page(int i) {
-        ScrollView scrollView = new ScrollView(this);
+        ScrollView scrollView = Ui.scroll(this);
         scrollView.setFillViewport(true);
         LinearLayout linearLayoutColumn = Ui.column(this);
         linearLayoutColumn.setPadding(dp(20.0f), dp(20.0f), dp(20.0f), dp(28.0f));
@@ -689,6 +688,20 @@ public final class MainActivity extends Activity {
         this.pages[i] = scrollView;
         this.pageHost.addView(scrollView, new FrameLayout.LayoutParams(-1, -1));
         return linearLayoutColumn;
+    }
+
+    private String lightingShortcutLabel(Store.Snapshot snapshot) {
+        if (!snapshot.connected || snapshot.lanternUntil <= SystemClock.elapsedRealtime()) return "Lighting";
+        for(String name:DeviceEffects.NAMES)if(name.equals(snapshot.lighting))return "Lighting · "+(name.equals("Music reactive")?"Music":name.split(" ")[0]);
+        String mode;
+        switch (snapshot.lighting) {
+            case "Candle flicker": mode = "Candle"; break;
+            case "Breathing": mode = "Breathing"; break;
+            case "Circling": mode = "Circling"; break;
+            case "Solid": mode = "Solid"; break;
+            default: return "Lighting";
+        }
+        return "Lighting · " + mode;
     }
 
     private void pair(LinearLayout linearLayout, View view, View view2, int i) {
@@ -710,7 +723,7 @@ public final class MainActivity extends Activity {
     }
 
     private void renderSnapshot(com.zeus.peakwidget.Store.Snapshot s) {
- if(deviceBadge!=null){deviceBadge.setImageBitmap(DeviceGlyph.bitmap(this,s));deviceBadge.setContentDescription(s.connected?DeviceLabel.title(true,s.device):"No device connected");}if(deviceTitle!=null)deviceTitle.setText(DeviceLabel.live(s.connected,s.device));deviceTitle.setVisibility(DeviceLabel.identified(s.connected,s.device)?View.VISIBLE:View.GONE);deviceBadge.setVisibility(DeviceLabel.identified(s.connected,s.device)?View.VISIBLE:View.GONE);if(connectionGlyph!=null)connectionGlyph.setImageBitmap(ConnectionGlyph.bitmap(this,s));if(cachedProfiles!=null)cachedProfiles.setText(s.connected?"Synced with "+DeviceLabel.readable(s.device):"Saved profiles · cached, not live device readings");boolean connecting=!s.connected&&(s.busy||s.pending.equals(PeakService.CONNECT));connectionButton.setText(s.pending.equals(PeakService.DISCONNECT)?"Disconnecting…":connecting?"Connecting…":s.connected?"Disconnect":"Connect");connectionButton.setEnabled(!s.busy&&s.pending.isEmpty());boolean live=s.readable();boolean modesEnabled=s.connected&&!s.busy&&!s.curveActive&&s.pending.isEmpty()&&Protocol.idle(s.state);stealthButton.setText("Stealth "+(s.stealthRequested?(s.stealthConfirmed&&s.stealth==1?"On":"requested"):s.stealth==1?"On":s.stealth<0?"—":"Off"));stealthButton.setEnabled(live&&!s.busy&&s.pending.isEmpty());lanternButton.setText("Lantern "+(s.connected&&s.lanternUntil>SystemClock.elapsedRealtime()?"On":s.connected&&(s.lighting.equals("Lantern off")||s.lighting.equals("No active lantern reported")||s.lanternUntil>0)?"Off":"—"));lanternButton.setEnabled(modesEnabled&&!s.stealthRequested&&s.stealth!=1);boostButton.setText(Store.fahrenheit(this)?"Boost +10°F · +15s":"Boost +5.6°C · +15s");boostButton.setVisibility(s.state==8&&!s.curveActive?View.VISIBLE:View.GONE);boostButton.setEnabled(s.fresh()&&s.state==8&&!s.curveActive&&!s.busy&&s.pending.isEmpty());lightShortcut.setText("Lighting  ›"+(s.connected&&s.lanternUntil>SystemClock.elapsedRealtime()?"  ·  "+s.lighting:""));if(live){if(resumed&&lastHapticState>=0&&(lastHapticState!=s.state||lastHapticSlot!=s.selected)&&Store.prefs(this).getBoolean("haptics",false))getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.CONFIRM);lastHapticState=s.state;lastHapticSlot=s.selected;}Store.Profile p=s.current();target.setText("Target\n"+(s.connected&&Float.isFinite(s.deviceTarget)?Store.formatTemp(s.deviceTarget,Store.fahrenheit(this)):s.connected&&p.valid?Store.formatTemp(p.temp,Store.fahrenheit(this)):"—"));float displayTotal=SessionTiming.total(s.curveActive,s.curveDuration,s.state,s.total,p.valid?p.duration:0);boolean remaining=live&&s.state==8&&Float.isFinite(s.elapsed)&&Float.isFinite(s.total);duration.setText("Duration\n"+(live&&Float.isFinite(displayTotal)?Protocol.clock(displayTotal):"—"));sessionRing.update(s);deviceBattery.update(s);connection.setText(live?"Connected":s.connected?"Readings unavailable":s.busy?"Connecting…":"Disconnected");connection.setVisibility(View.VISIBLE);
+ if(deviceBadge!=null){deviceBadge.setImageBitmap(DeviceGlyph.bitmap(this,s));deviceBadge.setContentDescription(s.connected?DeviceLabel.title(true,s.device):"No device connected");}if(deviceTitle!=null)deviceTitle.setText(DeviceLabel.live(s.connected,s.device));deviceTitle.setVisibility(DeviceLabel.identified(s.connected,s.device)?View.VISIBLE:View.GONE);deviceBadge.setVisibility(DeviceLabel.identified(s.connected,s.device)?View.VISIBLE:View.GONE);if(connectionGlyph!=null)connectionGlyph.setImageBitmap(ConnectionGlyph.bitmap(this,s));if(cachedProfiles!=null)cachedProfiles.setText(s.connected?"Synced with "+DeviceLabel.readable(s.device):"Saved profiles · cached, not live device readings");boolean connecting=!s.connected&&(s.busy||s.pending.equals(PeakService.CONNECT));connectionButton.setText(s.pending.equals(PeakService.DISCONNECT)?"Disconnecting…":connecting?"Connecting…":s.connected?"Disconnect":"Connect");connectionButton.setEnabled(!s.busy&&s.pending.isEmpty());boolean live=s.readable();boolean modesEnabled=s.connected&&!s.busy&&!s.curveActive&&s.pending.isEmpty()&&Protocol.idle(s.state);stealthButton.setText("Stealth "+(s.stealthRequested?(s.stealthConfirmed&&s.stealth==1?"On":"requested"):s.stealth==1?"On":s.stealth<0?"—":"Off"));stealthButton.setEnabled(live&&!s.busy&&s.pending.isEmpty());lanternButton.setText("Lantern "+(s.connected&&s.lanternUntil>SystemClock.elapsedRealtime()?"On":s.connected&&(s.lighting.equals("Lantern off")||s.lighting.equals("No active lantern reported")||s.lanternUntil>0)?"Off":"—"));lanternButton.setEnabled(modesEnabled&&!s.stealthRequested&&s.stealth!=1);boostButton.setText(Store.fahrenheit(this)?"Boost +10°F · +15s":"Boost +5.6°C · +15s");boostButton.setVisibility(s.state==8&&!s.curveActive?View.VISIBLE:View.GONE);boostButton.setEnabled(s.fresh()&&s.state==8&&!s.curveActive&&!s.busy&&s.pending.isEmpty());lightShortcut.setText(lightingShortcutLabel(s));lightShortcut.setContentDescription("Lighting settings"+(s.connected&&s.lanternUntil>SystemClock.elapsedRealtime()?". "+s.lighting:""));if(live){if(resumed&&lastHapticState>=0&&(lastHapticState!=s.state||lastHapticSlot!=s.selected)&&Store.prefs(this).getBoolean("haptics",false))getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.CONFIRM);lastHapticState=s.state;lastHapticSlot=s.selected;}Store.Profile p=s.current();target.setText("Target\n"+(s.connected&&Float.isFinite(s.deviceTarget)?Store.formatTemp(s.deviceTarget,Store.fahrenheit(this)):s.connected&&p.valid?Store.formatTemp(p.temp,Store.fahrenheit(this)):"—"));float displayTotal=SessionTiming.total(s.curveActive,s.curveDuration,s.state,s.total,p.valid?p.duration:0);boolean remaining=live&&s.state==8&&Float.isFinite(s.elapsed)&&Float.isFinite(s.total);duration.setText("Duration\n"+(live&&Float.isFinite(displayTotal)?Protocol.clock(displayTotal):"—"));sessionRing.update(s);deviceBattery.update(s);connection.setText(live?"Connected":s.connected?"Readings unavailable":s.busy?"Connecting…":"Disconnected");connection.setVisibility(View.VISIBLE);
   boolean pending=!s.pending.isEmpty(),ending=s.curveActive||SessionControl.end(s.connected,live,s.state),heatPending=s.pending.equals(PeakService.CURVE_START)||s.pending.equals(PeakService.START)||s.pending.equals(PeakService.END);start.setText(s.pending.equals(PeakService.END)?"Stopping…":heatPending?"Starting…":ending?"Stop":"Start session");start.setEnabled((ending&&!heatPending)||!pending&&(ending||s.connected&&live&&!s.busy&&Protocol.idle(s.state)&&p.valid));CurveProgram chosenCurve=FavouriteItems.selected(this);if(!ending&&!pending&&chosenCurve!=null){start.setText("Start curve");start.setEnabled(FavouriteItems.prepared(s,chosenCurve));}if(start.getText().toString().equals("Start session")&&Store.prefs(this).getBoolean("hold_start",false))start.setText("Hold to start");start.setContentDescription(start.getText());refresh.setEnabled(live&&!s.busy);
   if(startDialog!=null&&startDialog.isShowing()&&(!live||s.busy||!Protocol.idle(s.state)))startDialog.dismiss();
   String msg=s.curveActive?s.curveName+" · "+s.curveStatus:s.message;if(msg.isEmpty()&&!live)msg=Store.prefs(this).getString("last_message","");if(msg.equals("Disconnected")||msg.startsWith("Connected.")||msg.startsWith("Selected ")||msg.contains("Chamber may still be hot")||msg.startsWith("Heat cycle ended")||msg.startsWith("Device reports an active"))msg="";if(!s.connected&&msg.isEmpty())msg="Connect above for live readings and session controls.";if(s.connected&&s.stealthRequested&&!s.stealthConfirmed)msg+=(msg.isEmpty()?"":"\n")+"Stealth requested · device blackout unconfirmed. Check Lighting for details.";message.setText(msg);message.setVisibility(msg.isEmpty()?View.GONE:View.VISIBLE);
@@ -914,7 +927,7 @@ public final class MainActivity extends Activity {
 
     void m90lambda$buildControl$10$comzeuspeakwidgetMainActivity(View view) {Store.Snapshot snapshot=PeakService.snapshot(this);startForegroundService(new Intent(this,PeakService.class).setAction(PeakService.STEALTH).putExtra("enabled",!(snapshot.stealthRequested||snapshot.stealth==1)));}
 
-    void m91lambda$buildControl$11$comzeuspeakwidgetMainActivity(View view) {startForegroundService(DeviceActions.lantern(this,PeakService.snapshot(this)));}
+    void m91lambda$buildControl$11$comzeuspeakwidgetMainActivity(View view) {DeviceActions.toggleLantern(this);}
 
     void m92lambda$buildControl$12$comzeuspeakwidgetMainActivity(View view) {
         startActivity(new Intent(this, (Class<?>) LightingActivity.class));
