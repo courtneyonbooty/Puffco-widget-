@@ -34,13 +34,13 @@ public final class MusicCaptureService extends Service {
     @Override public int onStartCommand(Intent intent,int flags,int startId){
         if(intent==null||STOP.equals(intent.getAction())){finishCapture(true,"Playback capture stopped");return START_NOT_STICKY;}
         if(instance!=null&&instance!=this){stopSelf();return START_NOT_STICKY;}
-        if(recorder!=null)return START_NOT_STICKY;
+        if(closing||recorder!=null)return START_NOT_STICKY;
         try{
             if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED)throw new SecurityException("Allow playback recording first");
             Intent consent=intent.getParcelableExtra("projection_data");int result=intent.getIntExtra("projection_result",Activity.RESULT_CANCELED);
             if(consent==null||result!=Activity.RESULT_OK)throw new SecurityException("Playback permission was not approved");
             Store.Snapshot s=PeakService.snapshot(this);
-            if(!s.readable()||s.busy||!s.pending.isEmpty()||!Protocol.idle(s.state)||s.stealthRequested||s.stealth==1)throw new IllegalStateException("Connect an idle device with Stealth off first");
+            if(!s.readable()||s.busy||!s.pending.isEmpty()||!Protocol.idle(s.state)||s.stealthRequested||s.stealth!=0)throw new IllegalStateException("Connect an idle device with Stealth off first");
             startForeground(43,notification(),ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
             projection=getSystemService(MediaProjectionManager.class).getMediaProjection(result,consent);
             if(projection==null)throw new IllegalStateException("Playback capture is unavailable");

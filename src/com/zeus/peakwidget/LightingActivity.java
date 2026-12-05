@@ -157,10 +157,10 @@ public final class LightingActivity extends Activity {
             return;
         }
         Store.Snapshot snapshot = PeakService.snapshot(this);
-        boolean z = snapshot.readable() && !snapshot.busy && snapshot.pending.isEmpty() && !snapshot.stealthRequested && snapshot.stealth!=1 && Protocol.idle(snapshot.state);
+        boolean z = snapshot.readable() && !snapshot.busy && snapshot.pending.isEmpty() && !snapshot.stealthRequested && snapshot.stealth==0 && Protocol.idle(snapshot.state);
         this.applyLight.setEnabled(z&&!pendingMusic);if(brightnessApply!=null)brightnessApply.setEnabled(z);if(connectLight!=null){connectLight.setVisibility(snapshot.connected?View.GONE:View.VISIBLE);connectLight.setText(snapshot.busy?"Connecting…":"Connect");connectLight.setEnabled(!snapshot.busy&&snapshot.pending.isEmpty());}
         this.offLight.setEnabled(z);
-        String str = snapshot.stealthRequested||snapshot.stealth==1 ? "Stealth overrides device lighting. Turn it off in Control before applying an effect. Device blackout still needs physical verification." : !snapshot.connected ? "Reconnect in Control to change device lights" : snapshot.busy ? "Updating device…" : !Protocol.idle(snapshot.state) ? "End the current session before changing lights" : snapshot.lanternUntil > SystemClock.elapsedRealtime() ? snapshot.lighting + " · " + Protocol.clock((snapshot.lanternUntil - SystemClock.elapsedRealtime()) / 1000.0f) + " left" : (snapshot.lighting.equals("Lantern off") || snapshot.lighting.equals("No active lantern reported")) ? "Lantern off · last checked" : "Lantern status unavailable";
+        String str = snapshot.stealthRequested||snapshot.stealth==1 ? "Stealth overrides device lighting. Turn it off in Control before applying an effect." : !snapshot.connected ? "Reconnect in Control to change device lights" : snapshot.busy ? "Updating device…" : !Protocol.idle(snapshot.state) ? "End the current session before changing lights" : snapshot.lanternUntil > SystemClock.elapsedRealtime() ? snapshot.lighting + " · " + Protocol.clock((snapshot.lanternUntil - SystemClock.elapsedRealtime()) / 1000.0f) + " left" : (snapshot.lighting.equals("Lantern off") || snapshot.lighting.equals("No active lantern reported")) ? "Lantern off · last checked" : "Lantern status unavailable";
         if (snapshot.message.startsWith("Device lighting:") || snapshot.message.startsWith("Device confirmed")) {
             str = str + "\n" + snapshot.message;
         }
@@ -171,7 +171,7 @@ public final class LightingActivity extends Activity {
 
     private void requestMusic(int color,int timer){
         if(pendingMusic)return;Store.Snapshot s=PeakService.snapshot(this);
-        if(!s.readable()||s.busy||!s.pending.isEmpty()||!Protocol.idle(s.state)||s.stealthRequested||s.stealth==1){deviceStatus.setText("Connect an idle device with Stealth off first");return;}
+        if(!s.readable()||s.busy||!s.pending.isEmpty()||!Protocol.idle(s.state)||s.stealthRequested||s.stealth!=0){deviceStatus.setText("Connect an idle device with Stealth off first");return;}
         if(MusicCaptureService.capturing()){sendLight("light_apply",color,DeviceEffects.MUSIC);return;}
         pendingMusic=true;pendingMusicColor=color;pendingMusicTimer=timer;applyLight.setEnabled(false);
         if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=android.content.pm.PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},AUDIO_PERMISSION);return;}
@@ -195,7 +195,7 @@ public final class LightingActivity extends Activity {
 
     private void sendLight(String str, int i, int i2) {
         Store.Snapshot snapshot = PeakService.snapshot(this);
-        if (snapshot.readable() && !snapshot.busy && !snapshot.stealthRequested && snapshot.stealth!=1 && Protocol.idle(snapshot.state)) {
+        if (snapshot.readable() && !snapshot.busy && !snapshot.stealthRequested && snapshot.stealth==0 && Protocol.idle(snapshot.state)) {
             this.applyLight.setEnabled(false);
             this.offLight.setEnabled(false);
             this.deviceStatus.setText("Sending device lighting command…");
