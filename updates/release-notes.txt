@@ -1,11 +1,7 @@
-Puffco+ 0.14.0
-• Fixed the clipped Lighting shortcut and hid app scrollbars while keeping scrolling.
-• Spaced Bluetooth away from a subtly red Disconnect button.
-• Moved the working Curve options Back up & prepare action above Save/Delete. It appears only when preparation is needed and disappears once ready.
-• Put all 10 animated app themes on the normal App theme page. Dark palettes appear first, light palettes last, with filters for each.
-• Added 12 device lighting modes: Lightning, Rainbow Flow, Aurora Drift, Neon Pulse, Ocean Tide, Ember Glow, Lava Lamp, Heartbeat, Confetti, Candy Flip, Twilight and Music reactive.
-• Music reactive uses phone playback audio after Android approval, with a foreground Stop action. No microphone source, saved audio or upload. Some apps protect playback; Android may end sharing on lock.
-• Updated the short, wide compact widget to match the approved favourite-shortcut design: temperature ring, up to three outlined name-only favourite tiles and a separate Start button. Smaller widths use a favourites picker. The square layout is preserved.
-• Bounded Stealth recovery, skipped redundant LED writes and stopped replaying failed exits on reconnect. Pairing is kept; an unconfirmed change can be retried from Control.
-New lighting timelines need an active app connection and a supported native lamp template. Physical LED behaviour and the reported Stealth disconnect still need a device check.
-Install over the existing app; favourites, curves and settings are preserved.
+Puffco+ 0.14.1
+• Fixed the Lantern switch failing with “Native animation template unavailable” when the active lighting no longer contains an animation template.
+• Searches all four device profiles and retains a validated template for the current connection. Reconnects and device changes cannot reuse another connection's template.
+• Solid mode preserves an available native template for later effects.
+• If no native animation template is readable, the Control/widget Lantern switch turns on Solid lighting and clearly reports the fallback. Your saved effect choice is kept. Explicit animation selection never silently substitutes a different mode.
+No layout changes or additional permissions. Install over the existing app; settings and favourites are preserved.
+Actual LED behaviour still needs a check on the device.
