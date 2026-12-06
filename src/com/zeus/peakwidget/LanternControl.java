@@ -4,6 +4,7 @@ final class LanternControl {
  interface Io {
   boolean idle()throws Exception;byte[] readAll(String path)throws Exception;byte[] read(String path)throws Exception;void program(byte[] data)throws Exception;void write(String path,byte[] value)throws Exception;
   default int selected(){return 0;}default byte[] cachedTemplate(){return null;}default void rememberTemplate(byte[] template){}
+  default void settle(long millis)throws Exception{Thread.sleep(millis);}
  }
  static final class Applied {final float remaining;final int effect;final boolean fallback;Applied(float remaining,int effect,boolean fallback){this.remaining=remaining;this.effect=effect;this.fallback=fallback;}}
  private static byte[] template(Io io,byte[] original)throws Exception{
@@ -19,6 +20,16 @@ final class LanternControl {
   return null;
  }
  static float apply(Io io,int rgb,int mode,int timer,int cap)throws Exception{return apply(io,rgb,mode,timer,cap,false).remaining;}
+ private static void confirm(Io io,byte[] wanted)throws Exception{
+  for(int attempt=0;attempt<4;attempt++){
+   if(!io.idle())throw new IllegalStateException("Lantern confirmation interrupted by device activity");
+   byte[] actual=io.readAll(DeviceLights.COLOR);
+   if(!io.idle())throw new IllegalStateException("Lantern confirmation interrupted by device activity");
+   if(LampCbor.matches(wanted,actual))return;
+   if(attempt<3){io.settle(80L<<attempt);if(!io.idle())throw new IllegalStateException("Lantern confirmation interrupted by device activity");}
+  }
+  throw new IllegalStateException("Lantern colour/effect readback mismatch after confirmation checks");
+ }
  static Applied apply(Io io,int rgb,int mode,int timer,int cap,boolean allowSolidFallback)throws Exception{
   if(timer<60||timer>3600||(mode!=1&&mode!=5&&mode!=7&&mode!=101&&!DeviceEffects.custom(mode)))throw new IllegalArgumentException("Invalid lantern effect/timer");
   byte[] original=io.readAll(DeviceLights.COLOR),time=io.read(DeviceLights.TIME);if(!DeviceLights.allowed(DeviceLights.TIME,time))throw new IllegalStateException("Unsupported lantern timer");LampCbor.decode(original);
@@ -29,9 +40,9 @@ final class LanternControl {
   boolean fallback=mode!=1&&!LampCbor.nativeTemplate(nativeProgram);
   if(fallback&&!allowSolidFallback)throw new IllegalStateException("No readable native animation template. Solid lantern is available; choose Solid in Device lighting.");
   int effect=fallback?1:mode;
-  byte[] next=effect==1&&!LampCbor.nativeTemplate(nativeProgram)?RuntimeLightProgram.solid(ThermalPalette.scale(rgb,cap/255d)):LampCbor.effect(nativeProgram,rgb,DeviceEffects.custom(effect)?1:effect==101?5:effect,cap);
+  byte[] next=effect==1?RuntimeLightProgram.solid(ThermalPalette.scale(rgb,Math.max(0,Math.min(255,cap))/255d)):LampCbor.effect(nativeProgram,rgb,DeviceEffects.custom(effect)?1:effect==101?5:effect,cap);
   if(!io.idle())throw new IllegalStateException("Lantern requires an idle device");boolean changed=false;
-  try{changed=true;io.program(next);if(!LampCbor.matches(next,io.readAll(DeviceLights.COLOR)))throw new IllegalStateException("Lantern colour/effect readback mismatch");
+  try{changed=true;io.program(next);confirm(io,next);
    if(!io.idle())throw new IllegalStateException("Device activity changed");io.write(DeviceLights.TIME,DeviceLights.seconds(timer));io.write(DeviceLights.COMMAND,new byte[]{1});float remaining=DeviceLights.remaining(io.read(DeviceLights.REMAINING));if(remaining<=0||remaining>timer+10)throw new IllegalStateException("Lantern activation not confirmed");return new Applied(remaining,effect,fallback);
   }catch(Exception e){if(changed&&io.idle())try{io.write(DeviceLights.COMMAND,new byte[]{0});io.program(original);io.write(DeviceLights.TIME,time);}catch(Exception ignored){}throw e;}
  }
