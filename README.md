@@ -1,8 +1,12 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.14.1. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.14.3. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.14.1.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.14.3.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+
+## Solid Lantern readback (0.14.3)
+
+Solid uses its dedicated colour program. Structured readback is framed to the complete active CBOR map, so unused backing bytes after a shorter write do not cause a false mismatch. Wrong active colours, engines, effects and brightness still fail verification. The error identifies the unconfirmed field. Device output still needs the owner’s confirmation.
 
 ## Lantern template recovery (0.14.1)
 

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 27,
-  "versionName": "0.14.2",
+  "versionCode": 28,
+  "versionName": "0.14.3",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.14.2.apk",
-  "sha256": "33900293ba8522005b3b636a668bd09c461b8127971269986116cf51e978062c",
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.14.3.apk",
+  "sha256": "5120f5b32437a70f30aeb974b21ca3768a2e09f46e9cf0b79baec92f65c9c4e3",
   "sizeBytes": 957262,
-  "releaseNotes": "Puffco+ 0.14.2\n\u2022 Solid Lantern now uses the dedicated solid-colour program instead of an animation template; native templates remain cached for animated effects.\n\u2022 Lantern confirmation allows bounded read-only settling checks rather than failing on the first stale response.\n\u2022 Equivalent compact palettes and unused colour backing bytes are handled correctly while wrong colours, effects and brightness still fail verification.\n\u2022 No repeated program writes or activation before confirmation. Stealth, heating, disconnect and End protections remain active.\nNo dialog, layout or theme changes in this hotfix. Install over the existing app; your settings are preserved. Actual device LED behaviour still needs the owner\u2019s check.",
-  "publishedAt": "2026-12-06T19:47:32.708019+00:00"
+  "releaseNotes": "Puffco+ 0.14.3\n\u2022 Correctly frames a complete Lantern CBOR document when a shorter Solid program leaves unused bytes in the device attribute.\n\u2022 Keeps strict verification of the actual lamp engine, active colours, effect and brightness.\n\u2022 Remaining confirmation failures now identify the field that did not match, including requested and returned colour.\nIncludes the dedicated Solid program and bounded confirmation checks from 0.14.2. No dialog, layout or theme changes in this hotfix.",
+  "publishedAt": "2026-12-06T20:03:41.694168+00:00"
 }

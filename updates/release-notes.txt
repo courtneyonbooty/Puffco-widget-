@@ -1,6 +1,5 @@
-Puffco+ 0.14.2
-• Solid Lantern now uses the dedicated solid-colour program instead of an animation template; native templates remain cached for animated effects.
-• Lantern confirmation allows bounded read-only settling checks rather than failing on the first stale response.
-• Equivalent compact palettes and unused colour backing bytes are handled correctly while wrong colours, effects and brightness still fail verification.
-• No repeated program writes or activation before confirmation. Stealth, heating, disconnect and End protections remain active.
-No dialog, layout or theme changes in this hotfix. Install over the existing app; your settings are preserved. Actual device LED behaviour still needs the owner’s check.
+Puffco+ 0.14.3
+• Correctly frames a complete Lantern CBOR document when a shorter Solid program leaves unused bytes in the device attribute.
+• Keeps strict verification of the actual lamp engine, active colours, effect and brightness.
+• Remaining confirmation failures now identify the field that did not match, including requested and returned colour.
+Includes the dedicated Solid program and bounded confirmation checks from 0.14.2. No dialog, layout or theme changes in this hotfix.
