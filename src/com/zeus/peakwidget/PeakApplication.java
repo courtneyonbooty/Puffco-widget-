@@ -28,6 +28,7 @@ public final class PeakApplication extends Application {
                 while (it.hasNext()) {
                     it.next().stop();
                 }
+                AppVisuals.refresh();
             }
         }, intentFilter);
         registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
@@ -51,6 +52,7 @@ public final class PeakApplication extends Application {
                         motionBackground.stop();
                     }
                 }
+                AppVisuals.refresh();
             }
 
             @Override

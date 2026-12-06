@@ -19,7 +19,7 @@ final class MotionSpec {
 
     static float amount(int i) {
         if (i == 0) {
-            return 0.45f;
+            return 0.40f;
         }
         return i == 2 ? 1.0f : 0.7f;
     }

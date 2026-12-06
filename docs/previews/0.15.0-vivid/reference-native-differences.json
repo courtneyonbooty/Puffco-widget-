@@ -1,0 +1,42 @@
+[
+  {
+    "name": "Chromatic Fade",
+    "meanRgbError": 0.89
+  },
+  {
+    "name": "Aurora Drift",
+    "meanRgbError": 2.36
+  },
+  {
+    "name": "Prism Flow",
+    "meanRgbError": 1.81
+  },
+  {
+    "name": "Ember Breathing",
+    "meanRgbError": 1.11
+  },
+  {
+    "name": "Ocean Current",
+    "meanRgbError": 1.24
+  },
+  {
+    "name": "Neon Circuit",
+    "meanRgbError": 0.77
+  },
+  {
+    "name": "Sunset Melt",
+    "meanRgbError": 1.09
+  },
+  {
+    "name": "Lunar Mist",
+    "meanRgbError": 1.27
+  },
+  {
+    "name": "Spectrum Orbit",
+    "meanRgbError": 2.11
+  },
+  {
+    "name": "Velvet Bloom",
+    "meanRgbError": 0.93
+  }
+]

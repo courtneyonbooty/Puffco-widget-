@@ -492,7 +492,7 @@ public final class PeakService extends Service {
         }
     }
 
-    private byte[] readLamp(final String path)throws Exception{return LightingRead.collect(new LightingRead.Io(){public boolean idle()throws Exception{return state.connected&&!endQueued.get()&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}public byte[] read(int offset,int count)throws Exception{return ble.readAt(path,offset,count);}});}
+    private byte[] readLamp(final String path)throws Exception{byte[] document=LightingRead.collect(new LightingRead.Io(){public boolean idle()throws Exception{return state.connected&&!endQueued.get()&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}public byte[] read(int offset,int count)throws Exception{return ble.readAt(path,offset,count);}});return RuntimeLightProgram.structured(document)?LampCbor.document(document):document;}
     private void cancelCandle(){cancelCandle(false);}
     private void cancelCandle(boolean keepAudio){
         if(candleTask!=null)candleTask.cancel(false);candleTask=null;

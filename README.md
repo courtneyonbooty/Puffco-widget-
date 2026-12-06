@@ -1,12 +1,22 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.14.1. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.15.0. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.14.1.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.15.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+
+## Vivid motion, dialogs and session smoke (0.15.0)
+
+All ten app motion themes now use the stronger approved renderer, including a flowing rainbow, soft Lunar Mist and separate moving colour effects. The gallery and app share the native renderer. Amount and speed remain adjustable; reduced motion, background suspension and scroll/resume are respected. The selected White ring and graph style stay independent.
+
+The approved dialog design is used throughout app-owned confirmations, pickers and editors, including favourites, replacement, keyframes, preparation, imports and updates. The curve plot shows the complete range in a smaller panel. Preparation appears above Save/Delete when required and hides once ready. Screen smoke gradually fills after confirmed session readiness; its Preview/Stop control works locally on the current screen. Trustworthy active sessions keep the foreground app awake. Widgets retain bounded static mist and all eight responsive layouts.
+
+Includes the separately published 0.14.3 Lantern fix: Solid uses a dedicated program, confirmation reads allow bounded settling, and structured responses accept a complete leading CBOR document even when an older longer program leaves trailing buffer bytes. Actual colour, engine, animation and brightness mismatches still fail with a more specific message. The owner confirmed Solid Lantern working on 0.14.3; other effects remain hardware-unverified.
+
+[Implementation and validation](docs/0.15.0-vivid-motion.md) · [native previews](docs/previews/0.15.0-vivid/README.md) · [dialog and session evidence](docs/refined-design-acceptance.md).
 
 ## Lantern template recovery (0.14.1)
 
-Lantern now checks all four device profiles and retains a validated native animation template for the active connection. Solid mode preserves a native template where one is available. If the device exposes none, the Control/widget Lantern switch uses Solid with a clear status message while keeping the saved effect choice. Explicit animation selection reports unavailability before writing. No profile or heating setting is changed by template recovery.
+Version 0.14.1 added checks across all four device profiles and retained a validated native animation template for the active connection. If the device exposes none, the Control/widget Lantern switch uses Solid with a clear status message while keeping the saved effect choice. Explicit animation selection reports unavailability before writing. Version 0.14.2 subsequently gave explicit Solid its own minimal program; 0.14.3 corrected framed readback. No profile or heating setting is changed by template recovery.
 
 ## Themes, lighting and compact favourites (0.14.0)
 
@@ -84,7 +94,7 @@ The foreground ring shows actual chamber temperature. Heating fill uses a measur
 
 Control → Device lighting operates the physical lantern, with a colour picker, Solid, Breathing and Circling, and a separate Off button. Apply requests the chosen one-to-sixty-minute lantern interval; it never starts heating or changes a saved heat profile. The connected device must be idle. Commands run on the existing BLE worker, with fresh state checks, colour/time readback and a positive remaining-time check before success is shown. End preempts further lighting writes. Duplicate requests are suppressed and lighting commands are never replayed after reconnect.
 
-Only the recognised eight-byte single-colour RGB layout is writable. An existing animation-table or unknown/reserved-byte layout is refused before changes. On failure, the app attempts to restore the prior colour/time and stop the lantern while still idle. If activity, End or a lost connection prevents that, the device state is uncertain. Firmware support and physical behaviour remain unverified on the owner's Peak Pro. A successful byte readback is not a visual test. Multicolour tables and individual-zone brightness remain unavailable. Global brightness uses the documented four-byte field with readback. Physical support remains unverified.
+Recognised structured lamp documents and the supported legacy eight-byte layout are handled separately. Unknown layouts are refused before changes. Native animated choices require a validated animation template; explicit Solid has a minimal structured program. On failure, the app attempts to restore the prior colour/time and stop the lantern while still idle. If activity, End or a lost connection prevents that, the device state is uncertain. A successful readback is not a visual test. Individual-zone brightness remains unavailable; global brightness uses the documented four-byte field with readback. Firmware support and physical behaviour still require confirmation on the owner's Peak Pro.
 
 Settings → Appearance → Circle effects contains Colour Drift, Breathing Colours and Colour Wave, plus the existing editor for palettes, speed and app brightness. These affect the app circle and widget palette only. Appearance preferences and existing local Experiences are preserved. Choosing a circle effect never sends a device lighting command.
 
@@ -114,7 +124,7 @@ No Puffco account, ads, analytics, microphone, location or accessibility collect
 
 JDK17+, Android platform35/build-tools35.0.0, Python3 and zip. Supply original private PEAK_KEYSTORE and PEAK_KEYSTORE_PASS. Never commit them.
 
-Run tests/run.sh, build.sh, tests/check_apk.py and scripts/prepare_update.py dist/PeakWidget-0.11.2.apk with ANDROID_HOME configured.
+Run tests/run.sh, build.sh, tests/check_apk.py and scripts/prepare_update.py dist/PeakWidget-0.15.0.apk with ANDROID_HOME configured.
 
 [Research decisions](RESEARCH.md), [design](DESIGN.md), [validation and dependencies](VALIDATION.md). Physical lighting tables and device-specific tests are not represented as complete.
 

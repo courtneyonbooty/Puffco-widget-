@@ -1,0 +1,68 @@
+{
+  "versionName": "0.15.0",
+  "versionCode": 29,
+  "apkSha256": "69252cf1d88ba9ca46cfcaa1ebec10de8a746a2ea434b1dbfe67e4652a0db437",
+  "environment": "API 31 software emulator; synthetic readings; no BLE",
+  "recordings": [
+    {
+      "preset": "Chromatic Fade",
+      "durationSeconds": 12.447922,
+      "backgroundFrames": 12,
+      "distinctBackgroundFrames": 8
+    },
+    {
+      "preset": "Aurora Drift",
+      "durationSeconds": 11.269156,
+      "backgroundFrames": 11,
+      "distinctBackgroundFrames": 7
+    },
+    {
+      "preset": "Prism Flow",
+      "durationSeconds": 11.776567,
+      "backgroundFrames": 12,
+      "distinctBackgroundFrames": 9
+    },
+    {
+      "preset": "Ember Breathing",
+      "durationSeconds": 13.312978,
+      "backgroundFrames": 13,
+      "distinctBackgroundFrames": 8
+    },
+    {
+      "preset": "Ocean Current",
+      "durationSeconds": 11.821033,
+      "backgroundFrames": 12,
+      "distinctBackgroundFrames": 10
+    },
+    {
+      "preset": "Neon Circuit",
+      "durationSeconds": 11.559622,
+      "backgroundFrames": 12,
+      "distinctBackgroundFrames": 10
+    },
+    {
+      "preset": "Sunset Melt",
+      "durationSeconds": 9.699367,
+      "backgroundFrames": 10,
+      "distinctBackgroundFrames": 6
+    },
+    {
+      "preset": "Lunar Mist",
+      "durationSeconds": 11.8594,
+      "backgroundFrames": 12,
+      "distinctBackgroundFrames": 10
+    },
+    {
+      "preset": "Spectrum Orbit",
+      "durationSeconds": 11.3448,
+      "backgroundFrames": 11,
+      "distinctBackgroundFrames": 6
+    },
+    {
+      "preset": "Velvet Bloom",
+      "durationSeconds": 11.269,
+      "backgroundFrames": 11,
+      "distinctBackgroundFrames": 4
+    }
+  ]
+}

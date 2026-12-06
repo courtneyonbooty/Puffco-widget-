@@ -232,7 +232,7 @@ public final class MainActivity extends Activity {
     }
 
     private String appearanceSignature() {
-        return Store.prefs(this).getString("theme", "dark") + ":" + Store.prefs(this).getString("theme_preset", "") + ":" + (getResources().getConfiguration().uiMode & 48);
+        return Store.prefs(this).getString("theme", "dark") + ":" + Store.prefs(this).getString("theme_preset", "") + ":" + (getResources().getConfiguration().uiMode & 48) + ":" + Store.prefs(this).getBoolean("motion_enabled",false) + ":" + Store.prefs(this).getInt("motion_preset",-1);
     }
 
     private void beginScan() {

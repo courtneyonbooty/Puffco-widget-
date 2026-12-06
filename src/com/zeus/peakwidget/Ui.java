@@ -113,6 +113,7 @@ final class Ui {
 
     static void navigationRow(LinearLayout linearLayout) {
         Context context = linearLayout.getContext();
+        if(AppVisuals.motion(context))linearLayout.setBackground(new android.graphics.drawable.ColorDrawable(Ui.light(context)?(0xf2000000|(colors(context).bg&0xffffff)):0xf0101117));
         linearLayout.setPadding(dp(context, 8.0f), dp(context, 8.0f), dp(context, 8.0f), dp(context, 8.0f));
         for (int i = 0; i < linearLayout.getChildCount(); i++) {
             Button button = (Button) linearLayout.getChildAt(i);
@@ -137,7 +138,7 @@ final class Ui {
         ThemeSpec.Palette paletteColors = colors(context);
         StateListDrawable stateListDrawable = new StateListDrawable();
         stateListDrawable.addState(new int[]{android.R.attr.state_focused}, shape(context, paletteColors.well, 8, paletteColors.ink));
-        stateListDrawable.addState(new int[]{android.R.attr.state_selected}, AppVisuals.background(context, paletteColors.well, true));
+        stateListDrawable.addState(new int[]{android.R.attr.state_selected}, AppVisuals.background(context, AppVisuals.motion(context)&&!light(context)?0xff30303a:paletteColors.well, true));
         stateListDrawable.addState(new int[0], shape(context, 0, 8, 0));
         return new RippleDrawable(ColorStateList.valueOf(light(context) ? 570425344 : 872415231), stateListDrawable, shape(context, -1, 8, 0));
     }
@@ -150,6 +151,7 @@ final class Ui {
     }
 
     static GradientDrawable shape(Context context, int i, int i2, int i3) {
+        i=AppVisuals.surface(context,i);
         GradientDrawable gradientDrawable = new GradientDrawable();
         gradientDrawable.setColor(i);
         gradientDrawable.setCornerRadius(dp(context, i2));

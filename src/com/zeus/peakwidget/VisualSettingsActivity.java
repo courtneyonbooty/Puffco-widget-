@@ -189,18 +189,22 @@ public final class VisualSettingsActivity extends Activity {
 
     static final class MotionPreview extends View {
         long frameOverride;
+        long renderedFrames;
+        volatile long animationCallbacks;
         final MotionPainter painter;
+        VividMotionPainter vivid;
         final int preset;
         final boolean smoke;
         final Paint text;
-        final Rect visible;
+        final Rect visible=new Rect();
+        final android.view.ViewTreeObserver.OnScrollChangedListener viewportChanged=()->{if(isShown()&&getGlobalVisibleRect(visible))invalidate();};
+        final Runnable nextFrame=()->{animationCallbacks++;invalidate();};
 
         MotionPreview(Context context, int i, boolean z) {
             super(context);
             this.painter = new MotionPainter();
             this.text = new Paint(3);
             this.frameOverride = -1L;
-            this.visible = new Rect();
             this.preset = i;
             this.smoke = z;
             setContentDescription(z ? "Local smoke preview" : MotionSpec.NAMES[i] + " native animation preview");
@@ -208,6 +212,8 @@ public final class VisualSettingsActivity extends Activity {
 
         @Override
         protected void onDraw(Canvas canvas) {
+            removeCallbacks(nextFrame);
+            renderedFrames++;
             int iAccent;
             super.onDraw(canvas);
             ThemeSpec.Palette paletteColors = Ui.colors(getContext());
@@ -224,16 +230,22 @@ public final class VisualSettingsActivity extends Activity {
                 }
                 this.painter.smoke(canvas, 0.0f, 0.0f, getWidth(), getHeight(), zReduced ? 0.3f : (jUptimeMillis % 10000) / 10000.0f, SessionSmoke.strength(getContext()), iAccent);
             } else {
-                this.painter.draw(canvas, getWidth(), getHeight(), this.preset, zReduced ? 0.25f : MotionSpec.phase(jUptimeMillis, this.preset, Store.prefs(getContext()).getInt("motion_speed", 1)), MotionSpec.amount(Store.prefs(getContext()).getInt("motion_amount", 0)));
+                if(vivid==null)vivid=new VividMotionPainter(true);
+                double time=zReduced?4:frameOverride>=0?4+frameOverride/1000d:AppVisuals.seconds(getContext());float amount=MotionSpec.amount(Store.prefs(getContext()).getInt("motion_amount",0));if(frameOverride<0)vivid.drawLive(canvas,getWidth(),getHeight(),preset,time,amount,Ui.light(getContext()),AppVisuals.visiblePreviews());else vivid.draw(canvas,getWidth(),getHeight(),preset,time,amount,Ui.light(getContext()));
             }
             this.text.setColor(paletteColors.ink);
             this.text.setTextAlign(Paint.Align.CENTER);
             this.text.setTextSize(Ui.dp(getContext(), 15.0f));
             canvas.drawText(this.smoke ? "Local preview" : MotionSpec.NAMES[this.preset], getWidth() / 2.0f, getHeight() / 2.0f, this.text);
             if (this.frameOverride < 0 && !zReduced && Boolean.TRUE.equals(AppVisuals.resumed.get(AppVisuals.activity(getContext()))) && hasWindowFocus() && getGlobalVisibleRect(this.visible) && getWindowVisibility() == 0 && ((PowerManager) getContext().getSystemService(PowerManager.class)).isInteractive()) {
-                postInvalidateDelayed(33L);
+                postDelayed(nextFrame,smoke||vivid==null?33L:vivid.nextFrameDelay());
             }
         }
+
+        @Override protected void onAttachedToWindow(){super.onAttachedToWindow();AppVisuals.previews.add(this);getViewTreeObserver().addOnScrollChangedListener(viewportChanged);invalidate();}
+        @Override protected void onDetachedFromWindow(){removeCallbacks(nextFrame);AppVisuals.previews.remove(this);if(getViewTreeObserver().isAlive())getViewTreeObserver().removeOnScrollChangedListener(viewportChanged);super.onDetachedFromWindow();}
+        @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(visibility==VISIBLE)invalidate();}
+        @Override protected void onVisibilityChanged(View changed,int visibility){super.onVisibilityChanged(changed,visibility);if(visibility==VISIBLE)invalidate();}
 
         @Override
         public void onWindowFocusChanged(boolean z) {

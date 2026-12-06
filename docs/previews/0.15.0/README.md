@@ -1,6 +1,6 @@
 # Native design preview evidence
 
-These images were rendered by production Android views in an API 31 emulator, with seeded telemetry and no Bluetooth client. They are design/behaviour samples, not physical-device validation or a generated mockup. The selected graph style is the same in all three palette samples.
+These images were rendered by production Android views in an API 31 emulator, with seeded telemetry and no Bluetooth client. They are design/behaviour samples, not physical-device validation or a generated mockup. The selected graph style is the same in all three palette samples. These base-design captures predate the final vivid renderer and navigation icon tint correction; [current motion and light-palette captures](../0.15.0-vivid/README.md) show those updates.
 
 | File | What it shows |
 | --- | --- |
