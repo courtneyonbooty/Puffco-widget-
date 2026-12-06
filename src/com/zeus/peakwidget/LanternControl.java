@@ -21,14 +21,15 @@ final class LanternControl {
  }
  static float apply(Io io,int rgb,int mode,int timer,int cap)throws Exception{return apply(io,rgb,mode,timer,cap,false).remaining;}
  private static void confirm(Io io,byte[] wanted)throws Exception{
+  String mismatch="lighting response could not be decoded";
   for(int attempt=0;attempt<4;attempt++){
    if(!io.idle())throw new IllegalStateException("Lantern confirmation interrupted by device activity");
    byte[] actual=io.readAll(DeviceLights.COLOR);
    if(!io.idle())throw new IllegalStateException("Lantern confirmation interrupted by device activity");
-   if(LampCbor.matches(wanted,actual))return;
+   mismatch=LampCbor.mismatch(wanted,actual);if(mismatch==null)return;
    if(attempt<3){io.settle(80L<<attempt);if(!io.idle())throw new IllegalStateException("Lantern confirmation interrupted by device activity");}
   }
-  throw new IllegalStateException("Lantern colour/effect readback mismatch after confirmation checks");
+  throw new IllegalStateException("Lantern colour/effect readback mismatch after confirmation checks: "+mismatch);
  }
  static Applied apply(Io io,int rgb,int mode,int timer,int cap,boolean allowSolidFallback)throws Exception{
   if(timer<60||timer>3600||(mode!=1&&mode!=5&&mode!=7&&mode!=101&&!DeviceEffects.custom(mode)))throw new IllegalArgumentException("Invalid lantern effect/timer");

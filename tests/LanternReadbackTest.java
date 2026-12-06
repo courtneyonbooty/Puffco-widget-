@@ -3,7 +3,7 @@ import java.util.*;
 
 public final class LanternReadbackTest {
  static int checks;static void check(boolean b,String why){checks++;if(!b)throw new AssertionError(why);}
- static final class Io implements LanternControl.Io {
+ static class Io implements LanternControl.Io {
   final byte[] original=LampCborTest.template();byte[] current=original.clone(),time=DeviceLights.seconds(300);int programs,stale,reads,pauses;boolean active,wrong,stopOnPause;float remaining;final List<Integer> commands=new ArrayList<>();
   public boolean idle(){return !active;}
   public byte[] readAll(String path){check(DeviceLights.COLOR.equals(path),"Only lantern is read after available native source");reads++;if(programs==1){if(stale-->0)return original.clone();if(wrong)return LampCbor.effect(current,0xabcdef,5,128);}return current.clone();}
