@@ -1,7 +1,6 @@
-Puffco+ 0.14.1
-• Fixed the Lantern switch failing with “Native animation template unavailable” when the active lighting no longer contains an animation template.
-• Searches all four device profiles and retains a validated template for the current connection. Reconnects and device changes cannot reuse another connection's template.
-• Solid mode preserves an available native template for later effects.
-• If no native animation template is readable, the Control/widget Lantern switch turns on Solid lighting and clearly reports the fallback. Your saved effect choice is kept. Explicit animation selection never silently substitutes a different mode.
-No layout changes or additional permissions. Install over the existing app; settings and favourites are preserved.
-Actual LED behaviour still needs a check on the device.
+Puffco+ 0.14.2
+• Solid Lantern now uses the dedicated solid-colour program instead of an animation template; native templates remain cached for animated effects.
+• Lantern confirmation allows bounded read-only settling checks rather than failing on the first stale response.
+• Equivalent compact palettes and unused colour backing bytes are handled correctly while wrong colours, effects and brightness still fail verification.
+• No repeated program writes or activation before confirmation. Stealth, heating, disconnect and End protections remain active.
+No dialog, layout or theme changes in this hotfix. Install over the existing app; your settings are preserved. Actual device LED behaviour still needs the owner’s check.
