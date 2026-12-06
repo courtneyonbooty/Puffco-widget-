@@ -23,10 +23,12 @@ public final class PeakApplication extends Application {
                     AppVisuals.refresh();
                     return;
                 }
+                SessionScene.screenOff();
                 Iterator<AppVisuals.MotionBackground> it = AppVisuals.backgrounds.iterator();
                 while (it.hasNext()) {
                     it.next().stop();
                 }
+                AppVisuals.refresh();
             }
         }, intentFilter);
         registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
@@ -36,6 +38,7 @@ public final class PeakApplication extends Application {
 
             @Override
             public void onActivityDestroyed(Activity activity) {
+                SessionScene.destroyed(activity);
                 AppVisuals.resumed.remove(activity);
                 AppVisuals.modals.remove(activity);
             }
@@ -43,16 +46,19 @@ public final class PeakApplication extends Application {
             @Override
             public void onActivityPaused(Activity activity) {
                 AppVisuals.resumed.put(activity, false);
+                SessionScene.paused(activity);
                 for (AppVisuals.MotionBackground motionBackground : AppVisuals.backgrounds) {
                     if (AppVisuals.activity(motionBackground.c) == activity) {
                         motionBackground.stop();
                     }
                 }
+                AppVisuals.refresh();
             }
 
             @Override
             public void onActivityResumed(Activity activity) {
                 AppVisuals.resumed.put(activity, true);
+                SessionScene.resumed(activity);
                 AppVisuals.refresh();
             }
 

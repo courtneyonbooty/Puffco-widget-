@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 28,
-  "versionName": "0.14.3",
+  "versionCode": 29,
+  "versionName": "0.15.0",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.14.3.apk",
-  "sha256": "5120f5b32437a70f30aeb974b21ca3768a2e09f46e9cf0b79baec92f65c9c4e3",
-  "sizeBytes": 957262,
-  "releaseNotes": "Puffco+ 0.14.3\n\u2022 Correctly frames a complete Lantern CBOR document when a shorter Solid program leaves unused bytes in the device attribute.\n\u2022 Keeps strict verification of the actual lamp engine, active colours, effect and brightness.\n\u2022 Remaining confirmation failures now identify the field that did not match, including requested and returned colour.\nIncludes the dedicated Solid program and bounded confirmation checks from 0.14.2. No dialog, layout or theme changes in this hotfix.",
-  "publishedAt": "2026-12-06T20:03:41.694168+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.15.0.apk",
+  "sha256": "69252cf1d88ba9ca46cfcaa1ebec10de8a746a2ea434b1dbfe67e4652a0db437",
+  "sizeBytes": 981838,
+  "releaseNotes": "Puffco+ 0.15.0\n\n\u2022 Ten stronger animated app themes: flowing rainbow, soft Lunar Mist, aurora, prism bands, embers, ocean waves, circuit trails, sunset, orbit and velvet blooms. Live previews use the same native renderer.\n\u2022 All app-owned dialog boxes, pickers, editors and confirmations use the approved shared design, including favourites and replacement flows.\n\u2022 Smaller complete curve plot; Back up & prepare above Save/Delete when needed, hidden when ready.\n\u2022 Full-screen smoke builds after confirmed readiness. Preview/Stop works on the current screen; active foreground sessions keep the screen awake.\n\u2022 Responsive widget layouts retain bounded smoke and existing direct controls.\n\u2022 Includes the 0.14.3 Lantern correction for Solid and framed colour/effect readback, with specific mismatch details if confirmation fails.\n\nOriginal signing identity and saved preferences are retained. Solid Lantern was confirmed working by the owner on 0.14.3; other device effects remain unverified.",
+  "publishedAt": "2026-12-06T22:02:56.318231+00:00"
 }

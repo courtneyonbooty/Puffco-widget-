@@ -42,7 +42,7 @@ final class UpdateController {
    if(r.version==current){text("You’re up to date • "+r.name);return;}
    UpdatePolicy.metadata(r.pkg,r.version,current,r.minSdk,Build.VERSION.SDK_INT,r.sha,r.size);UpdatePolicy.url(r.url,true);
    available=r;text("Update available • "+r.name+"\n"+r.notes);if(silent||connected())return;
-   ui(()->new AlertDialog.Builder(activity).setTitle("Puffco+ "+r.name).setMessage(r.notes+"\n\nDownload: "+Math.max(1,(r.size+1023)/1024)+" KB. Android will ask you to confirm installation. End any heat cycle and disconnect before installing.").setNegativeButton("Later",null).setPositiveButton("Download",(d,w)->download(r)).show());
+   ui(()->new AppDialog.Builder(activity).setTitle("Puffco+ "+r.name).setMessage(r.notes+"\n\nDownload: "+Math.max(1,(r.size+1023)/1024)+" KB. Android will ask you to confirm installation. End any heat cycle and disconnect before installing.").setNegativeButton("Later",null).setPositiveButton("Download",(d,w)->download(r)).show());
   }catch(Exception e){text("Could not check updates: "+PeakService.rootMessage(e));}
   finally{busy.set(false);working(false);}});
  }
@@ -79,7 +79,7 @@ final class UpdateController {
     Files.move(part.toPath(),ApkProvider.file(activity).toPath(),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
     Store.prefs(activity).edit().putLong("update_version",release.version).putString("update_sha256",release.sha).putLong("update_size",release.size).apply();
     text("Verified "+release.name+". Tap Install downloaded update when disconnected.");
-    available=null;if(!connected())ui(()->new AlertDialog.Builder(activity).setTitle("Update ready").setMessage("The download checksum and app signing certificate match. Tap Install to open Android’s installer. Your app settings will be kept.").setNegativeButton("Later",null).setPositiveButton("Install",(d,w)->requestInstall()).show());
+    available=null;if(!connected())ui(()->new AppDialog.Builder(activity).setTitle("Update ready").setMessage("The download checksum and app signing certificate match. Tap Install to open Android’s installer. Your app settings will be kept.").setNegativeButton("Later",null).setPositiveButton("Install",(d,w)->requestInstall()).show());
    }catch(Exception e){text("Update download failed: "+PeakService.rootMessage(e));}
    finally{if(c!=null)c.disconnect();if(part.exists())part.delete();busy.set(false);working(false);}
   });
@@ -107,7 +107,7 @@ final class UpdateController {
     if(connected()){status.setText("Disconnect your Peak Pro before installing.");return;}
     try{
      if(!activity.getPackageManager().canRequestPackageInstalls()){
-      new AlertDialog.Builder(activity).setTitle("Allow app updates").setMessage("Android requires permission for Puffco+ to open its installer. Enable ‘Allow from this source’ for Puffco+, then return here. Each installation still asks for your confirmation.").setNegativeButton("Cancel",null).setPositiveButton("Open settings",(d,w)->{installAfterSettings=true;activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+activity.getPackageName())));}).show();return;
+      new AppDialog.Builder(activity).setTitle("Allow app updates").setMessage("Android requires permission for Puffco+ to open its installer. Enable ‘Allow from this source’ for Puffco+, then return here. Each installation still asks for your confirmation.").setNegativeButton("Cancel",null).setPositiveButton("Open settings",(d,w)->{installAfterSettings=true;activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+activity.getPackageName())));}).show();return;
      }
      Intent intent=new Intent(Intent.ACTION_VIEW).setDataAndType(ApkProvider.URI,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);intent.setClipData(ClipData.newRawUri("Puffco+ update",ApkProvider.URI));Store.prefs(activity).edit().putLong("install_handoff",version).apply();activity.startActivity(intent);status.setText("Android installer opened. Confirm the update there.");
     }catch(Exception e){status.setText("Could not open installer: "+PeakService.rootMessage(e));}

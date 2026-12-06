@@ -1,5 +1,10 @@
-Puffco+ 0.14.3
-• Correctly frames a complete Lantern CBOR document when a shorter Solid program leaves unused bytes in the device attribute.
-• Keeps strict verification of the actual lamp engine, active colours, effect and brightness.
-• Remaining confirmation failures now identify the field that did not match, including requested and returned colour.
-Includes the dedicated Solid program and bounded confirmation checks from 0.14.2. No dialog, layout or theme changes in this hotfix.
+Puffco+ 0.15.0
+
+• Ten stronger animated app themes: flowing rainbow, soft Lunar Mist, aurora, prism bands, embers, ocean waves, circuit trails, sunset, orbit and velvet blooms. Live previews use the same native renderer.
+• All app-owned dialog boxes, pickers, editors and confirmations use the approved shared design, including favourites and replacement flows.
+• Smaller complete curve plot; Back up & prepare above Save/Delete when needed, hidden when ready.
+• Full-screen smoke builds after confirmed readiness. Preview/Stop works on the current screen; active foreground sessions keep the screen awake.
+• Responsive widget layouts retain bounded smoke and existing direct controls.
+• Includes the 0.14.3 Lantern correction for Solid and framed colour/effect readback, with specific mismatch details if confirmation fails.
+
+Original signing identity and saved preferences are retained. Solid Lantern was confirmed working by the owner on 0.14.3; other device effects remain unverified.

@@ -2,7 +2,6 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:background="@drawable/widget_bg"
-    android:padding="8dp"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipToOutline="true">
@@ -15,6 +14,7 @@
         android:scaleType="fitXY"
         android:importantForAccessibility="no"/>
     <LinearLayout
+        android:id="@+id/widget_content"
         android:gravity="center_vertical"
         android:orientation="vertical"
         android:layout_width="match_parent"

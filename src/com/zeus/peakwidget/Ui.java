@@ -21,12 +21,12 @@ final class Ui {
         ThemeSpec.Palette paletteColors = colors(context);
         int i = z ? paletteColors.action : paletteColors.well;
         StateListDrawable stateListDrawable = new StateListDrawable();
-        stateListDrawable.addState(new int[]{android.R.attr.state_selected}, new LayerDrawable(new Drawable[]{shape(context, paletteColors.well, 12, 0), AppVisuals.background(context, 0, true), shape(context, 0, 12, paletteColors.ink)}));
-        stateListDrawable.addState(new int[]{-16842910}, shape(context, paletteColors.well, 12, paletteColors.line));
-        stateListDrawable.addState(new int[]{android.R.attr.state_focused}, shape(context, i, 12, z ? paletteColors.actionInk : paletteColors.ink));
-        stateListDrawable.addState(new int[]{android.R.attr.state_selected}, new LayerDrawable(new Drawable[]{shape(context, paletteColors.well, 12, 0), AppVisuals.background(context, 0, true), shape(context, 0, 12, paletteColors.ink)}));
-        stateListDrawable.addState(new int[0], shape(context, i, 12, z ? 0 : paletteColors.line));
-        return new RippleDrawable(ColorStateList.valueOf(light(context) ? 570425344 : 872415231), stateListDrawable, shape(context, -1, 12, 0));
+        stateListDrawable.addState(new int[]{android.R.attr.state_selected}, new LayerDrawable(new Drawable[]{shape(context, paletteColors.well, 8, 0), AppVisuals.background(context, 0, true), shape(context, 0, 8, paletteColors.ink)}));
+        stateListDrawable.addState(new int[]{-16842910}, shape(context, paletteColors.well, 8, paletteColors.line));
+        stateListDrawable.addState(new int[]{android.R.attr.state_focused}, shape(context, i, 8, z ? paletteColors.actionInk : paletteColors.ink));
+        stateListDrawable.addState(new int[]{android.R.attr.state_selected}, new LayerDrawable(new Drawable[]{shape(context, paletteColors.well, 8, 0), AppVisuals.background(context, 0, true), shape(context, 0, 8, paletteColors.ink)}));
+        stateListDrawable.addState(new int[0], shape(context, i, 8, z ? 0 : paletteColors.line));
+        return new RippleDrawable(ColorStateList.valueOf(light(context) ? 570425344 : 872415231), stateListDrawable, shape(context, -1, 8, 0));
     }
 
     static void add(LinearLayout linearLayout, View view, int i) {
@@ -50,6 +50,27 @@ final class Ui {
         button.setBackground(action(context, z));
         button.setTextColor(new ColorStateList(new int[][]{new int[]{-16842910}, new int[0]}, new int[]{paletteColors.disabled, z ? paletteColors.actionInk : paletteColors.ink}));
         return button;
+    }
+
+    static android.widget.Spinner spinner(Context context,String title,String[] items) {
+        android.widget.Spinner spinner=new android.widget.Spinner(context){
+            @Override public boolean performClick(){
+                CharSequence[] labels=new CharSequence[getAdapter().getCount()];
+                for(int i=0;i<labels.length;i++)labels[i]=String.valueOf(getAdapter().getItem(i));
+                new AppDialog.Builder(context).setTitle(title).setSingleChoiceItems(labels,getSelectedItemPosition(),(dialog,position)->{setSelection(position);dialog.dismiss();}).setNegativeButton("Close",null).show();
+                return true;
+            }
+        };
+        spinner.setContentDescription(title);spinner.setMinimumHeight(dp(context,48));
+        spinner.setPadding(dp(context,10),0,dp(context,8),0);spinner.setBackground(shape(context,colors(context).input,8,colors(context).line));
+        spinner.setAdapter(new android.widget.ArrayAdapter<String>(context,android.R.layout.simple_spinner_item,items){
+            @Override public View getView(int position,View recycled,android.view.ViewGroup parent){
+                LinearLayout row=Ui.row(context);row.setMinimumHeight(dp(context,48));
+                TextView label=Ui.text(context,getItem(position),15,colors(context).ink);row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+                android.widget.ImageView arrow=new android.widget.ImageView(context);arrow.setImageDrawable(new UiChevron(colors(context).secondary,false,false));row.addView(arrow,new LinearLayout.LayoutParams(dp(context,18),dp(context,18)));return row;
+            }
+        });
+        return spinner;
     }
 
     static ThemeSpec.Palette colors(Context context) {
@@ -92,6 +113,7 @@ final class Ui {
 
     static void navigationRow(LinearLayout linearLayout) {
         Context context = linearLayout.getContext();
+        if(AppVisuals.motion(context))linearLayout.setBackground(new android.graphics.drawable.ColorDrawable(Ui.light(context)?(0xf2000000|(colors(context).bg&0xffffff)):0xf0101117));
         linearLayout.setPadding(dp(context, 8.0f), dp(context, 8.0f), dp(context, 8.0f), dp(context, 8.0f));
         for (int i = 0; i < linearLayout.getChildCount(); i++) {
             Button button = (Button) linearLayout.getChildAt(i);
@@ -116,19 +138,20 @@ final class Ui {
         ThemeSpec.Palette paletteColors = colors(context);
         StateListDrawable stateListDrawable = new StateListDrawable();
         stateListDrawable.addState(new int[]{android.R.attr.state_focused}, shape(context, paletteColors.well, 8, paletteColors.ink));
-        stateListDrawable.addState(new int[]{android.R.attr.state_selected}, AppVisuals.background(context, paletteColors.well, true));
+        stateListDrawable.addState(new int[]{android.R.attr.state_selected}, AppVisuals.background(context, AppVisuals.motion(context)&&!light(context)?0xff30303a:paletteColors.well, true));
         stateListDrawable.addState(new int[0], shape(context, 0, 8, 0));
         return new RippleDrawable(ColorStateList.valueOf(light(context) ? 570425344 : 872415231), stateListDrawable, shape(context, -1, 8, 0));
     }
 
     static LinearLayout row(Context context) {
-        LinearLayout linearLayout = new LinearLayout(context);
+        LinearLayout linearLayout = new AppVisuals.Column(context);
         linearLayout.setOrientation(0);
         linearLayout.setGravity(16);
         return linearLayout;
     }
 
     static GradientDrawable shape(Context context, int i, int i2, int i3) {
+        i=AppVisuals.surface(context,i);
         GradientDrawable gradientDrawable = new GradientDrawable();
         gradientDrawable.setColor(i);
         gradientDrawable.setCornerRadius(dp(context, i2));
@@ -148,25 +171,17 @@ final class Ui {
         return textView;
     }
 
-    static LinearLayout disclosure(Context context, LinearLayout linearLayout, final String str) {
-        final Button button = button(context, str + "  ⌄", false);
-        button.setGravity(8388627);
-        add(linearLayout, button, 10);
-        final LinearLayout linearLayoutColumn = column(context);
-        linearLayoutColumn.setVisibility(8);
-        add(linearLayout, linearLayoutColumn, 4);
-        button.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                Ui.lambda$disclosure$0(linearLayoutColumn, button, str, view);
-            }
-        });
-        return linearLayoutColumn;
+    static void chevron(Button button,boolean expanded,boolean beneath){
+        UiChevron icon=new UiChevron(colors(button.getContext()).secondary,expanded,!beneath&&!expanded);int size=dp(button.getContext(),18);icon.setBounds(0,0,size,size);
+        button.setCompoundDrawablesRelative(null,null,beneath?null:icon,beneath?icon:null);button.setCompoundDrawablePadding(dp(button.getContext(),6));button.setStateDescription(expanded?"Expanded":"Collapsed");
     }
-
-    static  void lambda$disclosure$0(LinearLayout linearLayout, Button button, String str, View view) {
-        boolean z = linearLayout.getVisibility() == 0;
-        linearLayout.setVisibility(z ? 8 : 0);
-        button.setText(str + (z ? "  ⌄" : "  ⌃"));
+    static LinearLayout disclosure(Context context,LinearLayout parent,String label){
+        line(parent,10);Button header=button(context,label,false);header.setGravity(android.view.Gravity.START|android.view.Gravity.CENTER_VERTICAL);header.setBackground(new RippleDrawable(ColorStateList.valueOf(light(context)?0x11000000:0x11ffffff),new android.graphics.drawable.ColorDrawable(0),null));header.setPadding(dp(context,2),dp(context,10),dp(context,2),dp(context,10));header.setTextSize(14);chevron(header,false,false);add(parent,header,0);
+        LinearLayout details=column(context);details.setVisibility(View.GONE);add(parent,details,0);header.setOnClickListener(v->{boolean expanded=details.getVisibility()!=View.VISIBLE;details.setVisibility(expanded?View.VISIBLE:View.GONE);chevron(header,expanded,false);});return details;
+    }
+    static LinearLayout countingDisclosure(Context context,LinearLayout parent,String label){
+        ThemeSpec.Palette palette=colors(context);LinearLayout surface=column(context);surface.setBackground(shape(context,palette.surface,12,palette.line));add(parent,surface,14);
+        Button header=button(context,label,false);header.setTextSize(15);header.setGravity(android.view.Gravity.CENTER);header.setMinHeight(dp(context,76));header.setBackgroundColor(0);header.setPadding(dp(context,16),dp(context,14),dp(context,16),dp(context,12));chevron(header,false,true);surface.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout details=column(context);details.setPadding(dp(context,16),0,dp(context,16),dp(context,16));details.setVisibility(View.GONE);line(details,0);surface.addView(details);header.setOnClickListener(v->{boolean expanded=details.getVisibility()!=View.VISIBLE;details.setVisibility(expanded?View.VISIBLE:View.GONE);chevron(header,expanded,true);});return details;
     }
 }

@@ -69,8 +69,7 @@ public final class VisualSettingsActivity extends Activity {
 
     void choices(String str, final String str2, String[] strArr, int i) {
         Ui.add(this.body, Ui.text(this, str, 15, Ui.colors(this).ink), 14);
-        Spinner spinner = new Spinner(this);
-        spinner.setAdapter((SpinnerAdapter) new ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, strArr));
+        Spinner spinner = Ui.spinner(this,str,strArr);
         spinner.setSelection(Store.prefs(this).getInt(str2, i));
         Ui.add(this.body, spinner, 4);
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -154,8 +153,8 @@ public final class VisualSettingsActivity extends Activity {
         toggle("Show in widgets", "smoke_widgets", true);
         choices("Intensity", "smoke_intensity", new String[]{"Subtle", "Balanced", "Dense"}, 0);
         choices("Colour", "smoke_colour", new String[]{"Neutral smoke", "Match app palette"}, 0);
-        Ui.add(this.body, Ui.text(this, "App smoke follows confirmed sessions. Widgets show static mist on existing session refreshes; smooth widget smoke animation is not supported. Reduced motion disables moving app smoke.", 14, Ui.colors(this).secondary), 18);
-        Button button4 = Ui.button(this, "Preview effect · local only", false);
+        Ui.add(this.body, Ui.text(this, "Smoke fills the app after the device reaches temperature. Widgets show intermittent mist inside their bounds on existing session refreshes. Reduced motion uses static mist. Preview is local and works disconnected.", 14, Ui.colors(this).secondary), 18);
+        Button button4 = Ui.button(this, "Preview full-screen", false);
         Ui.add(this.body, button4, 16);
         button4.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -182,35 +181,30 @@ public final class VisualSettingsActivity extends Activity {
     }
 
      void previewSmoke(View view) {
-        final NativeSheet nativeSheet = new NativeSheet(this, "Local smoke preview");
-        Ui.add(nativeSheet.body, Ui.text(this, "Preview only · no device commands", 14, Ui.colors(this).secondary), 4);
-        nativeSheet.body.addView(new MotionPreview(this, 0, true), new LinearLayout.LayoutParams(-1, Ui.dp(this, 300.0f)));
-        Objects.requireNonNull(nativeSheet);
-        Runnable closePreview = nativeSheet::dismiss;
-        Objects.requireNonNull(nativeSheet);
-        nativeSheet.buttons("Close", closePreview, "Done", new Runnable() {
-            @Override
-            public final void run() {
-                nativeSheet.dismiss();
-            }
-        });
-        nativeSheet.show();
+        SessionScene.preview(this);
     }
+
+
+    @Override public void onBackPressed(){ if(SessionScene.previewing()){SessionScene.stopPreview();return;} super.onBackPressed(); }
 
     static final class MotionPreview extends View {
         long frameOverride;
+        long renderedFrames;
+        volatile long animationCallbacks;
         final MotionPainter painter;
+        VividMotionPainter vivid;
         final int preset;
         final boolean smoke;
         final Paint text;
-        final Rect visible;
+        final Rect visible=new Rect();
+        final android.view.ViewTreeObserver.OnScrollChangedListener viewportChanged=()->{if(isShown()&&getGlobalVisibleRect(visible))invalidate();};
+        final Runnable nextFrame=()->{animationCallbacks++;invalidate();};
 
         MotionPreview(Context context, int i, boolean z) {
             super(context);
             this.painter = new MotionPainter();
             this.text = new Paint(3);
             this.frameOverride = -1L;
-            this.visible = new Rect();
             this.preset = i;
             this.smoke = z;
             setContentDescription(z ? "Local smoke preview" : MotionSpec.NAMES[i] + " native animation preview");
@@ -218,6 +212,8 @@ public final class VisualSettingsActivity extends Activity {
 
         @Override
         protected void onDraw(Canvas canvas) {
+            removeCallbacks(nextFrame);
+            renderedFrames++;
             int iAccent;
             super.onDraw(canvas);
             ThemeSpec.Palette paletteColors = Ui.colors(getContext());
@@ -234,16 +230,22 @@ public final class VisualSettingsActivity extends Activity {
                 }
                 this.painter.smoke(canvas, 0.0f, 0.0f, getWidth(), getHeight(), zReduced ? 0.3f : (jUptimeMillis % 10000) / 10000.0f, SessionSmoke.strength(getContext()), iAccent);
             } else {
-                this.painter.draw(canvas, getWidth(), getHeight(), this.preset, zReduced ? 0.25f : MotionSpec.phase(jUptimeMillis, this.preset, Store.prefs(getContext()).getInt("motion_speed", 1)), MotionSpec.amount(Store.prefs(getContext()).getInt("motion_amount", 0)));
+                if(vivid==null)vivid=new VividMotionPainter(true);
+                double time=zReduced?4:frameOverride>=0?4+frameOverride/1000d:AppVisuals.seconds(getContext());float amount=MotionSpec.amount(Store.prefs(getContext()).getInt("motion_amount",0));if(frameOverride<0)vivid.drawLive(canvas,getWidth(),getHeight(),preset,time,amount,Ui.light(getContext()),AppVisuals.visiblePreviews());else vivid.draw(canvas,getWidth(),getHeight(),preset,time,amount,Ui.light(getContext()));
             }
             this.text.setColor(paletteColors.ink);
             this.text.setTextAlign(Paint.Align.CENTER);
             this.text.setTextSize(Ui.dp(getContext(), 15.0f));
             canvas.drawText(this.smoke ? "Local preview" : MotionSpec.NAMES[this.preset], getWidth() / 2.0f, getHeight() / 2.0f, this.text);
             if (this.frameOverride < 0 && !zReduced && Boolean.TRUE.equals(AppVisuals.resumed.get(AppVisuals.activity(getContext()))) && hasWindowFocus() && getGlobalVisibleRect(this.visible) && getWindowVisibility() == 0 && ((PowerManager) getContext().getSystemService(PowerManager.class)).isInteractive()) {
-                postInvalidateDelayed(33L);
+                postDelayed(nextFrame,smoke||vivid==null?33L:vivid.nextFrameDelay());
             }
         }
+
+        @Override protected void onAttachedToWindow(){super.onAttachedToWindow();AppVisuals.previews.add(this);getViewTreeObserver().addOnScrollChangedListener(viewportChanged);invalidate();}
+        @Override protected void onDetachedFromWindow(){removeCallbacks(nextFrame);AppVisuals.previews.remove(this);if(getViewTreeObserver().isAlive())getViewTreeObserver().removeOnScrollChangedListener(viewportChanged);super.onDetachedFromWindow();}
+        @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(visibility==VISIBLE)invalidate();}
+        @Override protected void onVisibilityChanged(View changed,int visibility){super.onVisibilityChanged(changed,visibility);if(visibility==VISIBLE)invalidate();}
 
         @Override
         public void onWindowFocusChanged(boolean z) {
