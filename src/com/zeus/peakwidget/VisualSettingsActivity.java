@@ -233,6 +233,7 @@ public final class VisualSettingsActivity extends Activity {
                 this.painter.smoke(canvas, 0.0f, 0.0f, getWidth(), getHeight(), zReduced ? 0.3f : (jUptimeMillis % 10000) / 10000.0f, SessionSmoke.strength(getContext()), iAccent);
             } else {
                 if(vivid==null){vivid=new VividMotionPainter(true);vivid.setInvalidator(this::invalidate);}
+                if(isShown()&&hasWindowFocus()&&getGlobalVisibleRect(visible)&&getWindowVisibility()==VISIBLE&&Boolean.TRUE.equals(AppVisuals.resumed.get(AppVisuals.activity(getContext()))))vivid.resume();else vivid.suspend();
                 double time=zReduced?4:frameOverride>=0?4+frameOverride/1000d:AppVisuals.seconds(getContext());float amount=MotionSpec.amount(Store.prefs(getContext()).getInt("motion_amount",0));if(frameOverride<0)vivid.drawLive(canvas,getWidth(),getHeight(),preset,time,amount,Ui.light(getContext()),AppVisuals.visiblePreviews());else vivid.draw(canvas,getWidth(),getHeight(),preset,time,amount,Ui.light(getContext()));
             }
             this.text.setColor(paletteColors.ink);

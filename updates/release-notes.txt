@@ -1,7 +1,7 @@
 Puffco+ 0.15.1
 
 • Smoother animated app themes: live backgrounds and previews use Android's hardware drawing path with display-synchronised frame scheduling.
-• Smoke texture calculations run off the main thread. Hidden pages and previews pause their animation work.
+• Smoke wisps appear immediately, with new texture calculations running off the main thread. Hidden pages and previews pause their animation work.
 • Themes now appear as Dark, Light, then Animated. Existing palette and animation selections are preserved.
 • Includes the confirmed Solid Lantern correction from 0.14.3.
 

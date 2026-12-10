@@ -137,6 +137,7 @@ final class AppVisuals {
             canvas.translate(getBounds().left, getBounds().top);
             if(!edge){
                 if(painter==null){painter=new VividMotionPainter();painter.setInvalidator(this::invalidateSelf);}
+                if(AppVisuals.active(c)&&visible())painter.resume();else painter.suspend();
                 painter.drawLive(canvas,getBounds().width(),getBounds().height(),i,time,MotionSpec.amount(sharedPreferencesPrefs.getInt("motion_amount",0)),Ui.light(c));
             }else{
                 fill.setColor((VividMotionPainter.ACCENTS[i]&0xffffff)|0x77000000);

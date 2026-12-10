@@ -32,6 +32,7 @@ final class VividMotionPainter {
     private long gpuRevision=-1,lastRecording;
     private Runnable invalidator=()->{};
     private SmokeTexture smokeSource;
+    private boolean paused;
     long hardwareDraws,gpuRecordings,softwareLiveDraws;
     private int height;
     private float alpha=1;
@@ -84,14 +85,15 @@ final class VividMotionPainter {
     }
     private void blit(Canvas target,int width,int height){paint.setShader(null);paint.setAlpha(255);paint.setColor(Color.WHITE);paint.setMaskFilter(null);paint.setStyle(Paint.Style.FILL);rect.set(0,0,width,height);target.drawBitmap(image,null,rect,paint);}
     void setInvalidator(Runnable invalidate){invalidator=invalidate;}
-    void suspend(){if(smokeSource!=null)smokeSource.suspend();}
+    void resume(){paused=false;}
+    void suspend(){paused=true;if(smokeSource!=null)smokeSource.suspend();}
     void drawLive(Canvas target,int width,int realHeight,int preset,double t,float amount,boolean light){drawLive(target,width,realHeight,preset,t,amount,light,1);}
     void drawLive(Canvas target,int width,int realHeight,int preset,double t,float amount,boolean light,int visibleHosts){
         if(width<=0||realHeight<=0||preset<0||preset>=10)return;
         long now=android.os.SystemClock.uptimeMillis();int h=Math.max(1,Math.round(realHeight/(float)width*320));lastHardware=target.isHardwareAccelerated();
         if(lastHardware){
             hardwareDraws++;drawnFrames++;geometry(h);
-            if(preset==3||preset==7){if(smokeSource==null)smokeSource=new SmokeTexture(smokeWidth,smokeHeight);liveSmoke=smokeSource.frame(t,preset==3,invalidator);}else suspend();
+            if(preset==3||preset==7){if(smokeSource==null)smokeSource=new SmokeTexture(smokeWidth,smokeHeight);liveSmoke=paused?smokeSource.current(preset==3):smokeSource.frame(t,preset==3,invalidator);}else suspend();
             long revision=smokeSource==null?0:smokeSource.revision;
             if(!sceneNode.hasDisplayList()||gpuHeight!=h||gpuPreset!=preset||gpuAmount!=amount||gpuLight!=light||gpuRevision!=revision||(gpuTime!=t&&now-lastRecording>=16)){
                 sceneNode.setPosition(0,0,320,h);Canvas node=sceneNode.beginRecording(320,h);scene(node,preset,t,amount,light,true);sceneNode.endRecording();
