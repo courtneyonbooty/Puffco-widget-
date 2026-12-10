@@ -53,7 +53,19 @@ final class ThemeLibrary {
         return -1;
     }
 
+    private static final class PaletteCache {
+        final int index,motion;final boolean light;final ThemeSpec.Palette palette;
+        PaletteCache(int index,int motion,boolean light,ThemeSpec.Palette palette){this.index=index;this.motion=motion;this.light=light;this.palette=palette;}
+    }
+    private static volatile PaletteCache cached;
     static ThemeSpec.Palette palette(Context context) {
+        int index=index(context),motion=Store.prefs(context).getInt("motion_preset",-1);boolean light=Ui.light(context);
+        if(!Store.prefs(context).getBoolean("motion_enabled",false)||motion<0||motion>=MotionSpec.ACCENTS.length||index>=0&&Store.prefs(context).getString("button_theme_source","motion").equals("palette"))motion=-1;
+        PaletteCache old=cached;if(old!=null&&old.index==index&&old.motion==motion&&old.light==light)return old.palette;
+        ThemeSpec.Palette base=basePalette(context),palette=motion>=0?ButtonColors.apply(base,MotionSpec.ACCENTS[motion]):index>=0?ButtonColors.apply(base,ACCENT[index]):base;
+        cached=new PaletteCache(index,motion,light,palette);return palette;
+    }
+    private static ThemeSpec.Palette basePalette(Context context) {
         int iMix;
         int iMix2;
         int iIndex = index(context);

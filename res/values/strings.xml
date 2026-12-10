@@ -1,1 +1,1 @@
-<resources><string name="app_name">Puffco+</string><string name="widget_description">Live Peak Pro temperature, timer and favourite device profiles.</string></resources>
+<resources><string name="app_name">Puffco+</string><string name="widget_description">Live Peak Pro temperature, timer and favourite device profiles.</string><string name="widget_control_label">Puffco+ Control</string><string name="widget_quick_label">Puffco+ Quick start</string><string name="widget_quick_description">Favourite profiles and Start in one row.</string></resources>

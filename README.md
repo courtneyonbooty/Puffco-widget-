@@ -1,8 +1,16 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.15.1. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.16.0. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.15.1.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.16.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+
+## Cleaner Control and themed actions (0.16.0)
+
+Control keeps all five tabs and uses a larger circle, compact device menu, profile tiles and switch rows. Session graph follows Lighting. Target/Duration boxes are optional under Settings → App preferences → Show target and duration; the initial value is Off.
+
+Primary and secondary actions, switches and dialogs adopt the chosen static or animated theme. Neutral Dark/Light remain neutral. Ring and graph selections stay independent. Vibration levels and a separate Quick start widget are included; optional widget two-tap Start stays Off by default, and Stop remains direct.
+
+See [implementation, native previews and validation](docs/0.16.0-control-and-buttons.md).
 
 ## Smoother app themes (0.15.1)
 
@@ -130,7 +138,7 @@ No Puffco account, ads, analytics, microphone, location or accessibility collect
 
 JDK17+, Android platform35/build-tools35.0.0, Python3 and zip. Supply original private PEAK_KEYSTORE and PEAK_KEYSTORE_PASS. Never commit them.
 
-Run tests/run.sh, build.sh, tests/check_apk.py and scripts/prepare_update.py dist/PeakWidget-0.15.1.apk with ANDROID_HOME configured.
+Run tests/run.sh, build.sh, tests/check_apk.py and scripts/prepare_update.py dist/PeakWidget-0.16.0.apk with ANDROID_HOME configured.
 
 [Research decisions](RESEARCH.md), [design](DESIGN.md), [validation and dependencies](VALIDATION.md). Physical lighting tables and device-specific tests are not represented as complete.
 

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 30,
-  "versionName": "0.15.1",
+  "versionCode": 31,
+  "versionName": "0.16.0",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.15.1.apk",
-  "sha256": "b36fae5aac86399ca2600cad1333f2437ce5b7f2db34e186c2833790ae965d6a",
-  "sizeBytes": 1096812,
-  "releaseNotes": "Puffco+ 0.15.1\n\n\u2022 Smoother animated app themes: live backgrounds and previews use Android's hardware drawing path with display-synchronised frame scheduling.\n\u2022 Smoke wisps appear immediately, with new texture calculations running off the main thread. Hidden pages and previews pause their animation work.\n\u2022 Themes now appear as Dark, Light, then Animated. Existing palette and animation selections are preserved.\n\u2022 Includes the confirmed Solid Lantern correction from 0.14.3.\n\nThe original signing identity and saved preferences are retained.",
-  "publishedAt": "2026-12-10T18:42:25.375552+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.16.0.apk",
+  "sha256": "7536298b73b256e0282e2ec44674914477e7c9d39e6fb4e1691681257c52bc50",
+  "sizeBytes": 1100983,
+  "releaseNotes": "Puffco+ 0.16.0\n\n\u2022 Cleaner Control layout with a larger circle, compact device menu, three favourite tiles, Stealth/Lantern switches and Session graph directly below Lighting. All five tabs remain.\n\u2022 Optional Target and Duration boxes: Settings \u2192 App preferences \u2192 Show target and duration. Off initially; your choice is saved.\n\u2022 Buttons follow static and animated theme colours, including primary actions, secondary buttons, switches, shared dialogs and widget Start. Ring and graph preferences remain independent.\n\u2022 Vibration levels: Off, Low, Medium and High. Existing On becomes Medium; Off stays Off.\n\u2022 Separate Quick start widget, with responsive controls and an optional two-tap Start setting. One-tap Start remains the default; Stop stays direct.\n\u2022 Includes 0.15.1's hardware-rendered animation smoothing, immediate smoke wisps, off-thread noise preparation and Dark \u2192 Light \u2192 Animated order, plus the owner-confirmed Solid Lantern correction.\n\nOriginal signing identity and saved settings are retained.",
+  "publishedAt": "2026-12-10T19:25:23.463952+00:00"
 }

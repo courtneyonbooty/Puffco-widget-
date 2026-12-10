@@ -1,8 +1,10 @@
-Puffco+ 0.15.1
+Puffco+ 0.16.0
 
-• Smoother animated app themes: live backgrounds and previews use Android's hardware drawing path with display-synchronised frame scheduling.
-• Smoke wisps appear immediately, with new texture calculations running off the main thread. Hidden pages and previews pause their animation work.
-• Themes now appear as Dark, Light, then Animated. Existing palette and animation selections are preserved.
-• Includes the confirmed Solid Lantern correction from 0.14.3.
+• Cleaner Control layout with a larger circle, compact device menu, three favourite tiles, Stealth/Lantern switches and Session graph directly below Lighting. All five tabs remain.
+• Optional Target and Duration boxes: Settings → App preferences → Show target and duration. Off initially; your choice is saved.
+• Buttons follow static and animated theme colours, including primary actions, secondary buttons, switches, shared dialogs and widget Start. Ring and graph preferences remain independent.
+• Vibration levels: Off, Low, Medium and High. Existing On becomes Medium; Off stays Off.
+• Separate Quick start widget, with responsive controls and an optional two-tap Start setting. One-tap Start remains the default; Stop stays direct.
+• Includes 0.15.1's hardware-rendered animation smoothing, immediate smoke wisps, off-thread noise preparation and Dark → Light → Animated order, plus the owner-confirmed Solid Lantern correction.
 
-The original signing identity and saved preferences are retained.
+Original signing identity and saved settings are retained.

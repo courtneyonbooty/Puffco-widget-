@@ -205,7 +205,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
                 CurvesActivity.this.m30lambda$edit$16$comzeuspeakwidgetCurvesActivity();
             }
         });
-        Switch r0 = new Switch(this);
+        Switch r0 = Ui.switchControl(this);
         r0.setText("Snap dragging · 5 seconds / 5°F");
         r0.setTextColor(Ui.colors(this).ink);
         r0.setMinHeight(dp(48));

@@ -2,6 +2,7 @@ package com.zeus.peakwidget;
 
 final class MotionSpec {
     static final String[] NAMES = {"Chromatic Fade", "Aurora Drift", "Prism Flow", "Ember Breathing", "Ocean Current", "Neon Circuit", "Sunset Melt", "Lunar Mist", "Spectrum Orbit", "Velvet Bloom"};
+    static final int[] ACCENTS={0xff76a5ff,0xff4ee1b8,0xffce87f6,0xffef9952,0xff51d3e7,0xff6bdbef,0xfff5a085,0xffbdb0da,0xffb09df9,0xffd281c1};
     static final int[] SECONDS = {16, 24, 18, 8, 20, 12, 30, 26, 18, 22};
 
     MotionSpec() {
