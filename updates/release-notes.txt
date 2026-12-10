@@ -1,10 +1,8 @@
-Puffco+ 0.16.0
+Puffco+ 0.16.1
 
-• Cleaner Control layout with a larger circle, compact device menu, three favourite tiles, Stealth/Lantern switches and Session graph directly below Lighting. All five tabs remain.
-• Optional Target and Duration boxes: Settings → App preferences → Show target and duration. Off initially; your choice is saved.
-• Buttons follow static and animated theme colours, including primary actions, secondary buttons, switches, shared dialogs and widget Start. Ring and graph preferences remain independent.
-• Vibration levels: Off, Low, Medium and High. Existing On becomes Medium; Off stays Off.
-• Separate Quick start widget, with responsive controls and an optional two-tap Start setting. One-tap Start remains the default; Stop stays direct.
-• Includes 0.15.1's hardware-rendered animation smoothing, immediate smoke wisps, off-thread noise preparation and Dark → Light → Animated order, plus the owner-confirmed Solid Lantern correction.
+• Fixed uneven theme tiles: titles and descriptions align within each row, and all tiles in that row share the same height.
+• The picker uses fewer columns on narrow screens or with larger text, so theme names remain readable.
+• Applied the same alignment to animated-theme and curve-theme cards.
+• Includes all 0.16.0 Control, button-colour, optional readout and widget changes.
 
-Original signing identity and saved settings are retained.
+Saved themes and the original signing identity are retained.

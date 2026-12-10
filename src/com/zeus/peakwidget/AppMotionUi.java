@@ -18,11 +18,11 @@ final class AppMotionUi {
         LinearLayout row=null;
         for(int i=0;i<MotionSpec.NAMES.length;i++){
             final int index=i;
-            if(i%columns==0){row=Ui.row(a);row.setGravity(android.view.Gravity.TOP);Ui.add(root,row,10);}
-            LinearLayout card=Ui.column(a);card.setPadding(Ui.dp(a,8),Ui.dp(a,8),Ui.dp(a,8),Ui.dp(a,8));card.setBackground(Ui.shape(a,colors.well,12,colors.line));
+            if(i%columns==0){row=new GalleryRow(a);Ui.add(root,row,10);}
+            LinearLayout card=Ui.column(a);card.setTag(GalleryRow.CARD);card.setPadding(Ui.dp(a,8),Ui.dp(a,8),Ui.dp(a,8),Ui.dp(a,8));card.setBackground(Ui.shape(a,colors.well,12,colors.line));
             card.addView(new VisualSettingsActivity.MotionPreview(a,index,false),new LinearLayout.LayoutParams(-1,Ui.dp(a,90)));
-            Button use=Ui.button(a,(Store.prefs(a).getBoolean("motion_enabled",false)&&Store.prefs(a).getInt("motion_preset",-1)==index?"✓ ":"")+MotionSpec.NAMES[index],false);use.setTextSize(13);card.addView(use);use.setOnClickListener(v->{Store.prefs(a).edit().putInt("motion_preset",index).putString("button_theme_source","motion").putBoolean("motion_enabled",true).apply();AppVisuals.refresh();PeakWidget.updateAll(a);changed.run();});
-            Ui.add(card,Ui.text(a,"Continuous motion",12,colors.secondary),4);
+            Button use=Ui.button(a,(Store.prefs(a).getBoolean("motion_enabled",false)&&Store.prefs(a).getInt("motion_preset",-1)==index?"✓ ":"")+MotionSpec.NAMES[index],false);use.setTextSize(13);GalleryRow.slot(use,GalleryRow.TITLE);card.addView(use);use.setOnClickListener(v->{Store.prefs(a).edit().putInt("motion_preset",index).putString("button_theme_source","motion").putBoolean("motion_enabled",true).apply();AppVisuals.refresh();PeakWidget.updateAll(a);changed.run();});
+            Ui.add(card,GalleryRow.slot(Ui.text(a,"Continuous motion",12,colors.secondary),GalleryRow.DETAIL),4);
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(Ui.dp(a,3),0,Ui.dp(a,3),0);row.addView(card,lp);
         }
         if(row!=null)while(row.getChildCount()<columns)row.addView(new View(a),new LinearLayout.LayoutParams(0,1,1));
