@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 31,
-  "versionName": "0.16.0",
+  "versionCode": 32,
+  "versionName": "0.16.1",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.16.0.apk",
-  "sha256": "7536298b73b256e0282e2ec44674914477e7c9d39e6fb4e1691681257c52bc50",
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.16.1.apk",
+  "sha256": "587b0bccb9b54ab16aaf226f117a1217db632a2fef9b94d7e274f0fde55a5bdf",
   "sizeBytes": 1100983,
-  "releaseNotes": "Puffco+ 0.16.0\n\n\u2022 Cleaner Control layout with a larger circle, compact device menu, three favourite tiles, Stealth/Lantern switches and Session graph directly below Lighting. All five tabs remain.\n\u2022 Optional Target and Duration boxes: Settings \u2192 App preferences \u2192 Show target and duration. Off initially; your choice is saved.\n\u2022 Buttons follow static and animated theme colours, including primary actions, secondary buttons, switches, shared dialogs and widget Start. Ring and graph preferences remain independent.\n\u2022 Vibration levels: Off, Low, Medium and High. Existing On becomes Medium; Off stays Off.\n\u2022 Separate Quick start widget, with responsive controls and an optional two-tap Start setting. One-tap Start remains the default; Stop stays direct.\n\u2022 Includes 0.15.1's hardware-rendered animation smoothing, immediate smoke wisps, off-thread noise preparation and Dark \u2192 Light \u2192 Animated order, plus the owner-confirmed Solid Lantern correction.\n\nOriginal signing identity and saved settings are retained.",
-  "publishedAt": "2026-12-10T19:25:23.463952+00:00"
+  "releaseNotes": "Puffco+ 0.16.1\n\n\u2022 Fixed uneven theme tiles: titles and descriptions align within each row, and all tiles in that row share the same height.\n\u2022 The picker uses fewer columns on narrow screens or with larger text, so theme names remain readable.\n\u2022 Applied the same alignment to animated-theme and curve-theme cards.\n\u2022 Includes all 0.16.0 Control, button-colour, optional readout and widget changes.\n\nSaved themes and the original signing identity are retained.",
+  "publishedAt": "2026-12-10T23:50:59.943659+00:00"
 }
