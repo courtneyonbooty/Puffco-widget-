@@ -103,15 +103,7 @@ final class AppVisuals {
         final Paint fill = new Paint(3);
         final Path clip = new Path();
         final RectF rect = new RectF();
-        final Runnable next = new Runnable() {
-            @Override
-            public final void run() {
-                if(!MotionBackground.this.animating()){MotionBackground.this.stop();return;}
-                MotionBackground.this.frameCallbacks++;
-                MotionBackground.this.invalidateSelf();
-                MotionBackground.this.scheduleSelf(this,SystemClock.uptimeMillis()+MotionBackground.this.frameDelay());
-            }
-        };
+        final MotionFrameLoop frames=new MotionFrameLoop(this::animating,()->{frameCallbacks++;invalidateSelf();},()->painter==null?FrameCadence.SIXTY_HZ:painter.framePeriodNanos());
 
         MotionBackground(Context context, int i, boolean z) {
             this.c = context;
@@ -121,7 +113,6 @@ final class AppVisuals {
 
         @Override
         public void draw(Canvas canvas) {
-            unscheduleSelf(this.next);
             int iSave = canvas.save();
             if (this.edge) {
                 this.rect.set(getBounds());
@@ -135,6 +126,7 @@ final class AppVisuals {
             SharedPreferences sharedPreferencesPrefs = Store.prefs(this.c);
             int i = sharedPreferencesPrefs.getInt("motion_preset", -1);
             if (i < 0 || i >= MotionSpec.NAMES.length || !sharedPreferencesPrefs.getBoolean("motion_enabled", false)) {
+                stop();
                 canvas.restoreToCount(iSave);
                 return;
             }
@@ -144,7 +136,7 @@ final class AppVisuals {
             int iSave2 = canvas.save();
             canvas.translate(getBounds().left, getBounds().top);
             if(!edge){
-                if(painter==null)painter=new VividMotionPainter();
+                if(painter==null){painter=new VividMotionPainter();painter.setInvalidator(this::invalidateSelf);}
                 painter.drawLive(canvas,getBounds().width(),getBounds().height(),i,time,MotionSpec.amount(sharedPreferencesPrefs.getInt("motion_amount",0)),Ui.light(c));
             }else{
                 fill.setColor((VividMotionPainter.ACCENTS[i]&0xffffff)|0x77000000);
@@ -153,10 +145,7 @@ final class AppVisuals {
             }
             canvas.restoreToCount(iSave2);
             canvas.restoreToCount(iSave);
-            unscheduleSelf(this.next);
-            if (z) {
-                scheduleSelf(this.next, SystemClock.uptimeMillis() + frameDelay());
-            }
+            if(z)frames.request();else frames.stop();
         }
 
         @Override
@@ -174,13 +163,11 @@ final class AppVisuals {
             this.fill.setColorFilter(colorFilter);
         }
 
-        void stop() {
-            unscheduleSelf(this.next);
-        }
+        void stop() {frames.stop();if(painter!=null)painter.suspend();}
 
         boolean animating(){return !edge&&AppVisuals.motion(c)&&AppVisuals.active(c)&&!AppVisuals.reduced(c)&&visible();}
         long frameDelay(){return painter==null?33:painter.nextFrameDelay();}
-        void restart(){stop();invalidateSelf();if(animating())scheduleSelf(next,SystemClock.uptimeMillis()+frameDelay());}
+        void restart(){stop();invalidateSelf();}
 
         boolean visible() {
             Object callback = getCallback();
@@ -204,7 +191,7 @@ final class AppVisuals {
         }
 
         @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); SessionScene.attach(this); }
-        @Override protected void onDetachedFromWindow() { SessionScene.detach(this); super.onDetachedFromWindow(); }
+        @Override protected void onDetachedFromWindow() { SessionScene.detach(this); if(getBackground() instanceof MotionBackground)((MotionBackground)getBackground()).stop(); super.onDetachedFromWindow(); }
         @Override protected void dispatchDraw(Canvas canvas) { SessionScene.paint(this,canvas); super.dispatchDraw(canvas); }
         @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(getBackground() instanceof MotionBackground){MotionBackground background=(MotionBackground)getBackground();if(focused)background.restart();else background.stop();}}
         @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(getBackground() instanceof MotionBackground){MotionBackground background=(MotionBackground)getBackground();if(visibility==VISIBLE)background.restart();else background.stop();}}

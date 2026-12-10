@@ -198,7 +198,10 @@ public final class VisualSettingsActivity extends Activity {
         final Paint text;
         final Rect visible=new Rect();
         final android.view.ViewTreeObserver.OnScrollChangedListener viewportChanged=()->{if(isShown()&&getGlobalVisibleRect(visible))invalidate();};
-        final Runnable nextFrame=()->{animationCallbacks++;invalidate();};
+        final MotionFrameLoop frames=new MotionFrameLoop(this::animating,()->{animationCallbacks++;invalidate();},this::framePeriod);
+        private long framePeriod(){return smoke||vivid==null?FrameCadence.SIXTY_HZ:vivid.framePeriodNanos();}
+        private boolean animating(){return frameOverride<0&&!AppVisuals.reduced(getContext())&&Boolean.TRUE.equals(AppVisuals.resumed.get(AppVisuals.activity(getContext())))&&isShown()&&hasWindowFocus()&&getGlobalVisibleRect(visible)&&getWindowVisibility()==VISIBLE&&((PowerManager)getContext().getSystemService(PowerManager.class)).isInteractive();}
+        private void stop(){frames.stop();if(vivid!=null)vivid.suspend();}
 
         MotionPreview(Context context, int i, boolean z) {
             super(context);
@@ -212,7 +215,6 @@ public final class VisualSettingsActivity extends Activity {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            removeCallbacks(nextFrame);
             renderedFrames++;
             int iAccent;
             super.onDraw(canvas);
@@ -230,29 +232,25 @@ public final class VisualSettingsActivity extends Activity {
                 }
                 this.painter.smoke(canvas, 0.0f, 0.0f, getWidth(), getHeight(), zReduced ? 0.3f : (jUptimeMillis % 10000) / 10000.0f, SessionSmoke.strength(getContext()), iAccent);
             } else {
-                if(vivid==null)vivid=new VividMotionPainter(true);
+                if(vivid==null){vivid=new VividMotionPainter(true);vivid.setInvalidator(this::invalidate);}
                 double time=zReduced?4:frameOverride>=0?4+frameOverride/1000d:AppVisuals.seconds(getContext());float amount=MotionSpec.amount(Store.prefs(getContext()).getInt("motion_amount",0));if(frameOverride<0)vivid.drawLive(canvas,getWidth(),getHeight(),preset,time,amount,Ui.light(getContext()),AppVisuals.visiblePreviews());else vivid.draw(canvas,getWidth(),getHeight(),preset,time,amount,Ui.light(getContext()));
             }
             this.text.setColor(paletteColors.ink);
             this.text.setTextAlign(Paint.Align.CENTER);
             this.text.setTextSize(Ui.dp(getContext(), 15.0f));
             canvas.drawText(this.smoke ? "Local preview" : MotionSpec.NAMES[this.preset], getWidth() / 2.0f, getHeight() / 2.0f, this.text);
-            if (this.frameOverride < 0 && !zReduced && Boolean.TRUE.equals(AppVisuals.resumed.get(AppVisuals.activity(getContext()))) && hasWindowFocus() && getGlobalVisibleRect(this.visible) && getWindowVisibility() == 0 && ((PowerManager) getContext().getSystemService(PowerManager.class)).isInteractive()) {
-                postDelayed(nextFrame,smoke||vivid==null?33L:vivid.nextFrameDelay());
-            }
+            if(animating())frames.request();else frames.stop();
         }
 
         @Override protected void onAttachedToWindow(){super.onAttachedToWindow();AppVisuals.previews.add(this);getViewTreeObserver().addOnScrollChangedListener(viewportChanged);invalidate();}
-        @Override protected void onDetachedFromWindow(){removeCallbacks(nextFrame);AppVisuals.previews.remove(this);if(getViewTreeObserver().isAlive())getViewTreeObserver().removeOnScrollChangedListener(viewportChanged);super.onDetachedFromWindow();}
-        @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(visibility==VISIBLE)invalidate();}
-        @Override protected void onVisibilityChanged(View changed,int visibility){super.onVisibilityChanged(changed,visibility);if(visibility==VISIBLE)invalidate();}
+        @Override protected void onDetachedFromWindow(){stop();AppVisuals.previews.remove(this);if(getViewTreeObserver().isAlive())getViewTreeObserver().removeOnScrollChangedListener(viewportChanged);super.onDetachedFromWindow();}
+        @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(visibility==VISIBLE)invalidate();else stop();}
+        @Override protected void onVisibilityChanged(View changed,int visibility){super.onVisibilityChanged(changed,visibility);if(visibility==VISIBLE)invalidate();else stop();}
 
         @Override
         public void onWindowFocusChanged(boolean z) {
             super.onWindowFocusChanged(z);
-            if (z) {
-                invalidate();
-            }
+            if(z)invalidate();else stop();
         }
     }
 }

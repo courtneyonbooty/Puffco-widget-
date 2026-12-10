@@ -19,7 +19,20 @@ final class VividMotionPainter {
     private final int[][] aurora={{41,248,182},{43,190,231},{162,90,250}}, prism={{72,228,247},{205,94,250},{245,131,184},{245,194,99}}, sunset={{245,92,89},{235,138,53},{170,68,146},{100,62,182}}, orbit={{83,207,249},{192,119,247},{250,128,191},{119,239,210}}, bloom={{140,60,184},{192,68,138},{77,72,184},{141,56,136}};
     private Bitmap image, smoke;
     private int[] smokeFirst,smokeSecond;
-    private Canvas c;
+    private Canvas c, rasterCanvas;
+    private int imageHeight;
+    private boolean hardware;
+    private final RenderNode sceneNode=new RenderNode("Puffco motion");
+    private final RenderNode[] softNodes=new RenderNode[12];
+    private final RenderEffect[] effects=new RenderEffect[14];
+    private int softIndex,gpuHeight,gpuPreset=-1;
+    private double gpuTime=Double.NaN;
+    private float gpuAmount;
+    private boolean gpuLight,lastHardware;
+    private long gpuRevision=-1,lastRecording;
+    private Runnable invalidator=()->{};
+    private SmokeTexture smokeSource;
+    long hardwareDraws,gpuRecordings,softwareLiveDraws;
     private int height;
     private float alpha=1;
     long drawnFrames;
@@ -35,23 +48,65 @@ final class VividMotionPainter {
     private BlurMaskFilter blur(int radius){if(blur[radius]==null)blur[radius]=new BlurMaskFilter(radius,BlurMaskFilter.Blur.NORMAL);return blur[radius];}
     private Shader radial(int color){Shader s=radial.get(color);if(s==null){s=new RadialGradient(0,0,1,new int[]{color,(color&0xffffff)|0x8c000000,color&0xffffff},new float[]{0,.42f,1},Shader.TileMode.CLAMP);radial.put(color,s);}return s;}
     private void glow(double x,double y,double radius,int color,double a){Shader s=radial(color);float r=(float)(radius*Math.max(320,height));matrix.reset();matrix.setScale(r,r);matrix.postTranslate((float)(x*320),(float)(y*height));s.setLocalMatrix(matrix);fill(s,a);}
-    private void stroke(int color,double a,float width,int soft){paint.setShader(null);paint.setColor(color);paint.setAlpha(opacity(a));paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(width);paint.setStrokeCap(Paint.Cap.BUTT);paint.setMaskFilter(soft>0?blur(soft):null);c.drawPath(path,paint);paint.setMaskFilter(null);paint.setStyle(Paint.Style.FILL);}
-    void draw(Canvas target,int width,int realHeight,int preset,double t,float amount,boolean light){
-        if(width<=0||realHeight<=0||preset<0||preset>=10)return;
-        drawnFrames++;
-        int h=Math.max(1,Math.round(realHeight/(float)width*320));
-        if(image!=null&&height==h&&cachedPreset==preset&&cachedTime==t&&cachedAmount==amount&&cachedLight==light){blit(target,width,realHeight);return;}
-        if(image==null||height!=h){if(image!=null)image.recycle();height=h;image=Bitmap.createBitmap(renderWidth,Math.max(1,Math.round(h*renderWidth/320f)),Bitmap.Config.ARGB_8888);c=new Canvas(image);c.scale(renderWidth/320f,renderWidth/320f);shade=new RadialGradient(160,h*.42f,h*.72f,new int[]{0x0003040a,0x0003040a,0x4703040a},new float[]{0,Math.min(.99f,48/(h*.72f)),1},Shader.TileMode.CLAMP);vertical=new LinearGradient(0,0,0,h,new int[]{0x2608090e,0x0508090e,0x2608090e,0x6608090e},new float[]{0,.22f,.54f,1},Shader.TileMode.CLAMP);ocean=new LinearGradient(0,0,320,h,new int[]{0xff102e53,0xff083c4c,0xff101e38},new float[]{0,.5f,1},Shader.TileMode.CLAMP);}
-        c.drawColor(0xff0d0e14,PorterDuff.Mode.SRC);alpha=.18f+.82f*amount;paint.setPathEffect(null);paint.setMaskFilter(null);
+    private void stroke(int color,double a,float width,int soft){paint.setShader(null);paint.setColor(color);paint.setAlpha(opacity(a));paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(width);paint.setStrokeCap(Paint.Cap.BUTT);if(hardware&&soft>0){path.computeBounds(rect,true);float pad=width/2;rect.inset(-pad,-pad);softShape(soft,false);}else{paint.setMaskFilter(soft>0?blur(soft):null);c.drawPath(path,paint);}paint.setMaskFilter(null);paint.setStyle(Paint.Style.FILL);}
+    private void softShape(int radius,boolean rectangle){
+        float sigma=radius*.57735f+.5f,pad=sigma*3+2;
+        int left=(int)Math.floor((rect.left-pad)/32)*32,top=(int)Math.floor((rect.top-pad)/32)*32;
+        int right=(int)Math.ceil((rect.right+pad)/32)*32,bottom=(int)Math.ceil((rect.bottom+pad)/32)*32;
+        int slot=softIndex++;RenderNode node=softNodes[slot];
+        if(node==null){node=new RenderNode("Motion blur "+slot);node.setClipToBounds(false);softNodes[slot]=node;}
+        if(effects[radius]==null)effects[radius]=RenderEffect.createBlurEffect(sigma,sigma,Shader.TileMode.DECAL);
+        node.setRenderEffect(effects[radius]);node.setPosition(left,top,right,bottom);
+        Canvas layer=node.beginRecording(right-left,bottom-top);layer.translate(-left,-top);
+        paint.setMaskFilter(null);if(rectangle)layer.drawRect(rect,paint);else layer.drawPath(path,paint);
+        node.endRecording();c.drawRenderNode(node);
+    }
+    private void geometry(int h){if(height==h&&shade!=null)return;height=h;
+        shade=new RadialGradient(160,h*.42f,h*.72f,new int[]{0x0003040a,0x0003040a,0x4703040a},new float[]{0,Math.min(.99f,48/(h*.72f)),1},Shader.TileMode.CLAMP);
+        vertical=new LinearGradient(0,0,0,h,new int[]{0x2608090e,0x0508090e,0x2608090e,0x6608090e},new float[]{0,.22f,.54f,1},Shader.TileMode.CLAMP);
+        ocean=new LinearGradient(0,0,320,h,new int[]{0xff102e53,0xff083c4c,0xff101e38},new float[]{0,.5f,1},Shader.TileMode.CLAMP);
+    }
+    private void scene(Canvas surface,int preset,double t,float amount,boolean light,boolean gpu){
+        c=surface;hardware=gpu;softIndex=0;c.drawColor(0xff0d0e14,PorterDuff.Mode.SRC);alpha=.18f+.82f*amount;paint.setPathEffect(null);paint.setMaskFilter(null);
         switch(preset){case 0:rainbow(t);break;case 1:aurora(t);break;case 2:prism(t);break;case 3:ember(t);break;case 4:ocean(t);break;case 5:circuit(t);break;case 6:sunset(t);break;case 7:mist(t);break;case 8:orbit(t);break;case 9:bloom(t);break;}
         alpha=1;fill(shade,1);fill(vertical,1);
-        if(light){paint.setShader(null);paint.setColor(0xdff4f3ef);c.drawRect(0,0,320,h,paint);}
+        if(light){paint.setShader(null);paint.setColor(0xdff4f3ef);c.drawRect(0,0,320,height,paint);}
+        hardware=false;
+    }
+    void draw(Canvas target,int width,int realHeight,int preset,double t,float amount,boolean light){
+        if(width<=0||realHeight<=0||preset<0||preset>=10)return;
+        drawnFrames++;int h=Math.max(1,Math.round(realHeight/(float)width*320));
+        if(image!=null&&imageHeight==h&&cachedPreset==preset&&cachedTime==t&&cachedAmount==amount&&cachedLight==light){blit(target,width,realHeight);return;}
+        geometry(h);
+        if(image==null||imageHeight!=h){if(image!=null)image.recycle();imageHeight=h;image=Bitmap.createBitmap(renderWidth,Math.max(1,Math.round(h*renderWidth/320f)),Bitmap.Config.ARGB_8888);rasterCanvas=new Canvas(image);rasterCanvas.scale(renderWidth/320f,renderWidth/320f);}
+        scene(rasterCanvas,preset,t,amount,light,false);
         cachedPreset=preset;cachedTime=t;cachedAmount=amount;cachedLight=light;blit(target,width,realHeight);
     }
     private void blit(Canvas target,int width,int height){paint.setShader(null);paint.setAlpha(255);paint.setColor(Color.WHITE);paint.setMaskFilter(null);paint.setStyle(Paint.Style.FILL);rect.set(0,0,width,height);target.drawBitmap(image,null,rect,paint);}
+    void setInvalidator(Runnable invalidate){invalidator=invalidate;}
+    void suspend(){if(smokeSource!=null)smokeSource.suspend();}
     void drawLive(Canvas target,int width,int realHeight,int preset,double t,float amount,boolean light){drawLive(target,width,realHeight,preset,t,amount,light,1);}
-    void drawLive(Canvas target,int width,int realHeight,int preset,double t,float amount,boolean light,int visibleHosts){long now=android.os.SystemClock.uptimeMillis();int expectedHeight=width>0?Math.max(1,Math.round(realHeight/(float)width*320)):0;if(image!=null&&height==expectedHeight&&cachedPreset==preset&&cachedAmount==amount&&cachedLight==light&&now-lastLiveRender<liveInterval){blit(target,width,realHeight);return;}draw(target,width,realHeight,preset,t,amount,light);long done=android.os.SystemClock.uptimeMillis();liveInterval=Math.max(33,Math.min(1000,(done-now)*2*Math.max(1,visibleHosts)));lastLiveRender=done;}
-    long nextFrameDelay(){return liveInterval;}
+    void drawLive(Canvas target,int width,int realHeight,int preset,double t,float amount,boolean light,int visibleHosts){
+        if(width<=0||realHeight<=0||preset<0||preset>=10)return;
+        long now=android.os.SystemClock.uptimeMillis();int h=Math.max(1,Math.round(realHeight/(float)width*320));lastHardware=target.isHardwareAccelerated();
+        if(lastHardware){
+            hardwareDraws++;drawnFrames++;geometry(h);
+            if(preset==3||preset==7){if(smokeSource==null)smokeSource=new SmokeTexture(smokeWidth,smokeHeight);liveSmoke=smokeSource.frame(t,preset==3,invalidator);}else suspend();
+            long revision=smokeSource==null?0:smokeSource.revision;
+            if(!sceneNode.hasDisplayList()||gpuHeight!=h||gpuPreset!=preset||gpuAmount!=amount||gpuLight!=light||gpuRevision!=revision||(gpuTime!=t&&now-lastRecording>=16)){
+                sceneNode.setPosition(0,0,320,h);Canvas node=sceneNode.beginRecording(320,h);scene(node,preset,t,amount,light,true);sceneNode.endRecording();
+                gpuHeight=h;gpuPreset=preset;gpuTime=t;gpuAmount=amount;gpuLight=light;gpuRevision=revision;lastRecording=now;gpuRecordings++;
+            }
+            int saved=target.save();target.scale(width/320f,realHeight/(float)h);target.drawRenderNode(sceneNode);target.restoreToCount(saved);return;
+        }
+        softwareLiveDraws++;
+        if(image!=null&&imageHeight==h&&cachedPreset==preset&&cachedAmount==amount&&cachedLight==light&&now-lastLiveRender<liveInterval){blit(target,width,realHeight);return;}
+        draw(target,width,realHeight,preset,t,amount,light);liveInterval=Math.max(33,android.os.SystemClock.uptimeMillis()-now);lastLiveRender=now;
+    }
+    private Bitmap liveSmoke;
+    long framePeriodNanos(){return lastHardware?FrameCadence.SIXTY_HZ:liveInterval*1_000_000L;}
+    long nextFrameDelay(){return Math.max(1,framePeriodNanos()/1_000_000L);}
+    double sceneTime(){return lastHardware?gpuTime:cachedTime;}
     private void rainbow(double t){
         // HSL(86%,25%) converted to HSV: S=.924731..., V=.465.
         hsv[1]=.9247312f;hsv[2]=.465f;
@@ -65,10 +120,11 @@ final class VividMotionPainter {
     }
     private void prism(double t){
         glow(.7,.4,.6,rgb(38,70,165),.65);int saved=c.save();c.translate(160,height*.5f);c.rotate((float)((-.45+Math.sin(t*.18)*.13)*180/Math.PI));
-        for(int k=-3;k<5;k++){float x=(float)(Math.sin(t*.27)*320*.28+k*320*.28);int color=rgb(prism[(k+4)%4]);Shader s=bands.get(color);if(s==null){s=new LinearGradient(0,0,1,0,new int[]{color&0xffffff,color,(color&0xffffff)},new float[]{0,.45f,1},Shader.TileMode.CLAMP);bands.put(color,s);}matrix.reset();matrix.setScale(320*.27f,1);matrix.postTranslate(x,0);s.setLocalMatrix(matrix);paint.setShader(s);paint.setAlpha(opacity(.42));paint.setMaskFilter(blur(8));c.drawRect(x,-height,x+320*.29f,height,paint);paint.setMaskFilter(null);paint.setShader(null);}
+        for(int k=-3;k<5;k++){float x=(float)(Math.sin(t*.27)*320*.28+k*320*.28);int color=rgb(prism[(k+4)%4]);Shader s=bands.get(color);if(s==null){s=new LinearGradient(0,0,1,0,new int[]{color&0xffffff,color,(color&0xffffff)},new float[]{0,.45f,1},Shader.TileMode.CLAMP);bands.put(color,s);}matrix.reset();matrix.setScale(320*.27f,1);matrix.postTranslate(x,0);s.setLocalMatrix(matrix);paint.setShader(s);paint.setAlpha(opacity(.42));if(hardware){rect.set(x,-height,x+320*.29f,height);softShape(8,true);}else{paint.setMaskFilter(blur(8));c.drawRect(x,-height,x+320*.29f,height,paint);paint.setMaskFilter(null);}paint.setShader(null);}
         c.restoreToCount(saved);
     }
     private void smoke(double t,boolean warm){
+        if(hardware){if(liveSmoke!=null){paint.setShader(null);paint.setAlpha(opacity(1));rect.set(0,0,320,height);c.drawBitmap(liveSmoke,null,rect,paint);}return;}
         if(smoke==null){smoke=Bitmap.createBitmap(smokeWidth,smokeHeight,Bitmap.Config.ARGB_8888);smokeFirst=new int[smokeWidth*smokeHeight*4];smokeSecond=new int[smokeWidth*smokeHeight*4];}SmokeNoise.frame(smokePixels,t,warm,smokeWidth,smokeHeight);SmokeNoise.soften(smokePixels,smokeFirst,smokeSecond,smokeWidth,smokeHeight);smoke.setPixels(smokePixels,0,smokeWidth,0,0,smokeWidth,smokeHeight);paint.setShader(null);paint.setAlpha(opacity(1));rect.set(0,0,320,height);c.drawBitmap(smoke,null,rect,paint);
     }
     private void ember(double t){glow(.5+Math.sin(t*.24)*.2,.86,.65,rgb(213,57,13),.48+Math.sin(t*.6)*.09);smoke(t,true);glow(.26+Math.sin(t*.3)*.15,.6,.36,rgb(244,135,35),.34);}
