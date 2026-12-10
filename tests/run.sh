@@ -44,5 +44,11 @@ java -cp build/test com.zeus.peakwidget.CurveFavouritePolicyTest
 java -cp build/test com.zeus.peakwidget.CurveProgramTest
 java -cp build/test com.zeus.peakwidget.SessionLedgerTest
 java -cp build/test com.zeus.peakwidget.DailyCountsTest
+javac --release 8 -d build/test src/com/zeus/peakwidget/WidgetIds.java tests/WidgetIdsTest.java
+java -cp build/test com.zeus.peakwidget.WidgetIdsTest
+javac --release 8 -d build/test src/com/zeus/peakwidget/HapticLevel.java tests/HapticLevelTest.java
+java -cp build/test com.zeus.peakwidget.HapticLevelTest
+javac --release 8 -d build/test src/com/zeus/peakwidget/StartArm.java tests/StartArmTest.java
+java -cp build/test com.zeus.peakwidget.StartArmTest
 python3 tests/check_manifest.py
 python3 tests/check_design.py

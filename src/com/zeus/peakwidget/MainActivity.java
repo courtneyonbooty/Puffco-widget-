@@ -67,13 +67,11 @@ public final class MainActivity extends Activity {
     private Button boostButton;
     private TextView connection;
     private Button deviceAction;
-    private BatteryView deviceBattery;
     private TextView duration;
     private LinearLayout favouriteProfiles;
     private FavouritesDialog favouritesDialog;
     private ProgressBar heatProgress;
     private HoldAction hold;
-    private Button lanternButton;
     private Button lightShortcut;
     private TextView message;
     private Button[] nav;
@@ -105,7 +103,6 @@ public final class MainActivity extends Activity {
     private TextView sessionTime;
     private Button start;
     private AlertDialog startDialog;
-    private Button stealthButton;
     private TextView target;
     private TextView temperature;
     private UpdateController updater;
@@ -225,7 +222,7 @@ public final class MainActivity extends Activity {
     private void addWidget() {
         AppWidgetManager appWidgetManager = (AppWidgetManager) getSystemService(AppWidgetManager.class);
         if (appWidgetManager.isRequestPinAppWidgetSupported()) {
-            appWidgetManager.requestPinAppWidget(new ComponentName(this, (Class<?>) PeakWidget.class), null, null);
+            new AppDialog.Builder(this).setTitle("Add a widget").setItems(new String[]{"Puffco+ Control","Puffco+ Quick start"},(dialog,index)->appWidgetManager.requestPinAppWidget(new ComponentName(this,index==0?PeakWidget.class:PeakQuickWidget.class),null,null)).setNegativeButton("Cancel",null).show();
         } else {
             new AppDialog.Builder(this).setTitle("Add a widget").setMessage("Long-press your home screen, open Widgets and select Puffco+.").setPositiveButton("OK", (DialogInterface.OnClickListener) null).show();
         }
@@ -320,128 +317,51 @@ public final class MainActivity extends Activity {
         Ui.navigationRow(linearLayoutRow);linearLayoutColumn.addView(linearLayoutRow);
     }
 
-    private void styleConnectionButton(boolean connected){
-        if(Boolean.valueOf(connected).equals(connectionButton.getTag()))return;connectionButton.setTag(connected);
-        if(!connected){connectionButton.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},new int[]{palette.disabled,palette.ink}));connectionButton.setBackground(Ui.shape(this,palette.well,12,palette.line));return;}
-        int red=Ui.light(this)?0xffa63742:0xffefa4a4;connectionButton.setTextColor(new ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[0]},new int[]{palette.disabled,red}));
-        connectionButton.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x22cc6666),Ui.shape(this,Accent.mix(palette.well,red,.07f),12,Accent.mix(palette.line,red,.50f)),null));
+    private Switch stealthSwitch,lanternSwitch;
+    private TextView stealthState,lanternState,lightingValue;
+    private boolean updatingModes;
+    private Button graphShortcut;
+    private LinearLayout controlDetails;
+
+    private Button controlAction(String title){
+        Button action=button(title);action.setTextSize(15);action.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);action.setPadding(0,dp(6),0,dp(6));action.setMinHeight(dp(52));
+        action.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(Accent.mix(palette.bg,palette.ink,.12f)),new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT),null));return action;
     }
-
-    private ImageView deviceBadge;
-
-    private void buildControl(final LinearLayout linearLayout) {
-        LinearLayout header=row();header.setPadding(dp(8),dp(8),dp(8),dp(8));header.setBackground(Ui.shape(this,palette.well,12,palette.line));
-        deviceBadge=new ImageView(this);header.addView(deviceBadge,new LinearLayout.LayoutParams(dp(28),dp(32)));
-        LinearLayout identity=Ui.column(this);deviceTitle=text("",15,palette.ink);connection=text("Disconnected",12,palette.secondary);identity.addView(deviceTitle);identity.addView(connection);LinearLayout.LayoutParams identityLp=new LinearLayout.LayoutParams(0,-2,1);identityLp.setMarginStart(dp(6));header.addView(identity,identityLp);
-        deviceBattery=new BatteryView(this);header.addView(deviceBattery,new LinearLayout.LayoutParams(dp(52),dp(24)));
-        connectionGlyph=new ImageView(this);LinearLayout.LayoutParams bluetoothLp=new LinearLayout.LayoutParams(dp(16),dp(20));bluetoothLp.setMarginStart(dp(4));bluetoothLp.setMarginEnd(dp(10));header.addView(connectionGlyph,bluetoothLp);
-        connectionButton=button("Connect");connectionButton.setTextSize(12);connectionButton.setPadding(dp(5),0,dp(5),0);header.addView(connectionButton,new LinearLayout.LayoutParams(dp(88),dp(48)));add(linearLayout,header,0);
-        connectionButton.setOnClickListener(v->{Store.Snapshot live=PeakService.snapshot(this);if(live.busy||!live.pending.isEmpty())return;if(live.connected)PeakService.request(this,PeakService.DISCONNECT,-1);else connectSaved();});
-        this.sessionRing = new SessionRing(this);
-        add(linearLayout, this.sessionRing, 0);
-        this.sessionRing.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(Math.max(180.0f, Math.min(280.0f, (getResources().getDisplayMetrics().heightPixels / getResources().getDisplayMetrics().density) - 480.0f)))));
-        LinearLayout linearLayoutRow2 = row();
-        this.target = text("Target\n—", 14, this.palette.secondary);
-        this.duration = text("Duration\n—", 14, this.palette.secondary);
-        this.target.setGravity(17);this.target.setBackground(Ui.shape(this,palette.well,10,palette.line));
-        this.duration.setGravity(17);this.duration.setBackground(Ui.shape(this,palette.well,10,palette.line));
-        this.target.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m97lambda$buildControl$4$comzeuspeakwidgetMainActivity(view);
-            }
-        });
-        this.target.setContentDescription("Target temperature. Tap to edit.");
-        pair(linearLayoutRow2, this.target, this.duration, 48);
-        add(linearLayout, linearLayoutRow2, 0);
-        LinearLayout linearLayoutRow3 = row();
-        linearLayoutRow3.addView(text("Favourites", 18, this.palette.ink), new LinearLayout.LayoutParams(-2, -2));
-        android.widget.ImageButton editFav=new android.widget.ImageButton(this);editFav.setImageResource(R.drawable.ic_edit);editFav.setImageTintList(ColorStateList.valueOf(palette.secondary));editFav.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x22555555),null,Ui.shape(this,0xffffffff,24,0)));editFav.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);editFav.setPadding(dp(8),dp(13),dp(18),dp(13));editFav.setContentDescription("Edit favourites");editFav.setTooltipText("Edit favourites");linearLayoutRow3.addView(editFav,new LinearLayout.LayoutParams(dp(48),dp(48)));editFav.setOnClickListener(v->editFavourites());add(linearLayout, linearLayoutRow3, 0);
-        this.quickProfiles = Ui.row(this);
-        add(linearLayout, this.quickProfiles, 0);
-        this.start = Ui.button(this, "Reconnect", true);
-        add(linearLayout, this.start, 12);
-        this.start.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m99lambda$buildControl$6$comzeuspeakwidgetMainActivity(view);
-            }
-        });
-        this.hold = new HoldAction(this.start, new BooleanSupplier() {
-            @Override
-            public final boolean getAsBoolean() {
-                return MainActivity.this.m100lambda$buildControl$7$comzeuspeakwidgetMainActivity();
-            }
-        }, new IntSupplier() {
-            @Override
-            public final int getAsInt() {
-                return MainActivity.this.m101lambda$buildControl$8$comzeuspeakwidgetMainActivity();
-            }
-        }, new IntConsumer() {
-            @Override
-            public final void accept(int i) {
-                MainActivity.this.m102lambda$buildControl$9$comzeuspeakwidgetMainActivity(i);
-            }
-        });
-        this.message = text("", 13, this.palette.secondary);
-        this.message.setAccessibilityLiveRegion(1);
-        add(linearLayout, this.message, 12);
-        LinearLayout linearLayoutRow4 = row();
-        this.stealthButton = button("Stealth —");
-        this.lanternButton = button("Lantern —");
-        pair(linearLayoutRow4, this.stealthButton, this.lanternButton, 48);
-        add(linearLayout, linearLayoutRow4, 8);
-        this.stealthButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m90lambda$buildControl$10$comzeuspeakwidgetMainActivity(view);
-            }
-        });
-        this.lanternButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m91lambda$buildControl$11$comzeuspeakwidgetMainActivity(view);
-            }
-        });
-        this.lightShortcut = button("Device lighting  ›");
-
-        this.lightShortcut.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m92lambda$buildControl$12$comzeuspeakwidgetMainActivity(view);
-            }
-        });
-        LinearLayout linearLayoutRow5 = row();
-        Button button2 = button("Session graph  ›");
-        button2.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m93lambda$buildControl$13$comzeuspeakwidgetMainActivity(view);
-            }
-        });
-        this.boostButton = button("Boost +5.6°C · +15s");
-        add(linearLayout, this.boostButton, 8);
-        this.boostButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m94lambda$buildControl$14$comzeuspeakwidgetMainActivity(view);
-            }
-        });
-        Button button3 = button("Device information");
-        this.lightShortcut.setText("Lighting");this.lightShortcut.setSingleLine(true);this.lightShortcut.setEllipsize(android.text.TextUtils.TruncateAt.END);this.lightShortcut.setTextSize(14);this.lightShortcut.setPadding(dp(8),dp(8),dp(8),dp(8));pair(linearLayoutRow5,this.lightShortcut,button2,48);
-        add(linearLayout, linearLayoutRow5, 8);
-        button3.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public final void onClick(View view) {
-                MainActivity.this.m95lambda$buildControl$15$comzeuspeakwidgetMainActivity(view);
-            }
-        });
-        this.pages[0].addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
-            @Override
-            public final void onLayoutChange(View view, int i, int i2, int i3, int i4, int i5, int i6, int i7, int i8) {
-                MainActivity.this.m96lambda$buildControl$16$comzeuspeakwidgetMainActivity(linearLayout, view, i, i2, i3, i4, i5, i6, i7, i8);
-            }
-        });
+    private Switch modeRow(LinearLayout root,String title,boolean stealth){
+        LinearLayout row=row(),words=Ui.column(this);TextView label=text(title,16,palette.ink),state=text("",11,palette.secondary);state.setVisibility(View.GONE);words.addView(label);words.addView(state);row.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+        Switch toggle=new Switch(this);toggle.setShowText(false);toggle.setContentDescription(title);toggle.setMinHeight(dp(48));
+        toggle.setTrackTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[0]},new int[]{palette.ink,palette.line}));
+        toggle.setThumbTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[0]},new int[]{palette.bg,palette.secondary}));
+        row.addView(toggle,new LinearLayout.LayoutParams(-2,dp(52)));root.addView(row,new LinearLayout.LayoutParams(-1,dp(52)));Ui.line(root,0);
+        row.setOnClickListener(v->{if(toggle.isEnabled())toggle.performClick();});
+        if(stealth)stealthState=state;else lanternState=state;
+        toggle.setOnCheckedChangeListener((view,on)->{if(updatingModes)return;toggle.setEnabled(false);if(stealth)m90lambda$buildControl$10$comzeuspeakwidgetMainActivity(view);else m91lambda$buildControl$11$comzeuspeakwidgetMainActivity(view);});return toggle;
+    }
+    private void deviceMenu(){
+        Store.Snapshot s=PeakService.snapshot(this);
+        if(!s.connected){if(!s.busy&&s.pending.isEmpty())connectSaved();return;}
+        new AppDialog.Builder(this).setTitle(DeviceLabel.readable(s.device)).setItems(new String[]{"Disconnect","Device information"},(dialog,index)->{
+            if(index==0){Store.Snapshot live=PeakService.snapshot(this);if(live.connected&&!live.busy&&live.pending.isEmpty())PeakService.request(this,PeakService.DISCONNECT,-1);}
+            else m95lambda$buildControl$15$comzeuspeakwidgetMainActivity(null);
+        }).setNegativeButton("Close",null).show();
+    }
+    private void buildControl(final LinearLayout root){
+        root.setPadding(dp(20),dp(12),dp(20),dp(16));
+        LinearLayout header=row(),identity=Ui.column(this);deviceTitle=text("Puffco+",17,palette.ink);deviceTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));deviceTitle.setSingleLine(true);deviceTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        connection=text("Disconnected",13,palette.secondary);identity.addView(deviceTitle);identity.addView(connection);header.addView(identity,new LinearLayout.LayoutParams(0,-2,1));
+        connectionButton=button("Connect");connectionButton.setBackground(Ui.shape(this,palette.surface,12,palette.line));connectionButton.setTextSize(14);connectionButton.setPadding(dp(8),0,dp(8),0);LinearLayout.LayoutParams menuLp=new LinearLayout.LayoutParams(dp(88),dp(48));menuLp.setMarginStart(dp(12));header.addView(connectionButton,menuLp);connectionButton.setOnClickListener(v->deviceMenu());add(root,header,0);
+        sessionRing=new SessionRing(this);sessionRing.control=true;root.addView(sessionRing,new LinearLayout.LayoutParams(-1,dp(300)));
+        controlDetails=row();target=text("Target\n—",14,palette.secondary);duration=text("Duration\n—",14,palette.secondary);for(TextView field:new TextView[]{target,duration}){field.setGravity(Gravity.CENTER);field.setBackground(Ui.shape(this,palette.well,10,palette.line));}target.setContentDescription("Target temperature. Tap to edit.");target.setOnClickListener(v->m97lambda$buildControl$4$comzeuspeakwidgetMainActivity(v));pair(controlDetails,target,duration,54);add(root,controlDetails,0);controlDetails.setVisibility(Store.prefs(this).getBoolean("show_control_details",false)?View.VISIBLE:View.GONE);
+        LinearLayout profileHeader=row();profileHeader.addView(text("Profile",14,palette.secondary),new LinearLayout.LayoutParams(0,-2,1));Button edit=controlAction("Edit favourites");edit.setTextSize(14);edit.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);edit.setContentDescription("Edit favourites");profileHeader.addView(edit,new LinearLayout.LayoutParams(-2,dp(48)));edit.setOnClickListener(v->editFavourites());add(root,profileHeader,0);
+        quickProfiles=Ui.row(this);add(root,quickProfiles,0);start=Ui.button(this,"Start session",true);add(root,start,12);start.setOnClickListener(v->m99lambda$buildControl$6$comzeuspeakwidgetMainActivity(v));
+        hold=new HoldAction(start,()->m100lambda$buildControl$7$comzeuspeakwidgetMainActivity(),()->m101lambda$buildControl$8$comzeuspeakwidgetMainActivity(),i->m102lambda$buildControl$9$comzeuspeakwidgetMainActivity(i));
+        message=text("",13,palette.secondary);message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);add(root,message,8);
+        boostButton=button("Boost +5.6°C · +15s");add(root,boostButton,8);boostButton.setOnClickListener(v->m94lambda$buildControl$14$comzeuspeakwidgetMainActivity(v));
+        Ui.line(root,16);stealthSwitch=modeRow(root,"Stealth",true);lanternSwitch=modeRow(root,"Lantern",false);
+        LinearLayout lighting=row();lightShortcut=controlAction("Lighting");lightShortcut.setSingleLine(true);lightShortcut.setOnClickListener(v->m92lambda$buildControl$12$comzeuspeakwidgetMainActivity(v));lighting.addView(lightShortcut,new LinearLayout.LayoutParams(0,dp(52),1));
+        lightingValue=text("Choose",14,palette.secondary);lightingValue.setSingleLine(true);lightingValue.setEllipsize(android.text.TextUtils.TruncateAt.END);lightingValue.setMaxWidth(dp(160));lighting.addView(lightingValue,new LinearLayout.LayoutParams(-2,-2));lighting.setOnClickListener(v->lightShortcut.performClick());add(root,lighting,0);Ui.line(root,0);
+        graphShortcut=controlAction("Session graph  ›");graphShortcut.setContentDescription("Session graph");graphShortcut.setOnClickListener(v->m93lambda$buildControl$13$comzeuspeakwidgetMainActivity(v));root.addView(graphShortcut,new LinearLayout.LayoutParams(-1,dp(52)));Ui.line(root,0);
+        pages[0].addOnLayoutChangeListener((v,l,t,r,b,oldL,oldT,oldR,oldB)->m96lambda$buildControl$16$comzeuspeakwidgetMainActivity(root,v,l,t,r,b,oldL,oldT,oldR,oldB));
     }
 
     private void buildProfiles(LinearLayout linearLayout) {
@@ -481,7 +401,7 @@ public final class MainActivity extends Activity {
 
     private TextView updateStatus;private Button updateCheck,updateInstall;private ProgressBar updateProgress;
     private void ensureUpdater(){if(updater!=null)return;updateStatus=text("",13,palette.secondary);updateCheck=button("Check for updates");updateInstall=button("Install downloaded update");updateProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);updateProgress.setIndeterminate(true);updateProgress.setVisibility(View.GONE);updater=new UpdateController(this,updateStatus,updateCheck,updateInstall,updateProgress);}
-    private String settingsSection="";private Button connectionButton;private TextView cachedProfiles;private ImageView connectionGlyph;
+    private String settingsSection="";private Button connectionButton;private TextView cachedProfiles;
     private LinearLayout settingsCard;
     private void settingsRow(LinearLayout root,String label,Runnable action){LinearLayout host=settingsCard!=null&&settingsCard.getParent()==root?settingsCard:root;Button b=button(label+"  ›");b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setTextSize(14);b.setPadding(dp(12),0,dp(12),0);b.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x22555555),new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT),null));if(host.getChildCount()>0)Ui.line(host,0);host.addView(b,new LinearLayout.LayoutParams(-1,dp(50)));b.setOnClickListener(v->action.run());}
     private void section(String page){settingsSection=page;LinearLayout body=(LinearLayout)pages[2].getChildAt(0);body.removeAllViews();buildSettings(body);pages[2].scrollTo(0,0);}
@@ -511,15 +431,11 @@ public final class MainActivity extends Activity {
                 MainActivity.this.m113lambda$buildSettings$29$comzeuspeakwidgetMainActivity(compoundButton, z);
             }
         });
-        toggle(linearLayout, "App confirmation haptics", Store.prefs(this).getBoolean("haptics", false), 12).setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public final void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-                MainActivity.this.m114lambda$buildSettings$30$comzeuspeakwidgetMainActivity(compoundButton, z);
-            }
-        });
+        toggle(linearLayout,"Show target and duration",Store.prefs(this).getBoolean("show_control_details",false),12).setOnCheckedChangeListener((view,on)->{Store.prefs(this).edit().putBoolean("show_control_details",on).apply();renderSnapshot(PeakService.snapshot(this));});
+        settingsRow(linearLayout,"Vibration · "+HapticLevel.LABELS[Haptics.level(this)],()->new AppDialog.Builder(this).setTitle("Vibration").setSingleChoiceItems(HapticLevel.LABELS,Haptics.level(this),(d,i)->{Haptics.setLevel(this,i);Haptics.confirm(this);lastSignature="";d.dismiss();section("");render();}).setNegativeButton("Cancel",null).show());
         return;
       }
-      if(settingsSection.equals("Widgets")){Button edit=button("Main page · displayed profiles");add(linearLayout,edit,12);edit.setOnClickListener(v->editFavourites());toggle(linearLayout,"Compact widget",Store.prefs(this).getBoolean("compact_widget",false),12).setOnCheckedChangeListener((v,on)->m115lambda$buildSettings$31$comzeuspeakwidgetMainActivity(v,on));settingsRow(linearLayout,"Add home-screen widget",this::addWidget);add(linearLayout,text("Resize any widget to adapt its content. Layouts use the space reported by your launcher.",13,palette.secondary),12);return;}
+      if(settingsSection.equals("Widgets")){Button edit=button("Main page · displayed profiles");add(linearLayout,edit,12);edit.setOnClickListener(v->editFavourites());toggle(linearLayout,"Compact widget",Store.prefs(this).getBoolean("compact_widget",false),12).setOnCheckedChangeListener((v,on)->m115lambda$buildSettings$31$comzeuspeakwidgetMainActivity(v,on));toggle(linearLayout,"Tap twice to start from widget",Store.prefs(this).getBoolean("widget_confirm_start",false),12).setOnCheckedChangeListener((v,on)->{Store.prefs(this).edit().putBoolean("widget_confirm_start",on).apply();PeakWidget.updateAll(this);});settingsRow(linearLayout,"Add home-screen widget",this::addWidget);return;}
       if(settingsSection.equals("App updates")){ensureUpdater();for(View view:new View[]{updateStatus,updateProgress,updateCheck,updateInstall}){if(view.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)view.getParent()).removeView(view);add(linearLayout,view,10);}add(linearLayout,text("Version "+version(),13,palette.secondary),8);toggle(linearLayout,"Check updates on open",Store.prefs(this).getBoolean("auto_updates",true),12).setOnCheckedChangeListener((v,on)->Store.prefs(this).edit().putBoolean("auto_updates",on).apply());updater.resume();return;}
       settingsGroup(linearLayout,"Appearance");
       settingsRow(linearLayout,"App theme",()->AppearanceGallery.show(this,false,()->{if(!appearanceSignature.equals(appearanceSignature()))recreate();}));
@@ -730,10 +646,23 @@ public final class MainActivity extends Activity {
     }
 
     private void renderSnapshot(com.zeus.peakwidget.Store.Snapshot s) {
- if(deviceBadge!=null){deviceBadge.setImageBitmap(DeviceGlyph.bitmap(this,s));deviceBadge.setContentDescription(s.connected?DeviceLabel.title(true,s.device):"No device connected");}if(deviceTitle!=null)deviceTitle.setText(DeviceLabel.live(s.connected,s.device));deviceTitle.setVisibility(DeviceLabel.identified(s.connected,s.device)?View.VISIBLE:View.GONE);deviceBadge.setVisibility(DeviceLabel.identified(s.connected,s.device)?View.VISIBLE:View.GONE);if(connectionGlyph!=null)connectionGlyph.setImageBitmap(ConnectionGlyph.bitmap(this,s));if(cachedProfiles!=null)cachedProfiles.setText(s.connected?"Synced with "+DeviceLabel.readable(s.device):"Saved profiles · cached, not live device readings");boolean connecting=!s.connected&&(s.busy||s.pending.equals(PeakService.CONNECT));connectionButton.setText(s.pending.equals(PeakService.DISCONNECT)?"Disconnecting…":connecting?"Connecting…":s.connected?"Disconnect":"Connect");connectionButton.setEnabled(!s.busy&&s.pending.isEmpty());styleConnectionButton(s.connected);boolean live=s.readable();boolean modesEnabled=s.connected&&!s.busy&&!s.curveActive&&s.pending.isEmpty()&&Protocol.idle(s.state);stealthButton.setText("Stealth "+(s.stealthRequested?(s.stealthConfirmed&&s.stealth==1?"On":"requested"):s.stealth==1?"On":s.stealth<0?"—":"Off"));stealthButton.setEnabled(live&&!s.busy&&s.pending.isEmpty());lanternButton.setText("Lantern "+(s.connected&&s.lanternUntil>SystemClock.elapsedRealtime()?"On":s.connected&&(s.lighting.equals("Lantern off")||s.lighting.equals("No active lantern reported")||s.lanternUntil>0)?"Off":"—"));lanternButton.setEnabled(modesEnabled&&!s.stealthRequested&&s.stealth==0);boostButton.setText(Store.fahrenheit(this)?"Boost +10°F · +15s":"Boost +5.6°C · +15s");boostButton.setVisibility(s.state==8&&!s.curveActive?View.VISIBLE:View.GONE);boostButton.setEnabled(s.fresh()&&s.state==8&&!s.curveActive&&!s.busy&&s.pending.isEmpty());lightShortcut.setText(lightingShortcutLabel(s));lightShortcut.setContentDescription("Lighting settings"+(s.connected&&s.lanternUntil>SystemClock.elapsedRealtime()?". "+s.lighting:""));if(live){if(resumed&&lastHapticState>=0&&(lastHapticState!=s.state||lastHapticSlot!=s.selected)&&Store.prefs(this).getBoolean("haptics",false))getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.CONFIRM);lastHapticState=s.state;lastHapticSlot=s.selected;}Store.Profile p=s.current();target.setText("Target\n"+(s.connected&&Float.isFinite(s.deviceTarget)?Store.formatTemp(s.deviceTarget,Store.fahrenheit(this)):s.connected&&p.valid?Store.formatTemp(p.temp,Store.fahrenheit(this)):"—"));float displayTotal=SessionTiming.total(s.curveActive,s.curveDuration,s.state,s.total,p.valid?p.duration:0);boolean remaining=live&&s.state==8&&Float.isFinite(s.elapsed)&&Float.isFinite(s.total);duration.setText("Duration\n"+(live&&Float.isFinite(displayTotal)?Protocol.clock(displayTotal):"—"));sessionRing.update(s);deviceBattery.update(s);connection.setText(live?"Connected":s.connected?"Readings unavailable":s.busy?"Connecting…":"Disconnected");connection.setVisibility(View.VISIBLE);
-  boolean pending=!s.pending.isEmpty(),ending=s.curveActive||SessionControl.end(s.connected,live,s.state),heatPending=s.pending.equals(PeakService.CURVE_START)||s.pending.equals(PeakService.START)||s.pending.equals(PeakService.END);start.setText(s.pending.equals(PeakService.END)?"Stopping…":heatPending?"Starting…":ending?"Stop":"Start session");start.setEnabled((ending&&!heatPending)||!pending&&(ending||s.connected&&live&&!s.busy&&Protocol.idle(s.state)&&p.valid));CurveProgram chosenCurve=FavouriteItems.selected(this);if(!ending&&!pending&&chosenCurve!=null){start.setText("Start curve");start.setEnabled(FavouriteItems.prepared(s,chosenCurve));}if(start.getText().toString().equals("Start session")&&Store.prefs(this).getBoolean("hold_start",false))start.setText("Hold to start");start.setContentDescription(start.getText());refresh.setEnabled(live&&!s.busy);
+         if(cachedProfiles!=null)cachedProfiles.setText(s.connected?"Synced with "+DeviceLabel.readable(s.device):"Saved profiles · cached, not live device readings");
+        boolean connecting=!s.connected&&(s.busy||s.pending.equals(PeakService.CONNECT)),live=s.readable();
+        deviceTitle.setText(s.connected?DeviceLabel.readable(s.device):"Puffco+");deviceTitle.setVisibility(View.VISIBLE);
+        connection.setText(live?"Connected"+(s.battery>=0?", "+s.battery+"% battery":""):s.connected?"Readings unavailable":connecting?"Connecting…":"Disconnected");
+        connectionButton.setText(s.connected?"⋮":connecting?"Connecting…":"Connect");connectionButton.setTextSize(s.connected?24:14);connectionButton.setContentDescription(s.connected?"Device options":connecting?"Connecting":"Connect device");connectionButton.setEnabled(!s.busy&&s.pending.isEmpty());
+        LinearLayout.LayoutParams menuLp=(LinearLayout.LayoutParams)connectionButton.getLayoutParams();int menuWidth=dp(s.connected?48:88);if(menuLp.width!=menuWidth){menuLp.width=menuWidth;connectionButton.setLayoutParams(menuLp);}
+        boolean modesEnabled=s.connected&&!s.busy&&!s.curveActive&&s.pending.isEmpty()&&Protocol.idle(s.state);
+        updatingModes=true;stealthSwitch.setChecked(s.stealthRequested||s.stealth==1);stealthSwitch.setEnabled(live&&!s.busy&&s.pending.isEmpty());
+        String stealthDetail=s.stealthRequested&&!s.stealthConfirmed?"Requested":!live||s.stealth<0?"Unavailable":"";stealthState.setText(stealthDetail);stealthState.setVisibility(stealthDetail.isEmpty()?View.GONE:View.VISIBLE);stealthSwitch.setContentDescription("Stealth"+(stealthDetail.isEmpty()?"":", "+stealthDetail));
+        lanternSwitch.setChecked(s.connected&&s.lanternUntil>SystemClock.elapsedRealtime());lanternSwitch.setEnabled(modesEnabled&&!s.stealthRequested&&s.stealth==0);String lanternDetail=!live?"Unavailable":s.stealthRequested||s.stealth!=0?"Blocked by Stealth":"";lanternState.setText(lanternDetail);lanternState.setVisibility(lanternDetail.isEmpty()?View.GONE:View.VISIBLE);lanternSwitch.setContentDescription("Lantern"+(lanternDetail.isEmpty()?"":", "+lanternDetail));updatingModes=false;
+        boostButton.setText(Store.fahrenheit(this)?"Boost +10°F · +15s":"Boost +5.6°C · +15s");boostButton.setVisibility(s.state==8&&!s.curveActive?View.VISIBLE:View.GONE);boostButton.setEnabled(s.fresh()&&s.state==8&&!s.curveActive&&!s.busy&&s.pending.isEmpty());
+        String lightLabel=lightingShortcutLabel(s);lightingValue.setText(lightLabel.startsWith("Lighting · ")?lightLabel.substring(11):"Choose");lightShortcut.setContentDescription("Lighting settings"+(lightLabel.startsWith("Lighting · ")?". "+lightingValue.getText():""));
+        if(live){if(resumed&&lastHapticState>=0&&(lastHapticState!=s.state||lastHapticSlot!=s.selected))Haptics.confirm(this);lastHapticState=s.state;lastHapticSlot=s.selected;}
+        Store.Profile p=s.current();target.setText("Target\n"+(s.connected&&Float.isFinite(s.deviceTarget)?Store.formatTemp(s.deviceTarget,Store.fahrenheit(this)):s.connected&&p.valid?Store.formatTemp(p.temp,Store.fahrenheit(this)):"—"));float displayTotal=SessionTiming.total(s.curveActive,s.curveDuration,s.state,s.total,p.valid?p.duration:0);duration.setText("Duration\n"+(live&&Float.isFinite(displayTotal)?Protocol.clock(displayTotal):"—"));controlDetails.setVisibility(Store.prefs(this).getBoolean("show_control_details",false)?View.VISIBLE:View.GONE);sessionRing.update(s);
+boolean pending=!s.pending.isEmpty(),ending=s.curveActive||SessionControl.end(s.connected,live,s.state),heatPending=s.pending.equals(PeakService.CURVE_START)||s.pending.equals(PeakService.START)||s.pending.equals(PeakService.END);start.setText(s.pending.equals(PeakService.END)?"Stopping…":heatPending?"Starting…":ending?"Stop":"Start session");start.setEnabled((ending&&!heatPending)||!pending&&(ending||s.connected&&live&&!s.busy&&Protocol.idle(s.state)&&p.valid));CurveProgram chosenCurve=FavouriteItems.selected(this);if(!ending&&!pending&&chosenCurve!=null){start.setText("Start curve");start.setEnabled(FavouriteItems.prepared(s,chosenCurve));}if(start.getText().toString().equals("Start session")&&Store.prefs(this).getBoolean("hold_start",false))start.setText("Hold to start");start.setContentDescription(start.getText());refresh.setEnabled(live&&!s.busy);
   if(startDialog!=null&&startDialog.isShowing()&&(!live||s.busy||!Protocol.idle(s.state)))startDialog.dismiss();
-  String msg=s.curveActive?s.curveName+" · "+s.curveStatus:s.message;if(msg.isEmpty()&&!live)msg=Store.prefs(this).getString("last_message","");if(msg.equals("Disconnected")||msg.startsWith("Connected.")||msg.startsWith("Selected ")||msg.contains("Chamber may still be hot")||msg.startsWith("Heat cycle ended")||msg.startsWith("Device reports an active"))msg="";if(!s.connected&&msg.isEmpty())msg="Connect above for live readings and session controls.";if(s.connected&&s.stealthRequested&&!s.stealthConfirmed)msg+=(msg.isEmpty()?"":"\n")+"Stealth requested · device blackout unconfirmed. Check Lighting for details.";message.setText(msg);message.setVisibility(msg.isEmpty()?View.GONE:View.VISIBLE);
+  String msg=s.curveActive?s.curveName+" · "+s.curveStatus:s.message;if(msg.isEmpty()&&!live)msg=Store.prefs(this).getString("last_message","");if(msg.equals("Disconnected")||msg.startsWith("Connected.")||msg.startsWith("Selected ")||msg.contains("Chamber may still be hot")||msg.startsWith("Heat cycle ended")||msg.startsWith("Device reports an active"))msg="";if(!s.connected&&msg.isEmpty())msg="Not connected.";if(s.connected&&s.stealthRequested&&!s.stealthConfirmed)msg+=(msg.isEmpty()?"":"\n")+"Stealth requested · device blackout unconfirmed. Check Lighting for details.";message.setText(msg);message.setVisibility(msg.isEmpty()?View.GONE:View.VISIBLE);
   boolean f=Store.fahrenheit(this);StringBuilder signature=new StringBuilder(s.selected+":"+s.state+":"+live+":"+s.busy+":"+f+Store.prefs(this).getString("favourites_v2",Arrays.toString(Store.favourites(this)))+Store.prefs(this).getString("selected_favourite_curve","")+Store.prefs(this).getString("curve_programs_v2",""));for(Store.Profile x:s.profiles)signature.append(x.name).append(x.temp).append(x.duration).append(x.valid);if(!signature.toString().equals(lastSignature)){lastSignature=signature.toString();profiles.removeAllViews();quickProfiles.removeAllViews();favouriteProfiles.removeAllViews();for(Store.Profile x:s.profiles)addProfile(profiles,x,s);ArrayList<FavouriteItems.Item> favourites=FavouriteItems.list(this);for(FavouriteItems.Item item:favourites){if(item.curve()){addCurveFavourite(quickProfiles,item,s,true);addCurveFavourite(favouriteProfiles,item,s,false);}else{addTile(quickProfiles,s.profiles[item.slot],s);addProfile(favouriteProfiles,s.profiles[item.slot],s);}}if(favourites.isEmpty())add(favouriteProfiles,text("Add up to three saved profiles.",14,palette.secondary),8);if(favourites.isEmpty())add(quickProfiles,text("Choose displayed profiles in Settings.",14,palette.secondary),8);}
  }
 
@@ -961,7 +890,7 @@ public final class MainActivity extends Activity {
                 paddingTop += childAt.getMeasuredHeight() + layoutParams.topMargin + layoutParams.bottomMargin;
             }
         }
-        int iMax = Math.max(dp(160.0f), Math.min(dp(340.0f), this.pages[0].getHeight() - paddingTop));
+        int iMax = Math.min(linearLayout.getWidth(),Math.max(dp(260.0f),Math.min(dp(360.0f),this.pages[0].getHeight()-paddingTop)));
         if (this.sessionRing.getLayoutParams().height != iMax) {
             this.sessionRing.getLayoutParams().height = iMax;
             this.sessionRing.requestLayout();
@@ -1065,9 +994,6 @@ public final class MainActivity extends Activity {
         Store.prefs(this).edit().putBoolean("hold_start", z).apply();
     }
 
-    void m114lambda$buildSettings$30$comzeuspeakwidgetMainActivity(CompoundButton compoundButton, boolean z) {
-        Store.prefs(this).edit().putBoolean("haptics", z).apply();
-    }
 
     void m115lambda$buildSettings$31$comzeuspeakwidgetMainActivity(CompoundButton compoundButton, boolean z) {
         Store.prefs(this).edit().putBoolean("compact_widget", z).apply();

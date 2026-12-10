@@ -1,10 +1,11 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.zeus.peakwidget" android:versionCode="30" android:versionName="0.15.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.zeus.peakwidget" android:versionCode="31" android:versionName="0.16.0">
  <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
  <uses-permission android:name="android.permission.WAKE_LOCK"/>
+ <uses-permission android:name="android.permission.VIBRATE"/>
  <uses-permission android:name="android.permission.CAMERA"/>
  <uses-feature android:name="android.hardware.camera" android:required="false"/>
  <uses-feature android:name="android.hardware.bluetooth_le" android:required="true"/>
@@ -27,10 +28,14 @@
   <provider android:name=".ApkProvider" android:authorities="com.zeus.peakwidget.updates" android:exported="false" android:grantUriPermissions="true"/>
   <service android:name=".MusicCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection"/>
   <service android:name=".PeakService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
-  <receiver android:name=".PeakWidget" android:exported="false">
+  <receiver android:name=".PeakWidget" android:label="@string/widget_control_label" android:exported="false">
    <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.CONFIGURATION_CHANGED"/></intent-filter>
    <meta-data android:name="compact_info" android:resource="@xml/widget_compact_info"/>
    <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>
+  </receiver>
+  <receiver android:name=".PeakQuickWidget" android:label="@string/widget_quick_label" android:exported="false">
+   <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+   <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quick_info"/>
   </receiver>
  </application>
 </manifest>

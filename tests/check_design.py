@@ -39,3 +39,8 @@ print('PASS: direct widget Start/End, selected-slot binding and immutable intent
 
 assert 'live?"favourites":"connect"' not in widget
 print('PASS: unavailable connected profile tiles do not open an app activity')
+
+assert 'guardStart(c,widget,s,command(c,PeakService.START,s.selected,200+s.selected,widget))' in widget
+assert 'FLAG_MUTABLE' not in widget
+assert 'getBoolean("widget_confirm_start",false)' in widget
+print('PASS: optional widget Start arming preserves direct controls and immutable intents')
