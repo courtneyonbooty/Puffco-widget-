@@ -26,7 +26,7 @@ final class Ui {
         stateListDrawable.addState(new int[]{android.R.attr.state_focused}, shape(context, i, 8, z ? paletteColors.actionInk : paletteColors.ink));
         stateListDrawable.addState(new int[]{android.R.attr.state_selected}, new LayerDrawable(new Drawable[]{shape(context, paletteColors.well, 8, 0), AppVisuals.background(context, 0, true), shape(context, 0, 8, paletteColors.ink)}));
         stateListDrawable.addState(new int[0], shape(context, i, 8, z ? 0 : paletteColors.line));
-        return new RippleDrawable(ColorStateList.valueOf(light(context) ? 570425344 : 872415231), stateListDrawable, shape(context, -1, 8, 0));
+        return new RippleDrawable(ColorStateList.valueOf(0x33000000|((z?paletteColors.actionInk:paletteColors.action)&0xffffff)), stateListDrawable, shape(context, -1, 8, 0));
     }
 
     static void add(LinearLayout linearLayout, View view, int i) {
@@ -50,6 +50,15 @@ final class Ui {
         button.setBackground(action(context, z));
         button.setTextColor(new ColorStateList(new int[][]{new int[]{-16842910}, new int[0]}, new int[]{paletteColors.disabled, z ? paletteColors.actionInk : paletteColors.ink}));
         return button;
+    }
+
+    static android.widget.Switch switchControl(Context context){
+        ThemeSpec.Palette p=colors(context);android.widget.Switch toggle=new android.widget.Switch(context);toggle.setTextColor(p.ink);
+        GradientDrawable track=shape(context,0xffffffff,14,0);track.setSize(dp(context,48),dp(context,28));track.setPadding(dp(context,2),dp(context,2),dp(context,2),dp(context,2));
+        GradientDrawable thumb=new GradientDrawable();thumb.setShape(GradientDrawable.OVAL);thumb.setColor(0xffffffff);thumb.setSize(dp(context,24),dp(context,24));
+        toggle.setTrackDrawable(track);toggle.setThumbDrawable(thumb);toggle.setSplitTrack(false);toggle.setSwitchMinWidth(dp(context,48));
+        toggle.setTrackTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[0]},new int[]{p.action,p.line}));
+        toggle.setThumbTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[0]},new int[]{p.actionInk,p.secondary}));return toggle;
     }
 
     static android.widget.Spinner spinner(Context context,String title,String[] items) {
@@ -113,7 +122,7 @@ final class Ui {
 
     static void navigationRow(LinearLayout linearLayout) {
         Context context = linearLayout.getContext();
-        if(AppVisuals.motion(context))linearLayout.setBackground(new android.graphics.drawable.ColorDrawable(Ui.light(context)?(0xf2000000|(colors(context).bg&0xffffff)):0xf0101117));
+        if(AppVisuals.motion(context))linearLayout.setBackground(new android.graphics.drawable.ColorDrawable(0xf2000000|(colors(context).surface&0xffffff)));
         linearLayout.setPadding(dp(context, 8.0f), dp(context, 8.0f), dp(context, 8.0f), dp(context, 8.0f));
         for (int i = 0; i < linearLayout.getChildCount(); i++) {
             Button button = (Button) linearLayout.getChildAt(i);
@@ -138,9 +147,9 @@ final class Ui {
         ThemeSpec.Palette paletteColors = colors(context);
         StateListDrawable stateListDrawable = new StateListDrawable();
         stateListDrawable.addState(new int[]{android.R.attr.state_focused}, shape(context, paletteColors.well, 8, paletteColors.ink));
-        stateListDrawable.addState(new int[]{android.R.attr.state_selected}, AppVisuals.background(context, AppVisuals.motion(context)&&!light(context)?0xff30303a:paletteColors.well, true));
+        stateListDrawable.addState(new int[]{android.R.attr.state_selected}, AppVisuals.background(context, paletteColors.well, true));
         stateListDrawable.addState(new int[0], shape(context, 0, 8, 0));
-        return new RippleDrawable(ColorStateList.valueOf(light(context) ? 570425344 : 872415231), stateListDrawable, shape(context, -1, 8, 0));
+        return new RippleDrawable(ColorStateList.valueOf(0x33000000|(paletteColors.action&0xffffff)), stateListDrawable, shape(context, -1, 8, 0));
     }
 
     static LinearLayout row(Context context) {

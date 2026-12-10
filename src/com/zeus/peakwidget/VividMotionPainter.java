@@ -5,7 +5,7 @@ import java.util.HashMap;
 
 /** Native port of docs/reference/vivid-motion-renderer.js. No device commands. */
 final class VividMotionPainter {
-    static final int[] ACCENTS={0xff76a5ff,0xff4ee1b8,0xffce87f6,0xffef9952,0xff51d3e7,0xff6bdbef,0xfff5a085,0xffbdb0da,0xffb09df9,0xffd281c1};
+    static final int[] ACCENTS=MotionSpec.ACCENTS;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Matrix matrix=new Matrix();
     private final Path path=new Path();

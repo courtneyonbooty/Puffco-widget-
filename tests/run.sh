@@ -52,3 +52,6 @@ javac --release 8 -d build/test src/com/zeus/peakwidget/StartArm.java tests/Star
 java -cp build/test com.zeus.peakwidget.StartArmTest
 python3 tests/check_manifest.py
 python3 tests/check_design.py
+
+javac --release 8 -d build/test src/com/zeus/peakwidget/ColorMath.java src/com/zeus/peakwidget/ThemeSpec.java src/com/zeus/peakwidget/MotionSpec.java src/com/zeus/peakwidget/ButtonColors.java tests/ButtonColorsTest.java
+java -cp build/test com.zeus.peakwidget.ButtonColorsTest

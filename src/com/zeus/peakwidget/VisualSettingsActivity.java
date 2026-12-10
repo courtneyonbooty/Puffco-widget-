@@ -51,7 +51,7 @@ public final class VisualSettingsActivity extends Activity {
     }
 
     void toggle(String str, final String str2, boolean z) {
-        Switch r0 = new Switch(this);
+        Switch r0 = Ui.switchControl(this);
         r0.setText(str);
         r0.setTextSize(15.0f);
         r0.setTextColor(Ui.colors(this).ink);

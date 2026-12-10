@@ -89,7 +89,7 @@ final class AppVisuals {
 
     static int surface(Context context,int color) {
         if(!motion(context)||color!=Ui.colors(context).well||Ui.light(context))return color;
-        int rgb=ThemeLibrary.index(context)<0?0x22232a:color&0xffffff;
+        int rgb=color&0xffffff;
         return 0xf2000000|rgb;
     }
 
