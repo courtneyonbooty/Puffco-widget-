@@ -44,6 +44,7 @@ final class Store {
         String status = "Disconnected";
         String message = "";
         String device = "";
+        String deviceAddress="";long modelCode=-1;String hardwareFamily="unknown";
         int state = -1;
         int battery = -1;
         int selected = -1;

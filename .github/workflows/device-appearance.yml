@@ -1,0 +1,27 @@
+name: Device appearance checks
+on:
+  push:
+    paths: ['shared/**', 'src/**', 'tests/**', 'scripts/check_device_assets.py', '.github/workflows/device-appearance.yml']
+  pull_request:
+    paths: ['shared/**', 'src/**', 'tests/**', 'scripts/check_device_assets.py', '.github/workflows/device-appearance.yml']
+permissions:
+  contents: read
+jobs:
+  android-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: bash tests/run.sh
+  swift-core:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: swift test --package-path shared/DeviceAppearanceKit
+  ios-component:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: shared/DeviceAppearanceKit
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: xcodebuild -scheme DeviceAppearanceKit -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath .build-ios build CODE_SIGNING_ALLOWED=NO

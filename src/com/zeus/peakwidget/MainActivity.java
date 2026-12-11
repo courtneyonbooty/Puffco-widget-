@@ -61,7 +61,7 @@ import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 
 public final class MainActivity extends Activity {
-    private TextView deviceTitle;
+    private TextView deviceTitle;private ImageView appearanceBadge;
     private TextView activeProfile;
     private TextView battery;
     private Button boostButton;
@@ -342,14 +342,14 @@ public final class MainActivity extends Activity {
         if(deviceDialog!=null&&deviceDialog.isShowing())return;
         Store.Snapshot s=PeakService.snapshot(this);
         if(!s.connected){if(!s.busy&&s.pending.isEmpty())connectSaved();return;}
-        deviceDialog=new AppDialog.Builder(this).setTitle(DeviceLabel.readable(s.device)).setItems(new String[]{"Disconnect","Device information"},(dialog,index)->{
+        deviceDialog=new AppDialog.Builder(this).setTitle(DeviceLabel.readable(s.device)).setItems(new String[]{"Disconnect","Device information","Device appearance"},(dialog,index)->{
             if(index==0){Store.Snapshot live=PeakService.snapshot(this);if(live.connected&&!live.busy&&live.pending.isEmpty())PeakService.request(this,PeakService.DISCONNECT,-1);}
-            else m95lambda$buildControl$15$comzeuspeakwidgetMainActivity(null);
+            else if(index==1)m95lambda$buildControl$15$comzeuspeakwidgetMainActivity(null);else DeviceAppearance.show(this,()->renderSnapshot(PeakService.snapshot(this)));
         }).setNegativeButton("Close",null).show();
     }
     private void buildControl(final LinearLayout root){
         root.setPadding(dp(20),dp(8),dp(20),dp(8));
-        LinearLayout header=row(),identity=Ui.column(this);deviceTitle=text("Puffco+",17,palette.ink);deviceTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));deviceTitle.setSingleLine(true);deviceTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout header=row(),identity=Ui.column(this);appearanceBadge=new ImageView(this);appearanceBadge.setContentDescription("Device illustration");LinearLayout.LayoutParams badgeLayout=new LinearLayout.LayoutParams(dp(36),dp(44));badgeLayout.rightMargin=dp(8);header.addView(appearanceBadge,badgeLayout);appearanceBadge.setVisibility(View.GONE);deviceTitle=text("Puffco+",17,palette.ink);deviceTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));deviceTitle.setSingleLine(true);deviceTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         connection=text("Disconnected",13,palette.secondary);identity.addView(deviceTitle);identity.addView(connection);header.addView(identity,new LinearLayout.LayoutParams(0,-2,1));
         connectionButton=button("Connect");connectionButton.setBackground(Ui.shape(this,palette.surface,12,palette.line));connectionButton.setTextSize(14);connectionButton.setPadding(dp(8),0,dp(8),0);LinearLayout.LayoutParams menuLp=new LinearLayout.LayoutParams(dp(88),dp(48));menuLp.setMarginStart(dp(12));header.addView(connectionButton,menuLp);connectionButton.setOnClickListener(v->deviceMenu());add(root,header,0);
         sessionRing=new SessionRing(this);sessionRing.control=true;root.addView(sessionRing,new LinearLayout.LayoutParams(-1,dp(300)));
@@ -651,7 +651,7 @@ public final class MainActivity extends Activity {
     private void renderSnapshot(com.zeus.peakwidget.Store.Snapshot s) {
          if(cachedProfiles!=null)cachedProfiles.setText(s.connected?"Synced with "+DeviceLabel.readable(s.device):"Saved profiles · cached, not live device readings");
         boolean connecting=!s.connected&&(s.busy||s.pending.equals(PeakService.CONNECT)),live=s.readable();
-        deviceTitle.setText(s.connected?DeviceLabel.readable(s.device):"Puffco+");deviceTitle.setVisibility(View.VISIBLE);
+        appearanceBadge.setVisibility(s.connected?View.VISIBLE:View.GONE);if(s.connected){appearanceBadge.setImageBitmap(DeviceGlyph.bitmap(this,s));appearanceBadge.setContentDescription(DeviceAppearance.source(this,s));}deviceTitle.setText(s.connected?DeviceLabel.readable(s.device):"Puffco+");deviceTitle.setVisibility(View.VISIBLE);
         connection.setText(live?"Connected"+(s.battery>=0?", "+s.battery+"% battery":""):s.connected?"Readings unavailable":connecting?"Connecting…":"Disconnected");
         connectionButton.setText(s.connected?"⋮":connecting?"Connecting…":"Connect");connectionButton.setTextSize(s.connected?24:14);connectionButton.setContentDescription(s.connected?"Device options":connecting?"Connecting":"Connect device");connectionButton.setEnabled(!s.busy&&s.pending.isEmpty());
         LinearLayout.LayoutParams menuLp=(LinearLayout.LayoutParams)connectionButton.getLayoutParams();int menuWidth=dp(s.connected?48:88);if(menuLp.width!=menuWidth){menuLp.width=menuWidth;connectionButton.setLayoutParams(menuLp);}
