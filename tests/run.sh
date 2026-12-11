@@ -70,3 +70,6 @@ python3 scripts/check_device_assets.py
 javac --release 8 -cp build/test -d build/test tests/DeviceEffectFixtureTool.java
 java -cp build/test com.zeus.peakwidget.DeviceEffectFixtureTool > build/test/device-effect-fixtures.json
 cmp build/test/device-effect-fixtures.json shared/DeviceAppearanceKit/Sources/DeviceAppearanceKit/Resources/device-appearance/effect-fixtures.json
+
+javac --release 8 -cp build/test -d build/test src/com/zeus/peakwidget/SessionPresentation.java tests/SessionPresentationTest.java
+java -cp build/test com.zeus.peakwidget.SessionPresentationTest

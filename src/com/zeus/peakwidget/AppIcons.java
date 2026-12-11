@@ -17,7 +17,8 @@ final class AppIcons {
         SPECTRUM("spectrum", "Spectrum", "LauncherSpectrum", R.mipmap.ic_launcher_spectrum),
         THERMAL("thermal", "Thermal", "LauncherThermal", R.mipmap.ic_launcher_thermal),
         SMOKED_GLASS("smoked_glass", "Smoked Glass", "LauncherSmokedGlass", R.mipmap.ic_launcher_smoked_glass),
-        SPLIT("split", "Split", "LauncherSplit", R.mipmap.ic_launcher_split);
+        SPLIT("split", "Geometric P", "LauncherSplit", R.mipmap.ic_launcher_split),
+        CHRISTMAS("christmas", "Christmas", "LauncherChristmas", R.mipmap.ic_launcher_christmas);
 
         final String id;
         final String label;

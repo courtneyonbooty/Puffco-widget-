@@ -19,6 +19,7 @@ import java.util.List;
 
 /** Themed, accessible icon previews using the same adaptive resources as the launcher. */
 public final class AppIconPickerActivity extends Activity {
+    private Button defaultButton;
     private final List<View> cards = new ArrayList<>();
     private final List<RadioButton> checks = new ArrayList<>();
 
@@ -51,6 +52,10 @@ public final class AppIconPickerActivity extends Activity {
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         Ui.add(body, Ui.text(this, "Choose the icon shown on your home screen.", 14, palette.secondary), 0);
+
+        defaultButton=Ui.button(this,"Use default · Geometric P",false);
+        Ui.add(body,defaultButton,12);
+        defaultButton.setOnClickListener(v->{if(AppIcons.select(this,AppIcons.DEFAULT))refreshSelection();else Toast.makeText(this,"Could not restore the default icon. Try again.",Toast.LENGTH_SHORT).show();});
 
         int width = getResources().getConfiguration().screenWidthDp;
         float fontScale = getResources().getConfiguration().fontScale;

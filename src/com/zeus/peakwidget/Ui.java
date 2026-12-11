@@ -195,9 +195,5 @@ final class Ui {
         line(parent,10);Button header=button(context,label,false);header.setGravity(android.view.Gravity.START|android.view.Gravity.CENTER_VERTICAL);header.setBackground(new RippleDrawable(ColorStateList.valueOf(light(context)?0x11000000:0x11ffffff),new android.graphics.drawable.ColorDrawable(0),null));header.setPadding(dp(context,2),dp(context,10),dp(context,2),dp(context,10));header.setTextSize(14);chevron(header,false,false);add(parent,header,0);
         LinearLayout details=column(context);details.setVisibility(View.GONE);add(parent,details,0);header.setOnClickListener(v->{boolean expanded=details.getVisibility()!=View.VISIBLE;details.setVisibility(expanded?View.VISIBLE:View.GONE);chevron(header,expanded,false);});return details;
     }
-    static LinearLayout countingDisclosure(Context context,LinearLayout parent,String label){
-        ThemeSpec.Palette palette=colors(context);LinearLayout surface=column(context);surface.setBackground(shape(context,palette.surface,12,palette.line));add(parent,surface,14);
-        Button header=button(context,label,false);header.setTextSize(15);header.setGravity(android.view.Gravity.CENTER);header.setMinHeight(dp(context,76));header.setBackgroundColor(0);header.setPadding(dp(context,16),dp(context,14),dp(context,16),dp(context,12));chevron(header,false,true);surface.addView(header,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout details=column(context);details.setPadding(dp(context,16),0,dp(context,16),dp(context,16));details.setVisibility(View.GONE);line(details,0);surface.addView(details);header.setOnClickListener(v->{boolean expanded=details.getVisibility()!=View.VISIBLE;details.setVisibility(expanded?View.VISIBLE:View.GONE);chevron(header,expanded,true);});return details;
-    }
+
 }

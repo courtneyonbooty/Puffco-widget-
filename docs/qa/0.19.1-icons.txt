@@ -1,0 +1,1 @@
+PASS: 117 real launcher, persistence, picker and invalid-choice checks

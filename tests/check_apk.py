@@ -7,7 +7,7 @@ with zipfile.ZipFile(apk) as z:
  assert 'classes.dex' in z.namelist()
  assert 'assets/THIRD_PARTY_NOTICES.txt' in z.namelist()
  assert not any(n.startswith('lib/') for n in z.namelist())
- for icon in ['pure','spectrum','thermal','smoked_glass','split']:
+ for icon in ['pure','spectrum','thermal','smoked_glass','split','christmas']:
   for suffix in ['', '_mono']:
    assert any(n.endswith('/app_icon_'+icon+suffix+'.png') for n in z.namelist())
 aapt=Path(os.environ['ANDROID_HOME'])/'build-tools/35.0.0/aapt'
@@ -20,7 +20,7 @@ assert 'android.permission.RECORD_AUDIO' in permissions and 'android.permission.
 assert "name='com.zeus.peakwidget'" in out
 compiled=subprocess.check_output([str(aapt),'dump','xmltree',str(apk),'AndroidManifest.xml'],text=True)
 aliases=re.findall(r'^      E: activity-alias[^\n]*\n(.*?)(?=^      E: |\Z)',compiled,re.M|re.S)
-assert len(aliases)==5
+assert len(aliases)==6
 enabled=[]
 for alias in aliases:
  name=re.search(r'android:name\([^)]*\)="([^"]+)"',alias).group(1)

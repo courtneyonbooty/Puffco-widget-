@@ -1,0 +1,21 @@
+package com.zeus.peakwidget.tests;
+import android.app.*;import android.content.*;import android.graphics.*;import android.os.*;import java.lang.reflect.*;import java.io.*;import java.util.*;import java.util.zip.CRC32;
+
+/** Renders actual approved header artwork without requiring emulator window focus or BLE. */
+public final class DeviceHeaderArtInstrument extends RedesignInstrument {
+ private Object make(String cls)throws Exception{Constructor<?> c=type(cls).getDeclaredConstructor();c.setAccessible(true);return c.newInstance();}
+ private Object constant(String cls,String field)throws Exception{Field f=type(cls).getDeclaredField(field);f.setAccessible(true);return f.get(null);}
+ @Override public void onStart(){Bundle result=new Bundle();try{
+  Context c=getTargetContext();SharedPreferences prefs=c.getSharedPreferences("peak_widget_private",0);Object state=make("Store$Snapshot");String address="AA:BB:CC:DD:EE:21";set(state,"connected",true);set(state,"deviceAddress",address);set(state,"modelCode",13L);set(state,"hardwareFamily","peak_pro");
+  String key=(String)invoke(type("DeviceAppearancePolicy"),"key",new Class[]{boolean.class,String.class},true,address);
+  ArrayList<String> themes=new ArrayList<>(Arrays.asList("dark","light"));themes.addAll(Arrays.asList((String[])constant("ThemeLibrary","NAMES")));String[] motion=(String[])constant("MotionSpec","NAMES");for(int i=0;i<motion.length;i++)themes.add("motion-"+i);
+  Bitmap sheet=Bitmap.createBitmap(480,themes.size()*64,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(sheet);Paint text=new Paint(3);text.setTextSize(12);int row=0;
+  for(String theme:themes){SharedPreferences.Editor edit=prefs.edit().putString("theme",theme.equals("light")?"light":"dark").remove("theme_preset").putBoolean("motion_enabled",false);if(theme.startsWith("motion-"))edit.putBoolean("motion_enabled",true).putInt("motion_preset",Integer.parseInt(theme.substring(7)));else if(!theme.equals("dark")&&!theme.equals("light"))edit.putString("theme_preset",theme);edit.commit();Object palette=invoke(type("Ui"),"colors",new Class[]{Context.class},c);int bg=(Integer)get(palette,"bg"),ink=(Integer)get(palette,"ink");text.setColor(bg);canvas.drawRect(0,row*64,480,(row+1)*64,text);text.setColor(ink);canvas.drawText(theme,5,row*64+36,text);HashSet<Long> hashes=new HashSet<>();int col=0;
+   for(String edition:new String[]{"neutral","onyx","white","plasma","glacier"}){prefs.edit().putString(key,edition).commit();Bitmap icon=(Bitmap)invoke(type("DeviceGlyph"),"bitmap",new Class[]{Context.class,state.getClass()},c,state);ok(icon.getWidth()==icon.getHeight()&&icon.getWidth()>0,"Header raster has fixed bounds");int[] pixels=new int[icon.getWidth()*icon.getHeight()];icon.getPixels(pixels,0,icon.getWidth(),0,0,icon.getWidth(),icon.getHeight());CRC32 crc=new CRC32();for(int pixel:pixels){crc.update(pixel>>>24);crc.update(pixel>>>16);crc.update(pixel>>>8);crc.update(pixel);}hashes.add(crc.getValue());canvas.drawBitmap(icon,null,new RectF(150+col*64,row*64+8,198+col*64,row*64+56),text);icon.recycle();col++;}
+   ok(hashes.size()==5,"All four approved editions and neutral remain distinct: "+theme);row++;
+  }
+  set(state,"connected",false);Bitmap cleared=(Bitmap)invoke(type("DeviceGlyph"),"bitmap",new Class[]{Context.class,state.getClass()},c,state);int[] pixels=new int[cleared.getWidth()*cleared.getHeight()];cleared.getPixels(pixels,0,cleared.getWidth(),0,0,cleared.getWidth(),cleared.getHeight());for(int pixel:pixels)ok((pixel>>>24)==0,"Disconnect removes the device illustration");cleared.recycle();
+  File folder=new File(c.getExternalFilesDir(null),"header-art-qa");folder.mkdirs();try(FileOutputStream out=new FileOutputStream(new File(folder,"0191-header-icons.png"))){sheet.compress(Bitmap.CompressFormat.PNG,100,out);}sheet.recycle();prefs.edit().putBoolean("motion_enabled",false).putString("theme","dark").remove("theme_preset").commit();
+  result.putString("stream","PASS: "+checks+" approved header-art, five distinct editions, all "+themes.size()+" themes and disconnect-clearing checks; no BLE\n");finish(Activity.RESULT_OK,result);
+ }catch(Throwable e){result.putString("stream","FAIL: "+android.util.Log.getStackTraceString(e));finish(Activity.RESULT_CANCELED,result);}}
+}
