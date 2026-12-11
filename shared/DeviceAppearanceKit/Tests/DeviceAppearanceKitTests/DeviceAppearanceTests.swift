@@ -20,7 +20,7 @@ final class DeviceAppearanceTests: XCTestCase {
         let offline = DeviceAppearanceIdentity(connected: false,peripheralIdentifier: a.peripheralIdentifier,modelCode: 13)
         XCTAssertEqual(DeviceAppearanceSelection.resolve(offline,defaults: defaults),.neutral)
         XCTAssertFalse(DeviceAppearanceSelection.save(.plasma,for: offline,defaults: defaults))
-        var preview = DevicePreviewAppearanceState();preview.update(a,defaults: defaults);preview.update(offline,defaults: defaults);XCTAssertEqual(preview.edition,.onyx);preview.update(b,defaults: defaults);XCTAssertEqual(preview.edition,.neutral)
+        var preview = DevicePreviewAppearanceState();preview.update(a,defaults: defaults);preview.update(offline,defaults: defaults);XCTAssertEqual(preview.edition,.onyx);preview.update(b,defaults: defaults);XCTAssertEqual(preview.edition,.onyx)
         XCTAssertEqual(DeviceAppearanceIdentity.readModelCode(Data([13,0,0,0])),13)
         XCTAssertNil(DeviceAppearanceIdentity.readModelCode(Data([13])))
     }

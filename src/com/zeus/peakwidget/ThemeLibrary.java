@@ -90,6 +90,14 @@ final class ThemeLibrary {
         return new ThemeSpec.Palette(i, i2, i3, TEXT[iIndex], ColorMath.readable(SECONDARY[iIndex], i2), ColorMath.readable(palette.muted, i3), palette.line, palette.action, palette.actionInk, palette.disabled);
     }
 
+    static String currentName(Context context) {
+        int motion=Store.prefs(context).getInt("motion_preset",-1);
+        if(Store.prefs(context).getBoolean("motion_enabled",false)&&motion>=0&&motion<MotionSpec.NAMES.length)return MotionSpec.NAMES[motion];
+        int selected=index(context);if(selected>=0)return NAMES[selected];
+        String base=Store.prefs(context).getString("theme","dark");
+        return base.equals("system")?"System ("+(Ui.light(context)?"Light":"Dark")+")":Ui.light(context)?"Light":"Dark";
+    }
+
     static int style(Context context) {
         return Math.max(0, Math.min(STYLES.length - 1, Store.prefs(context).getInt("curve_style", 0)));
     }

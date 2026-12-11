@@ -156,7 +156,7 @@ public final class LightingActivity extends Activity {
             return;
         }
         Store.Snapshot snapshot = PeakService.snapshot(this);
-        if(effectPreview!=null){effectPreview.sync(snapshot);if(appearanceSource!=null)appearanceSource.setText(snapshot.connected?DeviceAppearance.source(this,snapshot):"Local preview · no device connected");if(appearanceChoice!=null)appearanceChoice.setText(snapshot.connected?"Device appearance":"Local preview appearance");}
+        if(effectPreview!=null){effectPreview.sync(snapshot);if(appearanceSource!=null)appearanceSource.setText(DeviceAppearance.previewSource(this,snapshot));if(appearanceChoice!=null)appearanceChoice.setText(snapshot.connected?"Device appearance":"Local preview appearance");}
         boolean z = snapshot.readable() && !snapshot.busy && snapshot.pending.isEmpty() && !snapshot.stealthRequested && snapshot.stealth==0 && Protocol.idle(snapshot.state);
         this.applyLight.setEnabled(z&&!pendingMusic);if(brightnessApply!=null)brightnessApply.setEnabled(z);if(connectLight!=null){connectLight.setVisibility(snapshot.connected?View.GONE:View.VISIBLE);connectLight.setText(snapshot.busy?"Connecting…":"Connect");connectLight.setEnabled(!snapshot.busy&&snapshot.pending.isEmpty());}
         this.offLight.setEnabled(z);
