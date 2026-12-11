@@ -1,0 +1,43 @@
+package com.zeus.peakwidget.tests;
+import android.app.*;import android.content.*;import android.content.res.Configuration;import android.graphics.*;import android.graphics.drawable.*;import android.os.*;import android.view.*;import android.widget.*;import java.lang.reflect.*;import java.util.*;
+
+/** Actual native switch geometry, editor visibility and phone lighting preview. No BLE. */
+public final class LightingControlsInstrument extends VividMotionInstrument {
+    ArrayList<View> all(View root){ArrayList<View> out=new ArrayList<>();out.add(root);if(root instanceof ViewGroup)for(int i=0;i<((ViewGroup)root).getChildCount();i++)out.addAll(all(((ViewGroup)root).getChildAt(i)));return out;}
+    void measure(View root,int width,int height){float d=current.getResources().getDisplayMetrics().density;root.measure(View.MeasureSpec.makeMeasureSpec(Math.round(width*d),View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(Math.round(height*d),View.MeasureSpec.EXACTLY));root.layout(0,0,root.getMeasuredWidth(),root.getMeasuredHeight());}
+    void switches()throws Exception {
+        ui(()->{try{
+            LinearLayout sheet=new LinearLayout(current);sheet.setOrientation(1);sheet.setBackgroundColor(0xff141414);float d=current.getResources().getDisplayMetrics().density;
+            for(int direction:new int[]{View.LAYOUT_DIRECTION_LTR,View.LAYOUT_DIRECTION_RTL})for(boolean checked:new boolean[]{false,true}){
+                Switch s=(Switch)invoke(type("Ui"),"switchControl",new Class[]{Context.class},current);s.setText((direction==0?"LTR":"RTL")+(checked?" · On":" · Off"));s.setLayoutDirection(direction);invoke(type("Ui"),"syncSwitch",new Class[]{Switch.class,boolean.class},s,checked);sheet.addView(s,new LinearLayout.LayoutParams(-1,Math.round(60*d)));measure(sheet,320,240);Bitmap b=Bitmap.createBitmap(sheet.getWidth(),sheet.getHeight(),Bitmap.Config.ARGB_8888);sheet.draw(new Canvas(b));b.recycle();
+                Rect track=s.getTrackDrawable().getBounds(),thumb=((InsetDrawable)s.getThumbDrawable()).getDrawable().getBounds();
+                ok(Math.abs(thumb.width()-24*d)<=2&&Math.abs(thumb.height()-24*d)<=2,"Native thumb stays round: "+thumb);
+                boolean right=checked==(direction==View.LAYOUT_DIRECTION_LTR);float gap=right?track.right-thumb.right:thumb.left-track.left;ok(Math.abs(gap-2*d)<=2,"Thumb reaches full endpoint with 2dp clearance: "+gap/d);
+                ok(track.contains(thumb),"Thumb remains inside track");ok(!s.getShowText(),"Hidden framework ON/OFF text cannot widen the thumb");
+            }save(sheet,"0170-switch-endpoints");
+        }catch(Exception e){throw new RuntimeException(e);}});
+    }
+    void renderCurve(boolean fresh,boolean valid,int phase,String pending)throws Exception{
+        ui(()->{try{set(sample,"seen",SystemClock.elapsedRealtime()-(fresh?0:9000));set(sample,"state",phase);set(sample,"pending",pending);Object profile=invoke(sample,"current",new Class[]{});set(profile,"valid",valid);set(fake,"published",sample);invoke(current,"renderSnapshot",new Class[]{sample.getClass()},sample);}catch(Exception e){throw new RuntimeException(e);}});
+    }
+    void prepare()throws Exception{
+        current=app("CurveHubActivity",null);ui(()->{try{Object draft=create("CurveProgram");set(current,"draft",draft);Object first=((java.util.List<?>)get(draft,"points")).get(0);set(current,"selected",get(first,"id"));invoke(current,"editor",new Class[]{});}catch(Exception e){throw new RuntimeException(e);}});delay(400);
+        renderCurve(false,false,5,"");ui(()->{try{Button b=(Button)get(current,"prepareShortcut");ok(b.getVisibility()==View.VISIBLE&&!b.isEnabled()&&b.getText().toString().contains("Waiting"),"Connected loading profile keeps visible disabled Prepare");}catch(Exception e){throw new RuntimeException(e);}});
+        renderCurve(true,true,5,"");ui(()->{try{Object profile=invoke(sample,"current",new Class[]{});set(profile,"temp",220f);invoke(current,"renderSnapshot",new Class[]{sample.getClass()},sample);Button b=(Button)get(current,"prepareShortcut");ok(b.getVisibility()==View.VISIBLE&&b.isEnabled(),"Ready mismatched profile exposes Prepare");Object draft=get(current,"draft");set(profile,"temp",((Number)invoke(draft,"first",new Class[]{})).floatValue());set(profile,"duration",120);invoke(current,"renderSnapshot",new Class[]{sample.getClass()},sample);ok(b.getVisibility()==View.GONE,"Only confirmed prepared profile hides action");}catch(Exception e){throw new RuntimeException(e);}});
+        renderCurve(true,true,5,"curve_prepare");ui(()->{try{Button b=(Button)get(current,"prepareShortcut");ok(b.getVisibility()==View.VISIBLE&&!b.isEnabled()&&b.getText().toString().contains("Preparing"),"Pending preparation remains discoverable until completion");}catch(Exception e){throw new RuntimeException(e);}});
+        renderCurve(true,true,7,"");ui(()->{try{ok(((View)get(current,"prepareShortcut")).getVisibility()==View.GONE,"Preparation cannot compete with heating");}catch(Exception e){throw new RuntimeException(e);}});ui(current::finish);
+    }
+    Bitmap model(Object model,int mode,long time,int cap)throws Exception{Bitmap b=Bitmap.createBitmap(320,280,Bitmap.Config.ARGB_8888);invoke(model,"draw",new Class[]{Canvas.class,float.class,float.class,int.class,int.class,long.class,double.class,int.class},new Canvas(b),320f,280f,mode,0x69abdc,time,.6d,cap);return b;}
+    void lighting()throws Exception{
+        set(sample,"state",5);set(sample,"pending","");set(sample,"seen",SystemClock.elapsedRealtime());current=app("LightingActivity",null);delay(400);ensureFocused(current.getWindow().getDecorView());
+        ui(()->{try{
+            Object renderer=create("DeviceLightModel");Bitmap dark=model(renderer,1,0,0),lit=model(renderer,1,0,255);ok(!dark.sameAs(lit),"All-light model responds to the brightness cap");int changed=0;for(int y=0;y<lit.getHeight();y++)for(int x=0;x<lit.getWidth();x++)if(dark.getPixel(x,y)!=lit.getPixel(x,y))changed++;ok(changed>2500,"Preview illuminates the device body and glass rather than a dot");dark.recycle();lit.recycle();
+            for(int mode:new int[]{5,7,101,200,201,202,203,204,205,206,207,208,209,210,211}){Bitmap a=model(renderer,mode,0,128),b=model(renderer,mode,2450,128);ok(!a.sameAs(b),"Device model visibly changes for "+mode);a.recycle();b.recycle();}
+            Spinner effect=(Spinner)get(current,"effectSpinner");effect.setSelection(2);EditText color=null;for(View v:all(current.getWindow().getDecorView()))if(v instanceof EditText){color=(EditText)v;break;}ok(color!=null,"Lighting colour editor exists");color.setText("#FF4D8C");View preview=(View)get(current,"effectPreview");ok((Integer)get(preview,"color")==Color.parseColor("#FF4D8C"),"Typing/swatches immediately update the preview colour");((SeekBar)get(current,"globalBrightness")).setProgress(224);ok((Integer)get(preview,"cap")==224,"Preview follows the real brightness control");
+        }catch(Exception e){throw new RuntimeException(e);}});delay(300);ui(()->{try{save(current.getWindow().getDecorView(),"0170-lighting-model");}catch(Exception e){throw new RuntimeException(e);}});ui(current::finish);
+    }
+    @Override public void onStart(){Bundle result=new Bundle();Field instance=null;try{
+        prefs=getTargetContext().getSharedPreferences("peak_widget_private",0);prefs.edit().putBoolean("intro_seen",true).putBoolean("auto_updates",false).putBoolean("auto_reconnect",false).putBoolean("motion_enabled",false).putBoolean("reduced_motion",true).putBoolean("smoke_enabled",false).putString("theme","dark").remove("theme_preset").commit();
+        service=type("PeakService");fake=service.getConstructor().newInstance();instance=service.getDeclaredField("instance");instance.setAccessible(true);instance.set(null,fake);sample=fixture(1);set(sample,"state",5);set(sample,"curveActive",false);set(sample,"pending","");current=app("MainActivity","home");delay(500);ensureFocused(current.getWindow().getDecorView());switches();ui(()->{try{save(current.getWindow().getDecorView(),"0170-control-larger-temperature");}catch(Exception e){throw new RuntimeException(e);}});ui(current::finish);prepare();lighting();exportCaptures();result.putString("stream","PASS: "+checks+" native toggle endpoint, connected Prepare, model motion, colour and brightness checks; fixture data, no BLE\n");finish(Activity.RESULT_OK,result);
+    }catch(Throwable e){try{exportCaptures();}catch(Exception ignored){}result.putString("stream","FAIL: "+android.util.Log.getStackTraceString(e));finish(Activity.RESULT_CANCELED,result);}finally{try{if(current!=null)ui(current::finish);if(instance!=null)instance.set(null,null);}catch(Exception ignored){}}}
+}

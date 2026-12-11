@@ -53,12 +53,19 @@ final class Ui {
     }
 
     static android.widget.Switch switchControl(Context context){
-        ThemeSpec.Palette p=colors(context);android.widget.Switch toggle=new android.widget.Switch(context);toggle.setTextColor(p.ink);
-        GradientDrawable track=shape(context,0xffffffff,14,0);track.setSize(dp(context,48),dp(context,28));track.setPadding(dp(context,2),dp(context,2),dp(context,2),dp(context,2));
+        ThemeSpec.Palette p=colors(context);android.widget.Switch toggle=new android.widget.Switch(context);toggle.setTextColor(p.ink);toggle.setShowText(false);toggle.setThumbTextPadding(0);toggle.setSwitchPadding(dp(context,12));toggle.setGravity(android.view.Gravity.CENTER_VERTICAL);toggle.setMinHeight(dp(context,48));
+        GradientDrawable track=shape(context,0xffffffff,14,0);track.setSize(dp(context,52),dp(context,28));track.setPadding(dp(context,2),dp(context,2),dp(context,2),dp(context,2));
         GradientDrawable thumb=new GradientDrawable();thumb.setShape(GradientDrawable.OVAL);thumb.setColor(0xffffffff);thumb.setSize(dp(context,24),dp(context,24));
-        toggle.setTrackDrawable(track);toggle.setThumbDrawable(thumb);toggle.setSplitTrack(false);toggle.setSwitchMinWidth(dp(context,48));
+        // Switch stretches its thumb drawable to the track height. Insets retain
+        // a round 24dp thumb and the same 2dp clearance at both endpoints.
+        toggle.setTrackDrawable(track);toggle.setThumbDrawable(new android.graphics.drawable.InsetDrawable(thumb,0,dp(context,2),0,dp(context,2)));toggle.setSplitTrack(false);toggle.setSwitchMinWidth(dp(context,52));
         toggle.setTrackTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[0]},new int[]{p.action,p.line}));
         toggle.setThumbTintList(new ColorStateList(new int[][]{new int[]{android.R.attr.state_checked},new int[0]},new int[]{p.actionInk,p.secondary}));return toggle;
+    }
+
+    static void syncSwitch(android.widget.Switch toggle,boolean checked){
+        if(toggle.isChecked()!=checked)toggle.setChecked(checked);
+        toggle.jumpDrawablesToCurrentState();
     }
 
     static android.widget.Spinner spinner(Context context,String title,String[] items) {

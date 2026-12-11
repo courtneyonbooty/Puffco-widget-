@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 32,
-  "versionName": "0.16.1",
+  "versionCode": 33,
+  "versionName": "0.17.0",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.16.1.apk",
-  "sha256": "587b0bccb9b54ab16aaf226f117a1217db632a2fef9b94d7e274f0fde55a5bdf",
-  "sizeBytes": 1100983,
-  "releaseNotes": "Puffco+ 0.16.1\n\n\u2022 Fixed uneven theme tiles: titles and descriptions align within each row, and all tiles in that row share the same height.\n\u2022 The picker uses fewer columns on narrow screens or with larger text, so theme names remain readable.\n\u2022 Applied the same alignment to animated-theme and curve-theme cards.\n\u2022 Includes all 0.16.0 Control, button-colour, optional readout and widget changes.\n\nSaved themes and the original signing identity are retained.",
-  "publishedAt": "2026-12-10T23:50:59.943659+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.17.0.apk",
+  "sha256": "eefd141fcb6daee83bcf1c1d988a4441497aef2811de278896c7acc07f70baf6",
+  "sizeBytes": 1105079,
+  "releaseNotes": "Puffco+ 0.17.0\n\n\u2022 Fixed the invisible/very faint smoke preview in purple and blue themes, and smoothed the live smoke build-up between device readings.\n\u2022 Kept curve Prepare visible while a connected profile loads and while preparation is pending.\n\u2022 Corrected toggle thumb shape and travel so both states reach the proper side.\n\u2022 Added a Peak Pro lighting model with moving effects and immediate colour/brightness preview updates.\n\u2022 Reworked Lava Lamp, Confetti, Candle and other app effects around the working Solid lighting format. Circling now has a visible travelling palette.\n\u2022 Enabled confirmation of all four device light regions, preserved brightness limits and improved lighting decode errors.\n\u2022 Enlarged the Control temperature and removed the Idle caption. Five tabs, optional Target/Duration boxes and Session graph remain.\n\u2022 Includes the already published 0.16.1 theme-tile alignment fix.\n\nNative phone UI and simulated transactions are tested; physical animated LED behaviour still needs checking on your Peak Pro.",
+  "publishedAt": "2026-12-11T00:11:47.494353+00:00"
 }

@@ -30,6 +30,7 @@ public final class VisualStateTest {
         check(smoke.update(true,7,0,2000)==0,"Heat-up has no smoke");
         check(smoke.update(true,8,0,3000)==0,"Confirmed Ready starts sparse");
         check(smoke.update(true,8,4,7000)==.5f,"Accumulation takes eight seconds");
+        check(smoke.at(7033)>.5f&&smoke.at(7066)>smoke.at(7033),"Smoke front advances smoothly between telemetry samples");
         check(smoke.update(true,8,4,7100)>.5f,"Repeated telemetry does not reset accumulation");
         check(smoke.update(true,8,8,11000)==1,"Ready reaches bounded density");
         check(smoke.update(true,9,0,12000)==1,"Cooling stops emission and starts fade");

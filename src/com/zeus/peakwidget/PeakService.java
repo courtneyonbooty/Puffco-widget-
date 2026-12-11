@@ -513,7 +513,7 @@ public final class PeakService extends Service {
         partyTask=null;
         if(partyProgram==null)return;
         if(stopping||!state.connected||endQueued.get()||startQueued.get()||lightsBlocked()||!policy().allows(partyRevision)||SystemClock.elapsedRealtime()>=state.lanternUntil){cancelCandle();return;}
-        if(lightQueued.get()||configQueued.get()||state.busy){partyTask=worker.schedule(this::partyFrame,600,TimeUnit.MILLISECONDS);return;}
+        if(lightQueued.get()||configQueued.get()||state.busy){partyTask=worker.schedule(this::partyFrame,250,TimeUnit.MILLISECONDS);return;}
         try{
             if(!Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)))){cancelCandle();return;}
             if(partyMode==DeviceEffects.MUSIC&&!MusicCaptureService.capturing()){stopMusicLamp();return;}
@@ -521,7 +521,7 @@ public final class PeakService extends Service {
             DeviceEffects.Frame frame=DeviceEffects.frame(partyMode,(long)((SystemClock.elapsedRealtime()-partyStarted)*speed),state.lanternColor,MusicCaptureService.level());
             java.util.List<DeviceEffectProgram.Patch> patches=partyProgram.frame(frame,Store.prefs(this).getInt("device_brightness_cap",128));
             DeviceEffectProgram.send(new DeviceEffectProgram.Io(){public boolean allowed(){return partyAllowed();}public void write(DeviceEffectProgram.Patch patch)throws Exception{ble.lanternPatch(patch,()->partyAllowed());}},patches);
-            if(partyAllowed())partyTask=worker.schedule(this::partyFrame,600,TimeUnit.MILLISECONDS);
+            if(partyAllowed())partyTask=worker.schedule(this::partyFrame,250,TimeUnit.MILLISECONDS);
         }catch(Exception failure){String name=DeviceEffects.name(partyMode);cancelCandle();state.lighting=name+" paused";state.message="Device lighting: "+name+" paused · "+rootMessage(failure);publish();}
     }
     private void candleFrame(){candleTask=null;if(stopping||!state.connected||endQueued.get()||startQueued.get()||lightsBlocked()||SystemClock.elapsedRealtime()>=state.lanternUntil)return;
@@ -575,6 +575,7 @@ public final class PeakService extends Service {
                     LanternControl.Applied applied=LanternControl.apply(new LanternControl.Io(){
                         public boolean idle()throws Exception{return templateGeneration==connectionGeneration&&policy().allows(lightingRevision)&&!endQueued.get()&&state.connected&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}
                         public int selected(){return state.selected;}
+                        public boolean fullLights(){return true;}
                         public byte[] cachedTemplate(){return lanternTemplateCache.at(templateGeneration);}
                         public void rememberTemplate(byte[] value){if(templateGeneration==connectionGeneration){lanternTemplateCache.put(templateGeneration,value);}}
                         public byte[] readAll(String path)throws Exception{if(!idle())throw new IllegalStateException("Lantern interrupted");return readLamp(path);}
@@ -587,10 +588,9 @@ public final class PeakService extends Service {
                 this.state.stealth = 0;
                 this.state.lanternUntil = SystemClock.elapsedRealtime() + ((long) (fApply * 1000.0f));
                 this.state.lanternColor = (16777215 & i) | (-16777216);
-                this.state.lighting = DeviceEffects.name(i2);if(i2==101){candleRgb=i;candleCap=Store.prefs(this).getInt("device_brightness_cap",128);candleProgram=new CandleProgram(readLamp(DeviceLights.COLOR));candleStarted=SystemClock.elapsedRealtime();candleTask=worker.schedule(this::candleFrame,350,java.util.concurrent.TimeUnit.MILLISECONDS);}
-                if(DeviceEffects.custom(i2)){
-                    partyProgram=new DeviceEffectProgram(readLamp(DeviceLights.COLOR));partyMode=i2;partyRevision=lightingRevision;partyStarted=SystemClock.elapsedRealtime();
-                    partyTask=worker.schedule(this::partyFrame,600,TimeUnit.MILLISECONDS);
+                this.state.lighting = DeviceEffects.name(i2);if(DeviceEffects.custom(i2)||i2==101){
+                    partyProgram=new DeviceEffectProgram(RuntimeLightProgram.solid(0));partyMode=i2;partyRevision=lightingRevision;partyStarted=SystemClock.elapsedRealtime();
+                    partyTask=worker.schedule(this::partyFrame,250,TimeUnit.MILLISECONDS);
                 }
             } catch (Exception e) {
                 throw e;
