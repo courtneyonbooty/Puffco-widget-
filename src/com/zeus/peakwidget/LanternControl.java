@@ -4,6 +4,7 @@ final class LanternControl {
  interface Io {
   boolean idle()throws Exception;byte[] readAll(String path)throws Exception;byte[] read(String path)throws Exception;void program(byte[] data)throws Exception;void write(String path,byte[] value)throws Exception;
   default int selected(){return 0;}default byte[] cachedTemplate(){return null;}default void rememberTemplate(byte[] template){}
+  default boolean fullLights(){return false;}
   default void settle(long millis)throws Exception{Thread.sleep(millis);}
  }
  static final class Applied {final float remaining;final int effect;final boolean fallback;Applied(float remaining,int effect,boolean fallback){this.remaining=remaining;this.effect=effect;this.fallback=fallback;}}
@@ -34,17 +35,21 @@ final class LanternControl {
  static Applied apply(Io io,int rgb,int mode,int timer,int cap,boolean allowSolidFallback)throws Exception{
   if(timer<60||timer>3600||(mode!=1&&mode!=5&&mode!=7&&mode!=101&&!DeviceEffects.custom(mode)))throw new IllegalArgumentException("Invalid lantern effect/timer");
   byte[] original=io.readAll(DeviceLights.COLOR),time=io.read(DeviceLights.TIME);if(!DeviceLights.allowed(DeviceLights.TIME,time))throw new IllegalStateException("Unsupported lantern timer");LampCbor.decode(original);
+  byte[] priorBrightness=io.fullLights()?LightingPolicy.brightness(io.read(LightingPolicy.BRIGHTNESS)):null;
   if(!io.idle())throw new IllegalStateException("Lantern requires an idle device");
   byte[] nativeProgram=LampCbor.nativeTemplate(original)?original:io.cachedTemplate();
-  if(mode!=1&&!LampCbor.nativeTemplate(nativeProgram))nativeProgram=template(io,original);
+  boolean driven=DeviceEffects.custom(mode)||mode==101;
+  if(mode!=1&&!driven&&!LampCbor.nativeTemplate(nativeProgram))nativeProgram=template(io,original);
   if(LampCbor.nativeTemplate(nativeProgram))io.rememberTemplate(nativeProgram.clone());
-  boolean fallback=mode!=1&&!LampCbor.nativeTemplate(nativeProgram);
+  boolean fallback=mode!=1&&!driven&&!LampCbor.nativeTemplate(nativeProgram);
   if(fallback&&!allowSolidFallback)throw new IllegalStateException("No readable native animation template. Solid lantern is available; choose Solid in Device lighting.");
   int effect=fallback?1:mode;
-  byte[] next=effect==1?RuntimeLightProgram.solid(ThermalPalette.scale(rgb,Math.max(0,Math.min(255,cap))/255d)):LampCbor.effect(nativeProgram,rgb,DeviceEffects.custom(effect)?1:effect==101?5:effect,cap);
+  DeviceEffects.Frame initial=driven?DeviceEffects.frame(effect,0,rgb,0):new DeviceEffects.Frame(rgb,1);
+  byte[] next=effect==1||driven?RuntimeLightProgram.solid(ThermalPalette.scale(initial.rgb,initial.intensity*Math.max(0,Math.min(255,cap))/255d)):LampCbor.effect(nativeProgram,rgb,effect,cap);
   if(!io.idle())throw new IllegalStateException("Lantern requires an idle device");boolean changed=false;
   try{changed=true;io.program(next);confirm(io,next);
+   if(priorBrightness!=null){byte[] full={(byte)255,(byte)255,(byte)255,(byte)255};if(!java.util.Arrays.equals(priorBrightness,full))io.write(LightingPolicy.BRIGHTNESS,full);if(!java.util.Arrays.equals(io.read(LightingPolicy.BRIGHTNESS),full))throw new IllegalStateException("Full-device lighting brightness was not confirmed");}
    if(!io.idle())throw new IllegalStateException("Device activity changed");io.write(DeviceLights.TIME,DeviceLights.seconds(timer));io.write(DeviceLights.COMMAND,new byte[]{1});float remaining=DeviceLights.remaining(io.read(DeviceLights.REMAINING));if(remaining<=0||remaining>timer+10)throw new IllegalStateException("Lantern activation not confirmed");return new Applied(remaining,effect,fallback);
-  }catch(Exception e){if(changed&&io.idle())try{io.write(DeviceLights.COMMAND,new byte[]{0});io.program(original);io.write(DeviceLights.TIME,time);}catch(Exception ignored){}throw e;}
+  }catch(Exception e){if(changed&&io.idle())try{io.write(DeviceLights.COMMAND,new byte[]{0});io.program(original);io.write(DeviceLights.TIME,time);if(priorBrightness!=null)io.write(LightingPolicy.BRIGHTNESS,priorBrightness);}catch(Exception ignored){}throw e;}
  }
 }

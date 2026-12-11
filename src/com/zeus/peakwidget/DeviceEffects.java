@@ -15,6 +15,7 @@ final class DeviceEffects {
         Frame(int rgb,double intensity){this.rgb=rgb&0xffffff;this.intensity=Math.max(0,Math.min(1,intensity));}
     }
     static Frame frame(int id,long millis,int base,double audio) {
+        if(id==101){double t=Math.max(0,millis)/1000d;return new Frame(base,.74+.16*Math.sin(t*3.1)+.08*Math.sin(t*7.7+.4));}
         if(!custom(id))throw new IllegalArgumentException("Unknown app lighting effect");
         double t=Math.max(0,millis)/1000d, wave=(Math.sin(t*Math.PI/3)+1)/2;
         switch(id-FIRST){

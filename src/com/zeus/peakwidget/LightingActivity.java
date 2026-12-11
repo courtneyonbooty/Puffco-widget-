@@ -262,14 +262,15 @@ public final class LightingActivity extends Activity {
         final Spinner spinner=Ui.spinner(this,"Device animation",DeviceEffects.choices());effectSpinner=spinner;
         spinner.setSelection(Math.max(0, Math.min(DeviceEffects.IDS.length-1, Store.prefs(this).getInt("device_light_effect", 0))));
         Ui.add(linearLayoutColumn, spinner, 8);
-        effectPreview=new DeviceEffectPreview(this);linearLayoutColumn.addView(effectPreview,new LinearLayout.LayoutParams(-1,Ui.dp(this,150)));
+        effectPreview=new DeviceEffectPreview(this);linearLayoutColumn.addView(effectPreview,new LinearLayout.LayoutParams(-1,Ui.dp(this,260)));
         TextView effectDetails=Ui.text(this,"",14,paletteColors.secondary);Ui.add(linearLayoutColumn,effectDetails,8);
         spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){int mode=DeviceEffects.idAt(position);int color;try{color=Color.parseColor(editText.getText().toString().trim());}catch(Exception ignored){color=0xffb347;}effectPreview.select(mode,color);effectDetails.setText(DeviceEffects.custom(mode)?DeviceEffects.DETAILS[mode-DeviceEffects.FIRST]+" · connected app required":"Native lantern effect");if(applyLight!=null)applyLight.setText(mode==DeviceEffects.MUSIC?"Start music lighting":"Apply device lighting");}public void onNothingSelected(android.widget.AdapterView<?> parent){}});
+        editText.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){try{effectPreview.select(DeviceEffects.idAt(spinner.getSelectedItemPosition()),Color.parseColor(s.toString().trim()));}catch(IllegalArgumentException ignored){}}public void afterTextChanged(android.text.Editable e){}});
         Ui.add(linearLayoutColumn, Ui.text(this, "Sleep timer", 16, paletteColors.ink), 20);
         this.sleepTimer=Ui.spinner(this,"Sleep timer",new String[]{"1 minute", "5 minutes", "10 minutes", "30 minutes", "60 minutes"});
         this.sleepTimer.setSelection(Math.max(0, Math.min(4, Store.prefs(this).getInt("device_light_timer", 2))));
         Ui.add(linearLayoutColumn, this.sleepTimer, 8);
-        Ui.add(Ui.disclosure(this,linearLayoutColumn,"Effect details"), Ui.text(this, "Breathing and Circling run on the device. Candle and the 12 new presets use the connected app. Custom presets use their own palettes and the brightness cap. Music uses phone playback audio after Android approval; some apps protect their audio. Newer Android versions stop sharing when the phone locks. No audio is saved. All effects use the sleep timer and stop updating when Stealth or heating takes over.", 14, paletteColors.secondary), 16);
+        Ui.add(Ui.disclosure(this,linearLayoutColumn,"Effect details"), Ui.text(this, "Breathing and Circling run on the device. Candle and the 12 new presets use the connected app and the same Solid lighting format. Custom presets use their own palettes and the brightness cap. Music uses phone playback audio after Android approval; some apps protect their audio. Newer Android versions stop sharing when the phone locks. No audio is saved. All effects use the sleep timer and stop updating when Stealth or heating takes over.", 14, paletteColors.secondary), 16);
         Button warm=Ui.button(this,"Warm yellow · breathing",false);Ui.add(linearLayoutColumn,warm,12);warm.setOnClickListener(v->{editText.setText("#FFB347");spinner.setSelection(1);});
         Button candle=Ui.button(this,"Warm candle · flicker",false);Ui.add(linearLayoutColumn,candle,8);candle.setOnClickListener(v->{editText.setText("#FFB347");spinner.setSelection(3);});
         this.applyLight = Ui.button(this, "Apply to device", true);
@@ -291,7 +292,7 @@ public final class LightingActivity extends Activity {
         Ui.add(linearLayoutColumn, Ui.text(this, "12 connected-app presets include Lightning, Rainbow Flow, Aurora and music-reactive lighting. Choose a mode above and tap Apply.", 13, paletteColors.secondary), 20);
         final SeekBar seekBar = new SeekBar(this);
         seekBar.setMax(255);
-        seekBar.setProgress(Store.prefs(this).getInt("device_brightness_cap",128));this.globalBrightness=seekBar;seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean user){}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){Store.prefs(LightingActivity.this).edit().putInt("device_brightness_cap",b.getProgress()).apply();}});
+        seekBar.setProgress(Store.prefs(this).getInt("device_brightness_cap",128));this.globalBrightness=seekBar;effectPreview.brightness(seekBar.getProgress());seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean user){effectPreview.brightness(n);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){Store.prefs(LightingActivity.this).edit().putInt("device_brightness_cap",b.getProgress()).apply();}});
         Ui.add(linearLayoutColumn, Ui.text(this, "Global LED brightness", 16, paletteColors.ink), 20);
         Ui.add(linearLayoutColumn, seekBar, 8);
         Button button3 = Ui.button(this, "Apply brightness to all LEDs", false);brightnessApply=button3;
@@ -302,7 +303,7 @@ public final class LightingActivity extends Activity {
                 LightingActivity.this.m77lambda$showDevice$5$comzeuspeakwidgetLightingActivity(seekBar, view);
             }
         });
-        Ui.add(linearLayoutColumn, Ui.text(this, "These presets change whole-lamp colour and intensity. Individual LED zones are not mapped.", 13, paletteColors.secondary), 16);
+        Ui.add(linearLayoutColumn, Ui.text(this, "Apply uses all four light regions: base, middle, glass and logo. The brightness cap still limits the effect. The Peak Pro illustration shows the colour and motion; the exact light spread depends on your device and glass.", 13, paletteColors.secondary), 16);
         renderDevice();
     }
 

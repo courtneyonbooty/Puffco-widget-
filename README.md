@@ -1,8 +1,16 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.16.1. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.17.0. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.16.1.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.17.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+
+## Lighting, connected controls and smoke (0.17.0)
+
+The smoke preview is visible in blue/purple themes and the live build-up moves between telemetry samples. Connected curves keep Prepare visible while their profile loads. Switch thumbs are round and reach both track ends. Control has larger centred temperature text without Idle; the five tabs, optional readout boxes and graph shortcut remain.
+
+Lighting replaces the blob preview with a Peak Pro illustration that follows effect, colour and brightness. Candle and the twelve app effects use the owner-confirmed Solid schema, avoiding native-template dependency. Native Circling has a changing spatial palette; structured Lantern applies all four light regions with readback. Physical animated LEDs still need on-device acceptance.
+
+See [implementation, validation and limits](docs/0.17.0-lighting-controls-and-smoke.md).
 
 ## Aligned theme gallery (0.16.1)
 
@@ -144,7 +152,7 @@ No Puffco account, ads, analytics, microphone, location or accessibility collect
 
 JDK17+, Android platform35/build-tools35.0.0, Python3 and zip. Supply original private PEAK_KEYSTORE and PEAK_KEYSTORE_PASS. Never commit them.
 
-Run tests/run.sh, build.sh, tests/check_apk.py and scripts/prepare_update.py dist/PeakWidget-0.16.1.apk with ANDROID_HOME configured.
+Run tests/run.sh, build.sh, tests/check_apk.py and scripts/prepare_update.py dist/PeakWidget-0.17.0.apk with ANDROID_HOME configured.
 
 [Research decisions](RESEARCH.md), [design](DESIGN.md), [validation and dependencies](VALIDATION.md). Physical lighting tables and device-specific tests are not represented as complete.
 

@@ -50,8 +50,9 @@ final class SessionScene {
             float previousLevel = level;
             if (now - lastSample >= 250) { sample(activity, now); lastSample = now; }
             if (previewBegan >= 0) updatePreview(activity, now);
+            else { level=smoke.at(now); moving=smoke.moving(now); }
             if (level > 0 || previousLevel > 0) for (AppVisuals.Column view : surfaces) if (view != null && AppVisuals.activity(view.getContext()) == activity && view.isShown() && view.getBackground() != null) view.invalidate();
-            main.postDelayed(this, moving && !reduced ? 50 : 250);
+            main.postDelayed(this, moving && !reduced ? 33 : 250);
         }
     };
 
@@ -146,7 +147,14 @@ final class SessionScene {
         }
         view.getLocationInWindow(location); canvas.translate(-location[0],-location[1]);
         View decor = activity.getWindow().getDecorView();
-        renderer.draw(canvas,decor.getWidth(),decor.getHeight(),level,SessionSmoke.strength(activity),SessionSmoke.color(activity),reduced ? 0 : SystemClock.elapsedRealtime()/1000f,SessionSmoke.opacityLimit(activity));
+        int background=Ui.colors(activity).bg;
+        android.graphics.drawable.Drawable drawable=view.getBackground();
+        if(drawable instanceof AppVisuals.MotionBackground)background=((AppVisuals.MotionBackground)drawable).color;
+        else if(drawable instanceof GradientDrawable&&((GradientDrawable)drawable).getColor()!=null)background=((GradientDrawable)drawable).getColor().getDefaultColor();
+        // The text above this particular surface determines its limit. A dim
+        // secondary label on another card must not hide smoke across the page.
+        if(android.graphics.Color.alpha(background)<255)background=Accent.mix(Ui.colors(activity).bg,background,android.graphics.Color.alpha(background)/255f);
+        renderer.draw(canvas,decor.getWidth(),decor.getHeight(),level,SessionSmoke.strength(activity),SessionSmoke.color(activity),reduced ? 0 : SystemClock.elapsedRealtime()/1000f,SessionSmoke.opacityLimit(activity,background));
         canvas.restoreToCount(save);
     }
     private SessionScene() {}

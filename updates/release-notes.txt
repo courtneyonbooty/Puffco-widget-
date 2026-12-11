@@ -1,8 +1,12 @@
-Puffco+ 0.16.1
+Puffco+ 0.17.0
 
-• Fixed uneven theme tiles: titles and descriptions align within each row, and all tiles in that row share the same height.
-• The picker uses fewer columns on narrow screens or with larger text, so theme names remain readable.
-• Applied the same alignment to animated-theme and curve-theme cards.
-• Includes all 0.16.0 Control, button-colour, optional readout and widget changes.
+• Fixed the invisible/very faint smoke preview in purple and blue themes, and smoothed the live smoke build-up between device readings.
+• Kept curve Prepare visible while a connected profile loads and while preparation is pending.
+• Corrected toggle thumb shape and travel so both states reach the proper side.
+• Added a Peak Pro lighting model with moving effects and immediate colour/brightness preview updates.
+• Reworked Lava Lamp, Confetti, Candle and other app effects around the working Solid lighting format. Circling now has a visible travelling palette.
+• Enabled confirmation of all four device light regions, preserved brightness limits and improved lighting decode errors.
+• Enlarged the Control temperature and removed the Idle caption. Five tabs, optional Target/Duration boxes and Session graph remain.
+• Includes the already published 0.16.1 theme-tile alignment fix.
 
-Saved themes and the original signing identity are retained.
+Native phone UI and simulated transactions are tested; physical animated LED behaviour still needs checking on your Peak Pro.

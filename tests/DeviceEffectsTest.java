@@ -3,6 +3,7 @@ package com.zeus.peakwidget;
 import java.util.*;
 
 public final class DeviceEffectsTest {
+    static String lampName(byte[] data){return (String)((Map<?,?>)LampCbor.decode(data).get("lamp")).get("name");}
     static int checks;
     static void ok(boolean value,String why){checks++;if(!value)throw new AssertionError(why);}
     @SuppressWarnings("unchecked") public static void main(String[] args)throws Exception{
@@ -37,9 +38,9 @@ public final class DeviceEffectsTest {
         param=(Map<String,Object>)((Map<String,Object>)LampCbor.decode(changed).get("lamp")).get("param");ok(((Long)param.get("bright"))<=16,"A lowered brightness limit takes effect");
         final int[] writes={0};boolean interrupted=false;try{DeviceEffectProgram.send(new DeviceEffectProgram.Io(){public boolean allowed(){return writes[0]==0;}public void write(DeviceEffectProgram.Patch patch){writes[0]++;}},Arrays.asList(new DeviceEffectProgram.Patch(1,new byte[]{1}),new DeviceEffectProgram.Patch(2,new byte[]{2})));}catch(IllegalStateException expected){interrupted=true;}
         ok(interrupted&&writes[0]==1,"An interruption prevents all later patches");
-        for(byte[] bad:new byte[][]{new byte[0],RuntimeLightProgram.solid(0x123456),new byte[]{(byte)0xa0}}){boolean rejected=false;try{new DeviceEffectProgram(bad);}catch(IllegalArgumentException expected){rejected=true;}ok(rejected,"Unsupported documents cannot produce patches");}
+        for(byte[] bad:new byte[][]{new byte[0],new byte[]{(byte)0xa0}}){boolean rejected=false;try{new DeviceEffectProgram(bad);}catch(IllegalArgumentException expected){rejected=true;}ok(rejected,"Unsupported documents cannot produce patches");}
         LampCborTest.Io io=new LampCborTest.Io();ok(LanternControl.apply(io,0xabcdef,200,600,128)==600,"Custom app IDs select a supported native transaction");
-        param=(Map<String,Object>)((Map<String,Object>)LampCbor.decode(io.light).get("lamp")).get("param");ok(param.get("anim").equals(1L),"App IDs are never sent as native animation opcodes");
+        param=(Map<String,Object>)((Map<String,Object>)LampCbor.decode(io.light).get("lamp")).get("param");ok(lampName(io.light).equals("solid"),"App IDs use the owner-confirmed Solid engine without native templates");
 
         AudioEnvelope audio=new AudioEnvelope();short[] samples=new short[2205];ok(audio.accept(samples,samples.length)==0,"Silence is silent");Arrays.fill(samples,(short)16000);double level=0;for(int i=0;i<20;i++)level=audio.accept(samples,samples.length);ok(level>.8&&level<=1,"Playback energy produces a bounded level");Arrays.fill(samples,(short)0);for(int i=0;i<60;i++)level=audio.accept(samples,samples.length);ok(level<.001,"Silence releases the prior peak");ok(audio.accept(samples,-1)==0&&audio.accept(samples,samples.length+1)==0,"Invalid reads cannot reach the lighting engine");
         System.out.println("PASS: "+checks+" device timelines, bounded CBOR patches, preemption and playback-envelope checks");
