@@ -1,8 +1,16 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.17.0. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.18.0. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.17.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.18.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+
+## Approved Peak Pro editions (0.18.0)
+
+Lighting uses the supplied Onyx, White, Plasma and Glacier originals, with matching small icons and a neutral fallback. Device appearance choices are explicitly user-selected and bound to the current device identifier. The inspected metadata does not reliably distinguish finishes, so automatic edition detection is disabled. Disconnected headers show no device identity.
+
+Physical finish, glass reflections and emitted glass/base lighting are separate. Stealth removes emitted layers; preview adjustments remain local until Apply. Android and the included Swift component share the identical resource catalog and effect fixtures. This repository still has no complete iOS app.
+
+[Implementation, actual Android screenshots and verification limits](docs/0.18.0-device-illustrations.md) · [shared iOS integration](shared/DeviceAppearanceKit/README.md).
 
 ## Lighting, connected controls and smoke (0.17.0)
 
@@ -152,7 +160,7 @@ No Puffco account, ads, analytics, microphone, location or accessibility collect
 
 JDK17+, Android platform35/build-tools35.0.0, Python3 and zip. Supply original private PEAK_KEYSTORE and PEAK_KEYSTORE_PASS. Never commit them.
 
-Run tests/run.sh, build.sh, tests/check_apk.py and scripts/prepare_update.py dist/PeakWidget-0.17.0.apk with ANDROID_HOME configured.
+Run tests/run.sh, build.sh, tests/check_apk.py and scripts/prepare_update.py dist/PeakWidget-0.18.0.apk with ANDROID_HOME configured.
 
 [Research decisions](RESEARCH.md), [design](DESIGN.md), [validation and dependencies](VALIDATION.md). Physical lighting tables and device-specific tests are not represented as complete.
 

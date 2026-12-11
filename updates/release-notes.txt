@@ -1,12 +1,11 @@
-Puffco+ 0.17.0
+Puffco+ 0.18.0
 
-• Fixed the invisible/very faint smoke preview in purple and blue themes, and smoothed the live smoke build-up between device readings.
-• Kept curve Prepare visible while a connected profile loads and while preparation is pending.
-• Corrected toggle thumb shape and travel so both states reach the proper side.
-• Added a Peak Pro lighting model with moving effects and immediate colour/brightness preview updates.
-• Reworked Lava Lamp, Confetti, Candle and other app effects around the working Solid lighting format. Circling now has a visible travelling palette.
-• Enabled confirmation of all four device light regions, preserved brightness limits and improved lighting decode errors.
-• Enlarged the Control temperature and removed the Idle caption. Five tabs, optional Target/Duration boxes and Session graph remain.
-• Includes the already published 0.16.1 theme-tile alignment fix.
+• Replaced the simplified lighting model with your approved Onyx, White, Plasma and sculpted-glass Glacier illustrations.
+• Added matching small Control/widget icons and a neutral Peak Pro option.
+• Added per-device Device appearance choices, explicitly labelled user-selected. Unknown editions are never guessed from names, lights or old connections.
+• Removed live device identity from disconnected headers and isolated each device's saved appearance.
+• Separated physical finish, glass/reflections and simulated glass/base illumination. Stealth hides emitted light without hiding the device.
+• Kept preview colour, brightness, speed and Stealth local until an explicit Apply action.
+• Shared identical assets, edition IDs and effect fixtures with an iOS Swift component; this is not a complete iOS app.
 
-Native phone UI and simulated transactions are tested; physical animated LED behaviour still needs checking on your Peak Pro.
+Edition auto-detection remains disabled pending reliable hardware evidence. Physical lighting and optical spread still need device confirmation.

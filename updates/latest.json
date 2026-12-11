@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 33,
-  "versionName": "0.17.0",
+  "versionCode": 34,
+  "versionName": "0.18.0",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.17.0.apk",
-  "sha256": "eefd141fcb6daee83bcf1c1d988a4441497aef2811de278896c7acc07f70baf6",
-  "sizeBytes": 1105079,
-  "releaseNotes": "Puffco+ 0.17.0\n\n\u2022 Fixed the invisible/very faint smoke preview in purple and blue themes, and smoothed the live smoke build-up between device readings.\n\u2022 Kept curve Prepare visible while a connected profile loads and while preparation is pending.\n\u2022 Corrected toggle thumb shape and travel so both states reach the proper side.\n\u2022 Added a Peak Pro lighting model with moving effects and immediate colour/brightness preview updates.\n\u2022 Reworked Lava Lamp, Confetti, Candle and other app effects around the working Solid lighting format. Circling now has a visible travelling palette.\n\u2022 Enabled confirmation of all four device light regions, preserved brightness limits and improved lighting decode errors.\n\u2022 Enlarged the Control temperature and removed the Idle caption. Five tabs, optional Target/Duration boxes and Session graph remain.\n\u2022 Includes the already published 0.16.1 theme-tile alignment fix.\n\nNative phone UI and simulated transactions are tested; physical animated LED behaviour still needs checking on your Peak Pro.",
-  "publishedAt": "2026-12-11T00:11:47.494353+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.18.0.apk",
+  "sha256": "cef9b9f482d5b6a1629920e6bbf1dbf35d20847b08477caba58d7a2935f76f12",
+  "sizeBytes": 2622356,
+  "releaseNotes": "Puffco+ 0.18.0\n\n\u2022 Replaced the simplified lighting model with your approved Onyx, White, Plasma and sculpted-glass Glacier illustrations.\n\u2022 Added matching small Control/widget icons and a neutral Peak Pro option.\n\u2022 Added per-device Device appearance choices, explicitly labelled user-selected. Unknown editions are never guessed from names, lights or old connections.\n\u2022 Removed live device identity from disconnected headers and isolated each device's saved appearance.\n\u2022 Separated physical finish, glass/reflections and simulated glass/base illumination. Stealth hides emitted light without hiding the device.\n\u2022 Kept preview colour, brightness, speed and Stealth local until an explicit Apply action.\n\u2022 Shared identical assets, edition IDs and effect fixtures with an iOS Swift component; this is not a complete iOS app.\n\nEdition auto-detection remains disabled pending reliable hardware evidence. Physical lighting and optical spread still need device confirmation.",
+  "publishedAt": "2026-12-11T10:46:45.624411+00:00"
 }

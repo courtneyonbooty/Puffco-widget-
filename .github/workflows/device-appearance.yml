@@ -1,6 +1,7 @@
 name: Device appearance checks
 on:
   push:
+    branches: [main]
     paths: ['shared/**', 'src/**', 'tests/**', 'scripts/check_device_assets.py', '.github/workflows/device-appearance.yml']
   pull_request:
     paths: ['shared/**', 'src/**', 'tests/**', 'scripts/check_device_assets.py', '.github/workflows/device-appearance.yml']

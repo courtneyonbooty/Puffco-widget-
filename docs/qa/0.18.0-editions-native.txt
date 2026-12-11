@@ -1,0 +1,9 @@
+mCurrentFocus=Window{15a1e31 u0 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+ALL_THEMES 40 palettes with all four editions and neutral
+PASS: 26419 production edition/layer, all-theme, manual-isolation, disconnected-header and actual-page checks; fixture metadata, no BLE
+
+/sdcard/Android/data/com.zeus.peakwidget/files/redesign-qa-v15/: 81 files pulled, 0 skipped. 5.9 MB/s (9864308 bytes in 1.582s)
