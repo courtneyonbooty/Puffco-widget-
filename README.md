@@ -1,8 +1,12 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.19.0. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.19.1. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.19.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.19.1.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+
+## Control stability and page fitting (0.19.1)
+
+Control updates its views in place, keeps only the temperature in the ring and places the countdown below it. Curves and history use compact layouts with no empty overscroll. The geometric P default is directly selectable, Christmas is the sixth icon, and device headers reuse the approved illustrations. [Implementation and validation](docs/0.19.1-control-stability.md).
 
 ## App icon picker (0.19.0)
 

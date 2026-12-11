@@ -26,7 +26,7 @@ assert all(r.find('meta-data[@'+a+'name="android.appwidget.provider"]') is not N
 print('PASS: both widget receivers are private and declare provider metadata')
 
 aliases=app.findall('activity-alias')
-expected_icons={'.LauncherPure':'pure','.LauncherSpectrum':'spectrum','.LauncherThermal':'thermal','.LauncherSmokedGlass':'smoked_glass','.LauncherSplit':'split'}
+expected_icons={'.LauncherPure':'pure','.LauncherSpectrum':'spectrum','.LauncherThermal':'thermal','.LauncherSmokedGlass':'smoked_glass','.LauncherSplit':'split','.LauncherChristmas':'christmas'}
 assert {x.get(a+'name') for x in aliases}==set(expected_icons)
 assert [x.get(a+'name') for x in aliases if x.get(a+'enabled')=='true']==['.LauncherSplit']
 main=app.find('activity[@'+a+'name=".MainActivity"]')
@@ -51,4 +51,4 @@ for alias in aliases:
   assert data[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',data[16:24])==(512,512)
 assert E.parse('res/mipmap-anydpi-v26/ic_launcher.xml').getroot().find('foreground').get(a+'drawable')=='@drawable/app_icon_split_foreground'
 assert app.find('activity[@'+a+'name=".AppIconPickerActivity"]').get(a+'exported')=='false'
-print('PASS: five adaptive launcher icons, monochrome layers, private picker and Split default')
+print('PASS: six adaptive launcher icons, monochrome layers, private picker and Split default')

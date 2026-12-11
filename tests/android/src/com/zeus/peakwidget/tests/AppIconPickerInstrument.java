@@ -73,13 +73,13 @@ public final class AppIconPickerInstrument extends Instrumentation {
             Method values = choice.getDeclaredMethod("values");
             values.setAccessible(true);
             choices = (Object[]) values.invoke(null);
-            check(choices.length == 5, "All five approved icons are available");
+            check(choices.length == 6, "All six icons are available");
             check(field(choices[4], "id").equals("split"), "Preview five is Split");
             activity = picker();
             Field cardsField = activity.getClass().getDeclaredField("cards");
             cardsField.setAccessible(true);
             @SuppressWarnings("unchecked") List<View> cards = (List<View>) cardsField.get(activity);
-            check(cards.size() == 5, "Picker displays every icon");
+            check(cards.size() == 6, "Picker displays every icon");
             for (int i = 0; i < choices.length; i++) {
                 final View card = cards.get(i);
                 runOnMainSync(card::performClick);
@@ -95,7 +95,8 @@ public final class AppIconPickerInstrument extends Instrumentation {
             waitForIdleSync();
             activity = picker();
             @SuppressWarnings("unchecked") List<View> reopened = (List<View>) cardsField.get(activity);
-            check(reopened.get(4).isSelected(), "Reopened picker retains Split");
+            check(reopened.get(choices.length-1).isSelected(), "Reopened picker retains the selected icon");
+            Field defaultButton=activity.getClass().getDeclaredField("defaultButton");defaultButton.setAccessible(true);View restoreDefault=(View)defaultButton.get(activity);runOnMainSync(restoreDefault::performClick);waitForIdleSync();assertLauncher(choices[4]);check(reopened.get(4).isSelected(),"Geometric P default is selectable after choosing another icon");
             prefs.edit().putString("app_icon", "unknown_future_icon").commit();
             call("restore", new Class<?>[]{Context.class}, context);
             assertLauncher(choices[4]);

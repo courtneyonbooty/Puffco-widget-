@@ -1,0 +1,16 @@
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name localCoord
+curves-collapsed viewport=994 child=1077 lastContent=1059 scrollY=83
+curves-keyframes viewport=994 child=1856 lastContent=1838 scrollY=862
+curves-keyframes-collapsed-with-focus viewport=994 child=1077 lastContent=1059 scrollY=83
+curves-options viewport=994 child=2132 lastContent=2114 scrollY=1138
+curves-options-collapsed viewport=994 child=1077 lastContent=1059 scrollY=83
+curves-connected-prepared viewport=994 child=1104 lastContent=1086 scrollY=110
+curves-connected-needs-preparation viewport=994 child=1225 lastContent=1207 scrollY=231
+history-empty viewport=994 child=994 lastContent=926 scrollY=0
+history-populated viewport=994 child=5800 lastContent=5767 scrollY=4806
+history-cleared-at-bottom viewport=994 child=994 lastContent=926 scrollY=0
+history-month viewport=994 child=994 lastContent=926 scrollY=0
+PASS: 1443 native viewport, collapse/focus, empty/populated/cleared history and retained-action checks; no BLE
+
+/sdcard/Android/data/com.zeus.peakwidget/files/viewport-qa/: 4 files pulled, 0 skipped. 1.7 MB/s (335796 bytes in 0.192s)

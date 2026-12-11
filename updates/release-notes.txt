@@ -1,10 +1,10 @@
-Puffco+ 0.19.0 — App icon picker
+Puffco+ 0.19.1
 
-• All five approved P+ icon designs are included.
-• 5 · Split is the default app icon.
-• Choose Pure, Spectrum, Thermal, Smoked Glass or Split in Settings → Appearance → App icon.
-• Preview tiles show the current selection and label the default.
-• Your icon choice is remembered across app restarts and updates.
-• Adaptive and monochrome layers support different launcher shapes and Android themed icons.
+• Fixed Control redraws that could look like a disconnect during a running session. Briefly delayed observations are labelled; real disconnects still clear live data immediately.
+• Kept only the temperature inside the Control circle and moved the countdown into a small pill below it.
+• Tightened Curves, removed empty overscroll and fixed larger-text action sizing. Show measured temperature line is under Curve options.
+• Removed How sessions are counted from history. Export/Clear are under More.
+• Made the geometric P default easy to select again and added Christmas as the sixth icon.
+• Restored the earlier detailed Peak Pro illustrations in app and widget headers without stretching them.
 
-The home-screen icon may take a moment to refresh after selection.
+Bluetooth command checks and device heating behavior are unchanged.

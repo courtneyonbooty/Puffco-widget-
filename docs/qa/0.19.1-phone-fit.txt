@@ -1,0 +1,14 @@
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name localCoord
+curves-collapsed viewport=964 child=964 lastContent=946 scrollY=0
+curves-keyframes viewport=964 child=1705 lastContent=1687 scrollY=741
+curves-keyframes-collapsed-with-focus viewport=964 child=964 lastContent=946 scrollY=0
+curves-options viewport=964 child=1924 lastContent=1906 scrollY=960
+curves-options-collapsed viewport=964 child=964 lastContent=946 scrollY=0
+curves-connected-prepared viewport=964 child=964 lastContent=946 scrollY=0
+curves-connected-needs-preparation viewport=964 child=1070 lastContent=1052 scrollY=106
+history-empty viewport=964 child=964 lastContent=788 scrollY=0
+history-populated viewport=964 child=4126 lastContent=4093 scrollY=3162
+history-cleared-at-bottom viewport=964 child=964 lastContent=788 scrollY=0
+history-month viewport=964 child=964 lastContent=788 scrollY=0
+PASS: 1453 native viewport, collapse/focus, empty/populated/cleared history and retained-action checks; no BLE
