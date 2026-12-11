@@ -1,3 +1,4 @@
+import struct
 import xml.etree.ElementTree as E
 from pathlib import Path
 m=E.parse('AndroidManifest.xml').getroot(); a='{http://schemas.android.com/apk/res/android}'
@@ -23,3 +24,31 @@ assert {r.get(a+'name') for r in receivers}=={'.PeakWidget','.PeakQuickWidget'}
 assert all(r.get(a+'exported')=='false' for r in receivers)
 assert all(r.find('meta-data[@'+a+'name="android.appwidget.provider"]') is not None for r in receivers)
 print('PASS: both widget receivers are private and declare provider metadata')
+
+aliases=app.findall('activity-alias')
+expected_icons={'.LauncherPure':'pure','.LauncherSpectrum':'spectrum','.LauncherThermal':'thermal','.LauncherSmokedGlass':'smoked_glass','.LauncherSplit':'split'}
+assert {x.get(a+'name') for x in aliases}==set(expected_icons)
+assert [x.get(a+'name') for x in aliases if x.get(a+'enabled')=='true']==['.LauncherSplit']
+main=app.find('activity[@'+a+'name=".MainActivity"]')
+assert main is not None and main.get(a+'enabled','true')=='true' and main.find('intent-filter') is None
+for alias in aliases:
+ assert alias.get(a+'targetActivity')=='.MainActivity' and alias.get(a+'exported')=='true'
+ assert alias.get(a+'label')=='Puffco+'
+ icon=expected_icons[alias.get(a+'name')]
+ assert alias.get(a+'icon')=='@mipmap/ic_launcher_'+icon
+ intent=alias.find('intent-filter')
+ assert intent.find('action').get(a+'name')=='android.intent.action.MAIN'
+ assert intent.find('category').get(a+'name')=='android.intent.category.LAUNCHER'
+ resource=E.parse('res/mipmap-anydpi-v26/ic_launcher_'+icon+'.xml').getroot()
+ assert resource.tag=='adaptive-icon'
+ for tag in ['foreground','monochrome']:
+  filename=resource.find(tag).get(a+'drawable').replace('@drawable/','')
+  inset=E.parse(Path('res/drawable')/(filename+'.xml')).getroot()
+  assert inset.tag=='inset' and inset.get(a+'inset')=='10%'
+  filename=inset.get(a+'drawable').replace('@drawable/','')
+  image=Path('res/drawable-nodpi')/(filename+'.png')
+  data=image.read_bytes()
+  assert data[:8]==b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',data[16:24])==(512,512)
+assert E.parse('res/mipmap-anydpi-v26/ic_launcher.xml').getroot().find('foreground').get(a+'drawable')=='@drawable/app_icon_split_foreground'
+assert app.find('activity[@'+a+'name=".AppIconPickerActivity"]').get(a+'exported')=='false'
+print('PASS: five adaptive launcher icons, monochrome layers, private picker and Split default')

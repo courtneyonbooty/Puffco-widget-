@@ -406,7 +406,8 @@ public final class MainActivity extends Activity {
     private void ensureUpdater(){if(updater!=null)return;updateStatus=text("",13,palette.secondary);updateCheck=button("Check for updates");updateInstall=button("Install downloaded update");updateProgress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);updateProgress.setIndeterminate(true);updateProgress.setVisibility(View.GONE);updater=new UpdateController(this,updateStatus,updateCheck,updateInstall,updateProgress);}
     private String settingsSection="";private Button connectionButton;private TextView cachedProfiles;
     private LinearLayout settingsCard;
-    private void settingsRow(LinearLayout root,String label,Runnable action){LinearLayout host=settingsCard!=null&&settingsCard.getParent()==root?settingsCard:root;Button b=button(label+"  ›");b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setTextSize(14);b.setPadding(dp(12),0,dp(12),0);b.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x22555555),new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT),null));if(host.getChildCount()>0)Ui.line(host,0);host.addView(b,new LinearLayout.LayoutParams(-1,dp(50)));b.setOnClickListener(v->action.run());}
+    private Button appIconSetting;
+    private Button settingsRow(LinearLayout root,String label,Runnable action){LinearLayout host=settingsCard!=null&&settingsCard.getParent()==root?settingsCard:root;Button b=button(label+"  ›");b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);b.setTextSize(14);b.setPadding(dp(12),0,dp(12),0);b.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(0x22555555),new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT),null));if(host.getChildCount()>0)Ui.line(host,0);host.addView(b,new LinearLayout.LayoutParams(-1,dp(50)));b.setOnClickListener(v->action.run());return b;}
     private void section(String page){settingsSection=page;LinearLayout body=(LinearLayout)pages[2].getChildAt(0);body.removeAllViews();buildSettings(body);pages[2].scrollTo(0,0);}
     private void settingsGroup(LinearLayout root,String name){add(root,text(name,16,palette.ink),14);settingsCard=Ui.column(this);settingsCard.setBackground(Ui.shape(this,palette.well,12,palette.line));settingsCard.setPadding(dp(2),dp(2),dp(2),dp(2));add(root,settingsCard,6);}
     private void buildSettings(LinearLayout linearLayout) {
@@ -442,6 +443,7 @@ public final class MainActivity extends Activity {
       if(settingsSection.equals("App updates")){ensureUpdater();for(View view:new View[]{updateStatus,updateProgress,updateCheck,updateInstall}){if(view.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)view.getParent()).removeView(view);add(linearLayout,view,10);}add(linearLayout,text("Version "+version(),13,palette.secondary),8);toggle(linearLayout,"Check updates on open",Store.prefs(this).getBoolean("auto_updates",true),12).setOnCheckedChangeListener((v,on)->Store.prefs(this).edit().putBoolean("auto_updates",on).apply());updater.resume();return;}
       settingsGroup(linearLayout,"Appearance");
       settingsRow(linearLayout,"App theme · "+ThemeLibrary.currentName(this),()->AppearanceGallery.show(this,false,()->{if(!appearanceSignature.equals(appearanceSignature()))recreate();}));
+      appIconSetting=settingsRow(linearLayout,"App icon · "+AppIcons.current(this).label,()->startActivity(new Intent(this,AppIconPickerActivity.class)));
       settingsRow(linearLayout,"Session effects",()->startActivity(new Intent(this,VisualSettingsActivity.class).putExtra("visual_page","effects")));
       settingsRow(linearLayout,"Circle style",()->startActivity(new Intent(this,LightingActivity.class).putExtra("circle_effects",true)));
       settingsRow(linearLayout,"Curve style · "+ThemeLibrary.STYLES[ThemeLibrary.style(this)],()->AppearanceGallery.show(this,true,()->section("")));
@@ -1226,6 +1228,7 @@ boolean pending=!s.pending.isEmpty(),ending=s.curveActive||SessionControl.end(s.
     @Override
     public void onResume() {
         super.onResume();
+        if (appIconSetting != null) appIconSetting.setText("App icon · " + AppIcons.current(this).label + "  ›");
         if (!this.appearanceSignature.equals(appearanceSignature())) {
             getWindow().getDecorView().setVisibility(4);
             recreate();

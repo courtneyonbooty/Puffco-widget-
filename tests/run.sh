@@ -51,6 +51,8 @@ java -cp build/test com.zeus.peakwidget.HapticLevelTest
 javac --release 8 -d build/test src/com/zeus/peakwidget/StartArm.java tests/StartArmTest.java
 java -cp build/test com.zeus.peakwidget.StartArmTest
 python3 tests/check_manifest.py
+javac --release 8 -d build/test src/com/zeus/peakwidget/AppIconSwitch.java tests/AppIconSwitchTest.java
+java -cp build/test com.zeus.peakwidget.AppIconSwitchTest
 python3 tests/check_design.py
 
 javac --release 8 -d build/test src/com/zeus/peakwidget/ColorMath.java src/com/zeus/peakwidget/ThemeSpec.java src/com/zeus/peakwidget/MotionSpec.java src/com/zeus/peakwidget/ButtonColors.java tests/ButtonColorsTest.java

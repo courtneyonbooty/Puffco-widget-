@@ -13,6 +13,7 @@ public final class PeakApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        AppIcons.restore(this);
         SmokeTexture.load(this);
         IntentFilter intentFilter = new IntentFilter();
         intentFilter.addAction("android.intent.action.SCREEN_ON");
