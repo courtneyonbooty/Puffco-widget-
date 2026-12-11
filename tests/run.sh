@@ -61,3 +61,10 @@ java -cp build/test com.zeus.peakwidget.PrepareVisibilityTest
 
 javac --release 8 -cp build/test -d build/test tests/LanternAnimationTest.java
 java -cp build/test com.zeus.peakwidget.LanternAnimationTest
+
+javac --release 8 -cp build/test -d build/test src/com/zeus/peakwidget/DeviceAppearancePolicy.java src/com/zeus/peakwidget/DevicePreviewFrame.java tests/DeviceAppearanceTest.java
+java -cp build/test com.zeus.peakwidget.DeviceAppearanceTest
+python3 scripts/check_device_assets.py
+javac --release 8 -cp build/test -d build/test tests/DeviceEffectFixtureTool.java
+java -cp build/test com.zeus.peakwidget.DeviceEffectFixtureTool > build/test/device-effect-fixtures.json
+cmp build/test/device-effect-fixtures.json shared/DeviceAppearanceKit/Sources/DeviceAppearanceKit/Resources/device-appearance/effect-fixtures.json

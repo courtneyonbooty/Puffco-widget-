@@ -1,33 +1,9 @@
 package com.zeus.peakwidget;
 import android.content.Context;
 import android.graphics.*;
-import java.util.Locale;
-/** Scalable, theme-aware device silhouettes; no guessed model while disconnected. */
+
+/** Edition art only from current identity/manual choice, never from a Bluetooth nickname. */
 final class DeviceGlyph {
- static Bitmap bitmap(Context c, Store.Snapshot s) {
-  int size=Ui.dp(c,32); Bitmap b=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
-  if(!DeviceLabel.identified(s.connected,s.device))return b;
-  Canvas canvas=new Canvas(b); canvas.scale(size/48f,size/48f);
-  Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
-  p.setColor(s.connected?Ui.colors(c).ink:Ui.colors(c).muted);canvas.drawCircle(24,24,22,p);
-  String name=s.connected&&s.device!=null?s.device.toLowerCase(Locale.ROOT):"";
-  Path path=new Path();
-  if(name.contains("proxy")) {
-   path.moveTo(28,23);path.lineTo(38,23);path.lineTo(38,33);path.cubicTo(38,41,27,41,27,33);path.lineTo(27,24);path.lineTo(28,23);
-   path.moveTo(27,32);path.cubicTo(20,33,17,21,8,23);path.quadTo(6,24,8,25);path.cubicTo(17,25,19,38,30,38);
-   path.moveTo(29,23);path.lineTo(29,20);path.lineTo(36,20);path.lineTo(36,23);
-   path.moveTo(32,20);path.lineTo(32,17);path.lineTo(35,17);path.lineTo(35,20);
-   path.moveTo(28,26);path.lineTo(37,26);
-  } else if(name.contains("peak")) {
-   path.moveTo(13,32);path.lineTo(21,8);path.lineTo(25,9);path.lineTo(28,28);
-   path.moveTo(13,32);path.quadTo(23,27,35,28);path.lineTo(33,39);path.quadTo(24,41,13,39);path.close();
-   path.moveTo(14,35);path.lineTo(34,30);
-   path.moveTo(29,28);path.lineTo(29,23);path.lineTo(35,23);path.lineTo(35,28);
-   path.moveTo(31,23);path.lineTo(31,20);path.lineTo(34,20);path.lineTo(34,23);
-   canvas.drawCircle(28,35,1.6f,p);
-  } else if(name.contains("pivot")) {
-   path.addRoundRect(19,8,29,40,3,3,Path.Direction.CW);path.moveTo(20,15);path.lineTo(28,15);
-  } else { return b; }
-  canvas.drawPath(path,p);return b;
- }
+    static Bitmap bitmap(Context c,Store.Snapshot snapshot){int size=Ui.dp(c,32);Bitmap b=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);if(!snapshot.connected)return b;Canvas canvas=new Canvas(b);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);ThemeSpec.Palette theme=Ui.colors(c);p.setColor(theme.bg);canvas.drawCircle(size/2f,size/2f,size*.49f,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Ui.dp(c,1));p.setColor(theme.line);canvas.drawCircle(size/2f,size/2f,size*.48f,p);p.setStyle(Paint.Style.FILL);
+        String edition=DeviceAppearance.edition(c,snapshot);if(!edition.equals("neutral")||snapshot.hardwareFamily.equals("peak_pro")){Bitmap icon=DeviceArt.bitmap(c,edition,true);p.setColorFilter(new PorterDuffColorFilter(theme.ink,PorterDuff.Mode.SRC_IN));float edge=Ui.dp(c,.65f);for(int dx=-1;dx<=1;dx++)for(int dy=-1;dy<=1;dy++)if(dx!=0||dy!=0)canvas.drawBitmap(icon,null,new RectF(dx*edge,dy*edge,size+dx*edge,size+dy*edge),p);p.setColorFilter(null);canvas.drawBitmap(icon,null,new RectF(0,0,size,size),p);}else{p.setColor(theme.ink);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Ui.dp(c,1.5f));RectF device=new RectF(size*.35f,size*.18f,size*.65f,size*.82f);canvas.drawRoundRect(device,size*.08f,size*.08f,p);canvas.drawCircle(size*.5f,size*.68f,size*.025f,p);}return b;}
 }

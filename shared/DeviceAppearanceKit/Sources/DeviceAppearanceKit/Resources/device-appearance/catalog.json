@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "canvas": [
+    512,
+    1024
+  ],
+  "editions": [
+    {
+      "id": "onyx",
+      "label": "Onyx",
+      "image": "peak_pro_onyx.png",
+      "icon": "icon_onyx.png",
+      "iconVector": "icon_onyx.svg",
+      "sha256": "3c89d287538d73a64a858aff1c649aa6ce974434fbfb8be65ef31e175410fc1b",
+      "glass": "standard"
+    },
+    {
+      "id": "white",
+      "label": "White",
+      "image": "peak_pro_white.png",
+      "icon": "icon_white.png",
+      "iconVector": "icon_white.svg",
+      "sha256": "86de31225899bb5604c1dfc9f009b032b98e6a8f71db63d652dd3fd36fbdf4cf",
+      "glass": "standard"
+    },
+    {
+      "id": "plasma",
+      "label": "Plasma",
+      "image": "peak_pro_plasma.png",
+      "icon": "icon_plasma.png",
+      "iconVector": "icon_plasma.svg",
+      "sha256": "e2ab8bf292f4f7271133a96dd4500634a891a5e9556988f0555ac4bfd714bdb1",
+      "glass": "standard"
+    },
+    {
+      "id": "glacier",
+      "label": "Glacier",
+      "image": "peak_pro_glacier.png",
+      "icon": "icon_glacier.png",
+      "iconVector": "icon_glacier.svg",
+      "sha256": "c3e4d4c0a10ebe8a74412e41bd20aafce8430eede191e3f5cdd178ec3cedc28e",
+      "glass": "sculpted"
+    }
+  ],
+  "neutral": {
+    "id": "neutral",
+    "label": "Neutral Peak Pro",
+    "image": "neutral.png",
+    "icon": "icon_neutral.png",
+    "iconVector": "icon_neutral.svg"
+  },
+  "hardwareEditionRules": [],
+  "hardwareEvidence": {
+    "modelPath": "/p/sys/hw/mdcd",
+    "encoding": "uint32le",
+    "editionDetection": "unverified",
+    "reason": "Model codes are not unique to a physical finish. No verified edition mapping is enabled."
+  },
+  "layers": {
+    "standardGlass": "M239,562 C243,521 262,443 279,361 C292,292 302,213 310,102 C312,89 337,89 341,102 C342,217 357,321 373,415 C383,473 393,545 396,605 Z",
+    "sculptedGlass": "M234,561 C241,519 265,458 261,412 C256,382 283,368 274,345 C268,324 292,305 283,282 C278,262 298,237 299,218 C302,182 309,132 311,101 C314,89 338,89 342,103 C343,146 347,185 355,218 C369,241 357,264 369,285 C382,307 367,330 380,356 C393,385 379,414 390,447 C399,489 398,550 400,603 Z",
+    "baseIllumination": "M103,927 C172,941 339,946 425,926 L423,938 C344,954 175,949 106,940 Z",
+    "glassReflectionOpacity": 0.62,
+    "glassEmissionOpacity": 0.46,
+    "baseEmissionOpacity": 0.8
+  },
+  "effectContract": {
+    "customStepMs": 250,
+    "customSpeedMultipliers": [
+      0.6,
+      1,
+      1.5
+    ],
+    "nativeBreathingPeriodMs": 5200,
+    "nativeCirclingPeriodMs": 5200,
+    "nativeTiming": "illustrative; firmware phase and period are not reported",
+    "stealth": "hide all emitted-light layers; retain original unlit illustration",
+    "zones": "glass transmission and base diffuser are rendered regions, not independently addressable LED commands"
+  }
+}

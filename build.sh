@@ -8,7 +8,11 @@ PEAK_VERSION=$(python3 -c 'import xml.etree.ElementTree as E; print(E.parse("And
 mkdir -p build/classes build/dex dist
 rm -rf build/classes/* build/dex/*
 "$SDK_TOOLS/aapt2" compile --dir res -o build/resources.zip
-"$SDK_TOOLS/aapt2" link -o build/base.apk -I "$ANDROID_JAR" --manifest AndroidManifest.xml --java build/generated --min-sdk-version 31 --target-sdk-version 35 -A assets build/resources.zip
+rm -rf build/app-assets
+mkdir -p build/app-assets
+cp -R assets/. build/app-assets/
+cp -R shared/DeviceAppearanceKit/Sources/DeviceAppearanceKit/Resources/device-appearance build/app-assets/
+"$SDK_TOOLS/aapt2" link -o build/base.apk -I "$ANDROID_JAR" --manifest AndroidManifest.xml --java build/generated --min-sdk-version 31 --target-sdk-version 35 -A build/app-assets build/resources.zip
 find src build/generated -name '*.java' -print > build/sources.txt
 sha256sum -c vendor/SHA256SUMS
 javac --release 8 -cp "$ANDROID_JAR:vendor/zxing-core-3.5.4.jar" -d build/classes @build/sources.txt

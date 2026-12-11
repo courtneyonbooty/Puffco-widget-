@@ -34,7 +34,7 @@ import java.util.function.Predicate;
 public final class LightingActivity extends Activity {
     private SeekBar globalBrightness;
     private Spinner effectSpinner;
-    private DeviceEffectPreview effectPreview;
+    private DeviceEffectPreview effectPreview;private Spinner previewSpeed;private TextView appearanceSource;private Button appearanceChoice;
     private boolean pendingMusic;
     private int pendingMusicColor,pendingMusicTimer=600;
     private static final int AUDIO_PERMISSION=94,PLAYBACK_CONSENT=95;
@@ -156,6 +156,7 @@ public final class LightingActivity extends Activity {
             return;
         }
         Store.Snapshot snapshot = PeakService.snapshot(this);
+        if(effectPreview!=null){effectPreview.sync(snapshot);if(appearanceSource!=null)appearanceSource.setText(snapshot.connected?DeviceAppearance.source(this,snapshot):"Local preview · no device connected");if(appearanceChoice!=null)appearanceChoice.setText(snapshot.connected?"Device appearance":"Local preview appearance");}
         boolean z = snapshot.readable() && !snapshot.busy && snapshot.pending.isEmpty() && !snapshot.stealthRequested && snapshot.stealth==0 && Protocol.idle(snapshot.state);
         this.applyLight.setEnabled(z&&!pendingMusic);if(brightnessApply!=null)brightnessApply.setEnabled(z);if(connectLight!=null){connectLight.setVisibility(snapshot.connected?View.GONE:View.VISIBLE);connectLight.setText(snapshot.busy?"Connecting…":"Connect");connectLight.setEnabled(!snapshot.busy&&snapshot.pending.isEmpty());}
         this.offLight.setEnabled(z);
@@ -263,8 +264,12 @@ public final class LightingActivity extends Activity {
         spinner.setSelection(Math.max(0, Math.min(DeviceEffects.IDS.length-1, Store.prefs(this).getInt("device_light_effect", 0))));
         Ui.add(linearLayoutColumn, spinner, 8);
         effectPreview=new DeviceEffectPreview(this);linearLayoutColumn.addView(effectPreview,new LinearLayout.LayoutParams(-1,Ui.dp(this,260)));
+        appearanceSource=Ui.text(this,"Local preview",13,paletteColors.secondary);Ui.add(linearLayoutColumn,appearanceSource,8);
+        appearanceChoice=Ui.button(this,"Device appearance",false);Ui.add(linearLayoutColumn,appearanceChoice,8);appearanceChoice.setOnClickListener(v->{Store.Snapshot connected=PeakService.snapshot(this);if(connected.connected){DeviceAppearance.show(this,()->renderDevice());}else{new AppDialog.Builder(this).setTitle("Local preview appearance").setItems(DeviceAppearancePolicy.LABELS,(dialog,which)->{effectPreview.localEdition(DeviceAppearancePolicy.IDS[which]);}).setNegativeButton("Close",null).show();}});
+        android.widget.Switch localStealth=Ui.switchControl(this);localStealth.setText("Stealth preview · lights off");Ui.add(linearLayoutColumn,localStealth,8);localStealth.setOnCheckedChangeListener((toggleView,on)->effectPreview.stealth(on));
+        Ui.add(linearLayoutColumn,Ui.text(this,"Speed",15,paletteColors.ink),12);previewSpeed=Ui.spinner(this,"Preview speed",new String[]{"Slow","Normal","Fast"});previewSpeed.setSelection(Math.max(0,Math.min(2,Store.prefs(this).getInt("device_party_speed",1))));Ui.add(linearLayoutColumn,previewSpeed,6);previewSpeed.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> p,View view,int index,long id){effectPreview.speed(index);}public void onNothingSelected(android.widget.AdapterView<?> p){}});
         TextView effectDetails=Ui.text(this,"",14,paletteColors.secondary);Ui.add(linearLayoutColumn,effectDetails,8);
-        spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){int mode=DeviceEffects.idAt(position);int color;try{color=Color.parseColor(editText.getText().toString().trim());}catch(Exception ignored){color=0xffb347;}effectPreview.select(mode,color);effectDetails.setText(DeviceEffects.custom(mode)?DeviceEffects.DETAILS[mode-DeviceEffects.FIRST]+" · connected app required":"Native lantern effect");if(applyLight!=null)applyLight.setText(mode==DeviceEffects.MUSIC?"Start music lighting":"Apply device lighting");}public void onNothingSelected(android.widget.AdapterView<?> parent){}});
+        spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){int mode=DeviceEffects.idAt(position);int color;try{color=Color.parseColor(editText.getText().toString().trim());}catch(Exception ignored){color=0xffb347;}effectPreview.select(mode,color);if(previewSpeed!=null)previewSpeed.setEnabled(DeviceEffects.custom(mode)||mode==101);effectDetails.setText(DeviceEffects.custom(mode)?DeviceEffects.DETAILS[mode-DeviceEffects.FIRST]+" · connected app required":"Native lantern effect · preview timing is illustrative");if(applyLight!=null)applyLight.setText(mode==DeviceEffects.MUSIC?"Start music lighting":"Apply device lighting");}public void onNothingSelected(android.widget.AdapterView<?> parent){}});
         editText.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){try{effectPreview.select(DeviceEffects.idAt(spinner.getSelectedItemPosition()),Color.parseColor(s.toString().trim()));}catch(IllegalArgumentException ignored){}}public void afterTextChanged(android.text.Editable e){}});
         Ui.add(linearLayoutColumn, Ui.text(this, "Sleep timer", 16, paletteColors.ink), 20);
         this.sleepTimer=Ui.spinner(this,"Sleep timer",new String[]{"1 minute", "5 minutes", "10 minutes", "30 minutes", "60 minutes"});
@@ -292,8 +297,8 @@ public final class LightingActivity extends Activity {
         Ui.add(linearLayoutColumn, Ui.text(this, "12 connected-app presets include Lightning, Rainbow Flow, Aurora and music-reactive lighting. Choose a mode above and tap Apply.", 13, paletteColors.secondary), 20);
         final SeekBar seekBar = new SeekBar(this);
         seekBar.setMax(255);
-        seekBar.setProgress(Store.prefs(this).getInt("device_brightness_cap",128));this.globalBrightness=seekBar;effectPreview.brightness(seekBar.getProgress());seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean user){effectPreview.brightness(n);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){Store.prefs(LightingActivity.this).edit().putInt("device_brightness_cap",b.getProgress()).apply();}});
-        Ui.add(linearLayoutColumn, Ui.text(this, "Global LED brightness", 16, paletteColors.ink), 20);
+        seekBar.setProgress(Store.prefs(this).getInt("device_brightness_cap",128));this.globalBrightness=seekBar;effectPreview.brightness(seekBar.getProgress());seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int n,boolean user){effectPreview.brightness(n);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
+        Ui.add(linearLayoutColumn, Ui.text(this, "Lighting brightness", 16, paletteColors.ink), 20);
         Ui.add(linearLayoutColumn, seekBar, 8);
         Button button3 = Ui.button(this, "Apply brightness to all LEDs", false);brightnessApply=button3;
         Ui.add(linearLayoutColumn, button3, 8);
@@ -303,7 +308,7 @@ public final class LightingActivity extends Activity {
                 LightingActivity.this.m77lambda$showDevice$5$comzeuspeakwidgetLightingActivity(seekBar, view);
             }
         });
-        Ui.add(linearLayoutColumn, Ui.text(this, "Apply uses all four light regions: base, middle, glass and logo. The brightness cap still limits the effect. The Peak Pro illustration shows the colour and motion; the exact light spread depends on your device and glass.", 13, paletteColors.secondary), 16);
+        Ui.add(linearLayoutColumn, Ui.text(this, "The illustration keeps the device finish separate from simulated glass and base light. These are preview regions, not individual LED controls. Colour, brightness, speed and Stealth previews send no device commands. Apply is separate; actual light spread and native timing depend on the device.", 13, paletteColors.secondary), 16);
         renderDevice();
     }
 
@@ -457,7 +462,7 @@ public final class LightingActivity extends Activity {
             return;
         }
         int selectedItemPosition = spinner.getSelectedItemPosition();
-        Store.prefs(this).edit().putString("device_light_color", strTrim).putInt("device_light_effect", selectedItemPosition).putInt("device_light_timer", this.sleepTimer.getSelectedItemPosition()).apply();
+        Store.prefs(this).edit().putInt("device_brightness_cap",globalBrightness.getProgress()).putInt("device_party_speed",previewSpeed.getSelectedItemPosition()).putString("device_light_color", strTrim).putInt("device_light_effect", selectedItemPosition).putInt("device_light_timer", this.sleepTimer.getSelectedItemPosition()).apply();
         int effect=DeviceEffects.idAt(selectedItemPosition);
         if(effect==DeviceEffects.MUSIC)requestMusic(Color.parseColor(strTrim),new int[]{60,300,600,1800,3600}[sleepTimer.getSelectedItemPosition()]);
         else sendLight("light_apply",Color.parseColor(strTrim),effect);

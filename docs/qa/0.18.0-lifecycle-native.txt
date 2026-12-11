@@ -1,0 +1,5 @@
+mCurrentFocus=Window{15a1e31 u0 com.android.launcher3/com.android.launcher3.uioverrides.QuickstepLauncher}
+Performing Streamed Install
+Success
+PASS: 5 production edition/layer, all-theme, manual-isolation, disconnected-header and actual-page checks; fixture metadata, no BLE
+

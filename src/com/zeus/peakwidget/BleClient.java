@@ -42,6 +42,7 @@ final class BleClient {
    if(f!=null&&incoming==responseSeq){try{f.complete(Protocol.reply(value,incoming));}catch(Exception e){f.completeExceptionally(e);}}
   }
  };
+ String liveAddress(){BluetoothGatt current=gatt;return current==null||closing?"":current.getDevice().getAddress();}
  String liveDeviceName(){
   try{BluetoothGattService service=gatt.getService(UUID.fromString("00001800-0000-1000-8000-00805f9b34fb"));if(service==null)return "";BluetoothGattCharacteristic name=service.getCharacteristic(UUID.fromString("00002a00-0000-1000-8000-00805f9b34fb"));if(name==null)return "";CompletableFuture<byte[]> read=new CompletableFuture<>();identityRead=read;if(!gatt.readCharacteristic(name))return "";return ConnectionIndicator.cleanName(Protocol.name(read.get(4,TimeUnit.SECONDS)));}catch(Exception e){return "";}finally{identityRead=null;}
  }

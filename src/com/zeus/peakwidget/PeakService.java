@@ -142,6 +142,9 @@ public final class PeakService extends Service {
         this.state.connected = true;
         this.state.status = "Connected";
         this.state.device = this.ble.liveDeviceName();
+        this.state.deviceAddress=this.ble.liveAddress();
+        try{this.state.modelCode=DeviceAppearancePolicy.modelCode(this.ble.read("/p/sys/hw/mdcd"));}catch(Exception unsupported){this.state.modelCode=-1;}
+        this.state.hardwareFamily=DeviceAppearancePolicy.family(this.state.modelCode);
         readProfiles();
         poll();
         if (!this.endQueued.get()) {
@@ -777,7 +780,8 @@ public final class PeakService extends Service {
         snapshot.busy = this.state.busy || !initialized&&CONNECT.equals(state.pending);
         snapshot.status = !initialized&&CONNECT.equals(state.pending)?"Connecting…":this.state.status;
         snapshot.message = this.state.message;
-        snapshot.device = this.state.device;
+        snapshot.device = snapshot.connected?this.state.device:"";
+        snapshot.deviceAddress=snapshot.connected?this.state.deviceAddress:"";snapshot.modelCode=snapshot.connected?this.state.modelCode:-1;snapshot.hardwareFamily=snapshot.connected?this.state.hardwareFamily:"unknown";
         snapshot.state = this.state.state;
         snapshot.battery = this.state.battery;
         snapshot.selected = this.state.selected;
@@ -806,7 +810,7 @@ public final class PeakService extends Service {
     }
 
     private void readProfiles() throws Exception {
-        this.state.device=DeviceNames.connected(this,Store.prefs(this).getString("address",""));
+        this.state.device=DeviceNames.connected(this,this.state.deviceAddress);
         this.state.busy = true;
         publish();
         for (int i = 0; i < 4 && !this.endQueued.get(); i++) {
@@ -894,7 +898,7 @@ public final class PeakService extends Service {
             this.ble.close();
             this.ble = null;
         }
-        this.state.connected = false;
+        this.state.connected = false;this.state.device="";this.state.deviceAddress="";this.state.modelCode=-1;this.state.hardwareFamily="unknown";
         this.state.busy = false;
         this.state.seen = 0L;
         this.state.temp = Float.NaN;
@@ -1100,7 +1104,7 @@ public final class PeakService extends Service {
             this.ble.close();
             this.ble = null;
         }
-        this.state.connected = false;
+        this.state.connected = false;this.state.device="";this.state.deviceAddress="";this.state.modelCode=-1;this.state.hardwareFamily="unknown";
         this.state.busy = false;
         this.state.status = "Disconnected";
         this.state.message = str;
