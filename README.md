@@ -1,8 +1,12 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.19.1. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.19.2. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.19.1.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.19.2.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+
+## Bluetooth read recovery (0.19.2)
+
+Optional timer, battery and appearance read failures no longer close a healthy Bluetooth transport. A failed essential read gets one read-only retry in place; repeated failures and actual GATT disconnects still recover. Correlated Lorax replies confirm requests without waiting for an unrelated Android write callback. Profile refreshes retain the live device name. Custom curves still require their device clock and heater-target readings and stop on a failed control cycle. Settings → Diagnostics → Export local status includes a bounded local connection journal. [Implementation and validation](docs/0.19.2-connection-recovery.md).
 
 ## Control stability and page fitting (0.19.1)
 

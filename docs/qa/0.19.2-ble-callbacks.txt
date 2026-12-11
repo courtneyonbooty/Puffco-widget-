@@ -1,0 +1,2 @@
+Android API 31 emulator; production callbacks injected without a radio or peripheral.
+PASS: 13 production Android callback correlation, delayed-write and real-drop handler checks; synthetic callbacks, no BLE

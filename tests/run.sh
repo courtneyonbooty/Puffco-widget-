@@ -73,3 +73,6 @@ cmp build/test/device-effect-fixtures.json shared/DeviceAppearanceKit/Sources/De
 
 javac --release 8 -cp build/test -d build/test src/com/zeus/peakwidget/SessionPresentation.java tests/SessionPresentationTest.java
 java -cp build/test com.zeus.peakwidget.SessionPresentationTest
+
+javac --release 8 -cp build/test -d build/test src/com/zeus/peakwidget/LoraxReplies.java src/com/zeus/peakwidget/PollHealth.java src/com/zeus/peakwidget/SessionRead.java tests/ConnectionRecoveryTest.java
+java -cp build/test com.zeus.peakwidget.ConnectionRecoveryTest

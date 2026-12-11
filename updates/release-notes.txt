@@ -1,10 +1,9 @@
-Puffco+ 0.19.1
+Puffco+ 0.19.2
 
-• Fixed Control redraws that could look like a disconnect during a running session. Briefly delayed observations are labelled; real disconnects still clear live data immediately.
-• Kept only the temperature inside the Control circle and moved the countdown into a small pill below it.
-• Tightened Curves, removed empty overscroll and fixed larger-text action sizing. Show measured temperature line is under Curve options.
-• Removed How sessions are counted from history. Export/Clear are under More.
-• Made the geometric P default easy to select again and added Christmas as the sixth icon.
-• Restored the earlier detailed Peak Pro illustrations in app and widget headers without stretching them.
+• Fixed reconnects triggered by optional battery, timer or appearance read failures during a session.
+• Retry one failed essential read on the same Bluetooth connection before recovery. Genuine Bluetooth drops still reconnect.
+• Accept a valid matching device reply without waiting for a separate Android write callback. Missing or rejected device replies still fail.
+• Keep the live device name during profile refreshes.
+• Added a small local connection journal to Settings → Diagnostics → Export local status.
 
-Bluetooth command checks and device heating behavior are unchanged.
+Custom curves still stop if required readings or heater confirmation fail. Start, End and target writes are never automatically replayed. No physical Peak Pro was available for validation.

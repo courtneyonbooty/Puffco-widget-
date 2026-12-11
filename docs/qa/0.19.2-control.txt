@@ -1,0 +1,4 @@
+PASS: 132 native Control view-retention, delayed-reading, phase, command-state and real-disconnect regressions; no BLE
+
+  mCurrentFocus=null
+  mFocusedApp=null

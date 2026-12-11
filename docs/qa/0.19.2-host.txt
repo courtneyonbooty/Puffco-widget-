@@ -1,0 +1,54 @@
+Note: src/com/zeus/peakwidget/SessionTrace.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+PASS: all four first-frame smoke textures exactly match the live field
+PASS: 8 display cadence, work-time and missed-frame checks
+PASS: 17 motion phase, lifecycle, speed and organic smoke checks
+PASS: 61 draft, smoke lifecycle and motion timing checks
+PASS: 13 shared duration, Boost, override, curve warm-up and missing-reading checks
+PASS: 165 Stealth precedence, bounded reconnect recovery, failure-at-each-write, stale session, missing backup and no redundant write checks
+PASS: 10 selected-profile reload, cancelled-start and stale-override checks
+PASS: 87 bounded program assembly, offset and activity interruption checks
+PASS: 7 read-only lighting format and no-unverified-write checks
+PASS: 13581 Thermal Flow mapping, peak, lifecycle, capability and queue assertions
+PASS: 8 bounded runtime CBOR lighting fixtures
+PASS: 772 device timelines, bounded CBOR patches, preemption and playback-envelope checks
+PASS: 10 shorter-program framing, strict output, malformed/wrong-colour rejection and diagnostic checks
+PASS: 68 bounded Lantern readback, real mismatch, preemption and effective-palette checks
+PASS: 131 missing-template recovery, four-profile search, Solid fallback and connection-scoped cache checks
+PASS: 308 structured lantern, rollback and continuous fade checks
+PASS: 22 device label checks
+PASS: 40 protocol checks
+PASS: 24 session safety gate checks
+PASS: 28 update policy checks
+PASS: 5053 eight-family, aspect-ratio, intermediate-resize and font policy checks
+PASS: theme choices and palette roles
+PASS: favourite cap, legacy migration, order and single-control state transitions
+PASS: 51 measured progress, light metadata, encoding and accent-contrast checks
+PASS: profile save/readback, lost-ack rollback and End preemption fixtures
+PASS: 141 monotonic, bounded, reversal, stale/resume and long-clock motion checks
+PASS: 18 idle timing, activity reset, fresh-final-state and no-active-disconnect checks
+PASS: 67 device-light encoding, whitelist, activation, rollback and End-preemption checks
+PASS: 14 automatic profile refresh cadence, selection, active/busy and reset checks
+PASS: 2977 curve, wire and actual-trace checks
+PASS: 13 curve-favourite offline, preparation, pending and execution guards
+PASS: 15883 exact-preset, interpolation, precision, identity and editing checks
+PASS: 26 observed-session, duplicate, retention and connection-state checks
+PASS: 5 local-midnight, DST and partial-session day grouping checks
+PASS: 5 widget id merge checks
+PASS: 16 vibration level migration, ordering and range checks
+PASS: 15 widget two-tap Start window checks
+PASS: manifest permission and component checks
+PASS: both widget receivers are private and declare provider metadata
+PASS: six adaptive launcher icons, monochrome layers, private picker and Split default
+PASS: all 36 icon transitions, idempotence, failure rollback and launcher availability
+PASS: 56 neutral-theme contrast, favourite tiles and single-control checks
+PASS: direct widget Start/End, selected-slot binding and immutable intents
+PASS: unavailable connected profile tiles do not open an app activity
+PASS: optional widget Start arming preserves direct controls and immutable intents
+PASS: 381 static/animated button colour, role and text contrast checks
+PASS: 10 connected/stale/loading/pending/prepared curve action checks
+PASS: 2293 Solid-based animation, four-region brightness, rollback, half-float and circling checks
+PASS: 2824 device identity, manual appearance isolation and real-effect preview checks
+PASS: 24 approved-original, RGBA, dimensions, sculpted-glass, shared-identifier and local-renderer checks
+PASS: 26 bounded session presentation and unchanged command freshness checks
+PASS: 122 Bluetooth reply, timeout, optional-read and connection-recovery fault checks; no hardware
