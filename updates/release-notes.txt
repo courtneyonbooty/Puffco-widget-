@@ -1,11 +1,7 @@
-Puffco+ 0.18.0
+Puffco+ 0.18.1
 
-• Replaced the simplified lighting model with your approved Onyx, White, Plasma and sculpted-glass Glacier illustrations.
-• Added matching small Control/widget icons and a neutral Peak Pro option.
-• Added per-device Device appearance choices, explicitly labelled user-selected. Unknown editions are never guessed from names, lights or old connections.
-• Removed live device identity from disconnected headers and isolated each device's saved appearance.
-• Separated physical finish, glass/reflections and simulated glass/base illumination. Stealth hides emitted light without hiding the device.
-• Kept preview colour, brightness, speed and Stealth local until an explicit Apply action.
-• Shared identical assets, edition IDs and effect fixtures with an iOS Swift component; this is not a complete iOS app.
+• Removed the Details section from the curve editor. Curve notes remain in Rename / notes, and active Thermal Flow information stays with the session controls.
+• Settings now shows the current theme beside App theme, matching the Curve style row. Static palettes, animated themes and Dark/Light/System selections are supported.
+• Onyx is now the default local lighting-preview illustration on Android and in the shared iOS component. Explicit device appearance choices take priority.
 
-Edition auto-detection remains disabled pending reliable hardware evidence. Physical lighting and optical spread still need device confirmation.
+The Onyx example does not identify the connected device's finish. Unknown connected-device headers remain neutral.

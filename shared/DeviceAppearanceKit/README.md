@@ -17,3 +17,7 @@ Run `swift test --package-path shared/DeviceAppearanceKit` on a Swift 5.9+ host.
 ## Detection status
 
 No automatic edition mapping is enabled. The inspected primary PuffcoBLE implementation reads `/p/sys/hw/mdcd`; its own catalog assigns model code 13 to Onyx and Desert. It provides no verified Plasma/Glacier mapping. Device names are user editable. Accordingly all unverified editions resolve to neutral until explicitly selected by the user. New hardware rules require actual source/firmware evidence and physical verification, not a guessed lookup entry.
+
+## Local preview default (0.18.1)
+
+The shared catalog selects Onyx as the default local example. DevicePreviewAppearanceState uses that example until there is an explicit device-scoped selection. DeviceAppearanceSelection.resolve still returns neutral for unknown hardware headers. An explicitly selected Neutral option takes priority over the Onyx example. The default never saves a finish or establishes hardware identity.

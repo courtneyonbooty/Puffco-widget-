@@ -76,5 +76,6 @@
     "nativeTiming": "illustrative; firmware phase and period are not reported",
     "stealth": "hide all emitted-light layers; retain original unlit illustration",
     "zones": "glass transmission and base diffuser are rendered regions, not independently addressable LED commands"
-  }
+  },
+  "previewDefaultEdition": "onyx"
 }

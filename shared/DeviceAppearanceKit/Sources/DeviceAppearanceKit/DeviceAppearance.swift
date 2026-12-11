@@ -53,16 +53,17 @@ public struct DeviceArtCatalog {
     }
     public enum CatalogError: Error { case invalid }
     public func resource(_ filename: String) -> URL? { Bundle.module.url(forResource: filename, withExtension: nil, subdirectory: "device-appearance") }
+    public var previewDefault: PeakProEdition { (root["previewDefaultEdition"] as? String).flatMap(PeakProEdition.init(rawValue:)) ?? .onyx }
     public func path(_ name: String) -> String { (root["layers"] as? [String: Any])?[name] as? String ?? "" }
 }
 
 /// Keeps an explicitly labelled offline example, but never carries A's finish into B's connection.
 public struct DevicePreviewAppearanceState {
-    public private(set) var edition: PeakProEdition = .neutral
+    public private(set) var edition: PeakProEdition = .onyx
     public private(set) var currentIdentifier: UUID?
-    public init() {}
+    public init() { edition = (try? DeviceArtCatalog().previewDefault) ?? .onyx }
     public mutating func update(_ identity: DeviceAppearanceIdentity, defaults: UserDefaults = .standard) {
-        if identity.connected { edition = DeviceAppearanceSelection.resolve(identity, defaults: defaults); currentIdentifier = identity.peripheralIdentifier }
+        if identity.connected { if let key = identity.storageKey, defaults.string(forKey: key) != nil { edition = DeviceAppearanceSelection.resolve(identity, defaults: defaults) } else { edition = (try? DeviceArtCatalog().previewDefault) ?? .onyx }; currentIdentifier = identity.peripheralIdentifier }
         else { currentIdentifier = nil }
     }
     public mutating func selectLocal(_ edition: PeakProEdition, connected: Bool) { if !connected { self.edition = edition } }
