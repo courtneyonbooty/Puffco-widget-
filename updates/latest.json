@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 37,
-  "versionName": "0.19.1",
+  "versionCode": 38,
+  "versionName": "0.19.2",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.19.1.apk",
-  "sha256": "83cb29eac01e1b631ddcad50346cf7e1d6cc5d1dc3987b60eb52f1991d7e959d",
-  "sizeBytes": 3243579,
-  "releaseNotes": "Puffco+ 0.19.1\n\n\u2022 Fixed Control redraws that could look like a disconnect during a running session. Briefly delayed observations are labelled; real disconnects still clear live data immediately.\n\u2022 Kept only the temperature inside the Control circle and moved the countdown into a small pill below it.\n\u2022 Tightened Curves, removed empty overscroll and fixed larger-text action sizing. Show measured temperature line is under Curve options.\n\u2022 Removed How sessions are counted from history. Export/Clear are under More.\n\u2022 Made the geometric P default easy to select again and added Christmas as the sixth icon.\n\u2022 Restored the earlier detailed Peak Pro illustrations in app and widget headers without stretching them.\n\nBluetooth command checks and device heating behavior are unchanged.",
-  "publishedAt": "2026-12-11T16:02:05.419668+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.19.2.apk",
+  "sha256": "4b8fbfccabb978c3e3c07671043e4e6a7183e3734320208daaeb8c5086e87ad7",
+  "sizeBytes": 3247675,
+  "releaseNotes": "Puffco+ 0.19.2\n\n\u2022 Fixed reconnects triggered by optional battery, timer or appearance read failures during a session.\n\u2022 Retry one failed essential read on the same Bluetooth connection before recovery. Genuine Bluetooth drops still reconnect.\n\u2022 Accept a valid matching device reply without waiting for a separate Android write callback. Missing or rejected device replies still fail.\n\u2022 Keep the live device name during profile refreshes.\n\u2022 Added a small local connection journal to Settings \u2192 Diagnostics \u2192 Export local status.\n\nCustom curves still stop if required readings or heater confirmation fail. Start, End and target writes are never automatically replayed. No physical Peak Pro was available for validation.",
+  "publishedAt": "2026-12-11T18:08:35.899609+00:00"
 }

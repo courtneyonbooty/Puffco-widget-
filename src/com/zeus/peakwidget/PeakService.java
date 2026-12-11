@@ -92,7 +92,22 @@ public final class PeakService extends Service {
     private final AtomicBoolean configQueued = new AtomicBoolean();
     private final IdlePolicy idlePolicy = new IdlePolicy();
     private final ProfileSyncPolicy profileSync = new ProfileSyncPolicy();
+    private final PollHealth pollHealth = new PollHealth();
+    private final java.util.LinkedHashMap<String,Long> connectionEventTimes=new java.util.LinkedHashMap<>();
     private int traceState = -1;
+
+    private void connectionEvent(String event,String stage,Throwable failure){
+        try{
+            String error="";if(failure!=null){Throwable root=failure;for(int i=0;i<8;i++){if(root instanceof SessionRead.Failure)stage=((SessionRead.Failure)root).field;if(root.getCause()==null)break;root=root.getCause();}error=root.getClass().getSimpleName();}
+            int status=ble==null?-1:ble.lastGattStatus();String key=event+":"+stage+":"+error+":"+status;long now=SystemClock.elapsedRealtime();
+            Long last=connectionEventTimes.get(key);if(last!=null&&now>=last&&now-last<5000)return;
+            if(connectionEventTimes.size()>=64)connectionEventTimes.remove(connectionEventTimes.keySet().iterator().next());connectionEventTimes.put(key,now);
+            JSONObject entry=new JSONObject();entry.put("at",System.currentTimeMillis());entry.put("event",event);entry.put("stage",stage);entry.put("error",error);entry.put("gattStatus",status);entry.put("state",state.state);entry.put("curveActive",curve!=null&&curve.active);
+            JSONArray old=new JSONArray(Store.prefs(this).getString("connection_events","[]")),events=new JSONArray();
+            for(int i=Math.max(0,old.length()-59);i<old.length();i++)events.put(old.get(i));events.put(entry);
+            Store.prefs(this).edit().putString("connection_events",events.toString()).apply();
+        }catch(Exception ignored){}
+    }
 
     private String backupKey() {
         return "profile_backup_" + Store.prefs(this).getString("address", "");
@@ -121,6 +136,7 @@ public final class PeakService extends Service {
         }
         this.idlePolicy.reset();
         this.profileSync.reset();
+        this.pollHealth.success();
         this.nextSlow = 0L;
         this.state = Store.cached(this);
         thermal=new ThermalBridge(this,worker,this::publish);thermalPreferences=(prefs,key)->{if(key!=null&&(key.startsWith("thermal_")||key.equals("device_brightness_cap")))try{worker.execute(this::publish);}catch(java.util.concurrent.RejectedExecutionException ignored){}};Store.prefs(this).registerOnSharedPreferenceChangeListener(thermalPreferences);
@@ -143,6 +159,7 @@ public final class PeakService extends Service {
         this.state.status = "Connected";
         this.state.device = this.ble.liveDeviceName();
         this.state.deviceAddress=this.ble.liveAddress();
+        if(this.state.device.isEmpty())this.state.device=DeviceNames.connected(this,this.state.deviceAddress);
         try{this.state.modelCode=DeviceAppearancePolicy.modelCode(this.ble.read("/p/sys/hw/mdcd"));}catch(Exception unsupported){this.state.modelCode=-1;}
         this.state.hardwareFamily=DeviceAppearancePolicy.family(this.state.modelCode);
         readProfiles();
@@ -157,6 +174,7 @@ public final class PeakService extends Service {
         publish();
         this.retries = 0;
         this.retryScheduled = false;
+        connectionEvent("connected","setup",null);
         schedulePoll();
     }
 
@@ -620,101 +638,45 @@ public final class PeakService extends Service {
     }
 
     public void poll() throws Exception {
-        float fSeconds;
-        float fSeconds2;
         requireConnection();
-        long jElapsedRealtime = SystemClock.elapsedRealtime();
-        int iU8 = Protocol.u8(this.ble.read(Protocol.STATE));
-        float fTemperature = Protocol.temperature(this.ble.read(Protocol.TEMP));
-        int iU82 = Protocol.u8(this.ble.read(Protocol.PROFILE));
-        if (iU82 < 0 || iU82 > 3) {
-            throw new IllegalStateException("Unsupported profile index");
+        final BleClient client=this.ble;
+        SessionRead.Io io=new SessionRead.Io(){
+            public byte[] read(String path,long timeoutMs)throws Exception{return client.read(path,timeoutMs);}
+            public long now(){return SystemClock.elapsedRealtime();}
+            public boolean connected(){return client==ble&&client.connected()&&state.connected&&!stopping;}
+        };
+        SessionRead.Core observation=SessionRead.core(io,this.curve!=null&&this.curve.active);
+        int previousState=this.state.state,previousSlot=this.state.selected;
+        boolean color=Protocol.active(observation.state)&&(!Protocol.active(previousState)||previousSlot!=observation.slot||this.state.activeLightSlot!=observation.slot);
+        if(color){this.state.activeColor=0;this.state.activeLighting="Lighting data unavailable";this.state.activeLightSlot=observation.slot;}
+        if(Protocol.active(previousState)&&!Protocol.active(observation.state))this.state.message="Heat cycle ended. Chamber may still be hot.";
+        if(observation.state==7&&previousState!=7)this.state.initialTemp=this.state.fresh()&&Float.isFinite(this.state.temp)?this.state.temp:Float.NaN;
+        if(observation.state!=7)this.state.initialTemp=Float.NaN;
+        if(!Protocol.active(observation.state)||observation.state==7&&previousState!=7)sessionVisualsCancelled=false;
+        this.state.state=observation.state;this.state.temp=observation.temperature;
+        if(previousSlot!=observation.slot)Store.prefs(this).edit().putInt("last_profile",observation.slot).apply();
+        this.state.selected=observation.slot;this.state.seen=observation.seen;this.state.status="Connected";
+        if(observation.controlled||previousState!=observation.state||previousSlot!=observation.slot){
+            this.state.elapsed=observation.elapsed;this.state.total=observation.total;this.state.deviceTarget=observation.target;
         }
-        if (Protocol.active(iU8) && (!Protocol.active(this.state.state) || this.state.selected != iU82 || this.state.activeLightSlot != iU82)) {
-            this.state.activeColor = 0;
-            this.state.activeLighting = "Lighting data unavailable";
-            this.state.activeLightSlot = iU82;
-            try {
-                byte[] bArr = this.ble.read("/u/app/hc/" + iU82 + "/colr");
-                this.state.activeColor = LightCodec.rgb(bArr);
-                this.state.activeLighting = LightCodec.description(bArr);
-            } catch (Exception e) {
-            }
-        }
-        if (Protocol.active(iU8)) {
-            try {
-                fSeconds = Protocol.seconds(this.ble.read(Protocol.ELAPSED));
-                fSeconds2 = Protocol.seconds(this.ble.read(Protocol.TOTAL));
-                if (fSeconds2 < 1.0f || fSeconds > 10.0f + fSeconds2) {
-                    fSeconds = Float.NaN;
-                    fSeconds2 = Float.NaN;
-                }
-            } catch (IllegalArgumentException e2) {
-                fSeconds = Float.NaN;
-                fSeconds2 = Float.NaN;
-            }
-        } else {
-            fSeconds = Float.NaN;
-            fSeconds2 = Float.NaN;
-        }
-        if (SystemClock.elapsedRealtime() > this.nextSlow) {
-            this.state.battery = Protocol.battery(this.ble.read(Protocol.BATTERY));
-            try {
-                this.state.charging = Protocol.u8(this.ble.read("/p/bat/chg/stat")) <= 2 ? 1 : 0;
-            } catch (Exception e3) {
-                this.state.charging = -1;
-            }
-            this.nextSlow = SystemClock.elapsedRealtime() + 30000;
-        }
-        if (Protocol.active(this.state.state) && !Protocol.active(iU8)) {
-            this.state.message = "Heat cycle ended. Chamber may still be hot.";
-        }
-        if (iU8 == 7 && this.state.state != 7) {
-            this.state.initialTemp = (this.state.fresh() && Float.isFinite(this.state.temp)) ? this.state.temp : Float.NaN;
-        }
-        if (iU8 != 7) {
-            this.state.initialTemp = Float.NaN;
-        }
-        try {
-            this.state.deviceTarget = SessionWire.target(this.ble.read("/p/app/htr/tcmd"));
-        } catch (Exception e4) {
-            this.state.deviceTarget = Float.NaN;
-        }
-        if (Protocol.active(iU8) && !Protocol.active(this.traceState)) {
-            trace.clear();
-            this.traceOrigin = jElapsedRealtime;
-        }
-        if (Protocol.active(iU8)) {
-            trace.add((jElapsedRealtime - this.traceOrigin) / 1000.0f, fTemperature, this.state.deviceTarget);
-        } else if (Protocol.active(this.traceState) && !Float.isFinite(fTemperature)) {
-            trace.add((jElapsedRealtime - this.traceOrigin) / 1000.0f, Float.NaN, Float.NaN);
-        }
-        if (Protocol.active(this.traceState) && !Protocol.active(iU8)) {
-            TraceStore.save(this, trace);
-        }
-        if(!Protocol.active(iU8)||iU8==7&&state.state!=7)sessionVisualsCancelled=false;
-        this.traceState = iU8;
-        this.state.state = iU8;
-        this.state.temp = fTemperature;
-        if(this.state.selected!=iU82)Store.prefs(this).edit().putInt("last_profile",iU82).apply();
-        this.state.selected = iU82;
-        this.state.elapsed = fSeconds;
-        this.state.total = fSeconds2;
-        if (SystemClock.elapsedRealtime() - jElapsedRealtime > 7000) {
-            throw new IllegalStateException("Device readings are too slow to validate");
-        }
-        this.state.seen = jElapsedRealtime;
+        // A battery/timer/appearance read cannot withhold an already validated temperature.
+        // Preserve the last observed clock during this short batch; never extrapolate it.
+        publish();
+        SessionRead.Extras extras=SessionRead.extras(io,observation,SystemClock.elapsedRealtime()>this.nextSlow,color);
+        this.state.elapsed=extras.elapsed;this.state.total=extras.total;this.state.deviceTarget=extras.target;
+        if(extras.slowAttempted){this.state.battery=extras.battery;this.state.charging=extras.charging;this.nextSlow=SystemClock.elapsedRealtime()+30000;}
+        if(extras.color!=null)try{this.state.activeColor=LightCodec.rgb(extras.color);this.state.activeLighting=LightCodec.description(extras.color);}catch(IllegalArgumentException unavailable){connectionEvent("optional-unavailable","color",unavailable);}
+        for(String unavailable:extras.unavailable)connectionEvent("optional-unavailable",unavailable,null);
+        if(Protocol.active(observation.state)&&!Protocol.active(this.traceState)){trace.clear();this.traceOrigin=observation.seen;}
+        if(Protocol.active(observation.state))trace.add((observation.seen-this.traceOrigin)/1000.0f,observation.temperature,this.state.deviceTarget);
+        if(Protocol.active(this.traceState)&&!Protocol.active(observation.state))TraceStore.save(this,trace);
+        this.traceState=observation.state;
         if(policy().requested())try{reconcileStealth(false);}catch(Exception e){state.stealth=-1;state.stealthConfirmed=false;state.lighting="Stealth change unconfirmed · tap Stealth in Control to retry.";}
+        if(!io.connected())throw new IllegalStateException("Bluetooth transport disconnected");
         AnalyticsStore.observe(this,this.state);
-        this.idlePolicy.observe(iU8, iU82, SystemClock.elapsedRealtime());
-        this.state.status = "Connected";
-        int i = this.state.current().color;
-        if (i != 0) {
-            String str = "palette_" + Store.prefs(this).getString("address", "");
-            if (Store.prefs(this).getInt(str, 0) != i) {
-                Store.prefs(this).edit().putInt(str, i).apply();
-            }
-        }
+        this.idlePolicy.observe(observation.state,observation.slot,SystemClock.elapsedRealtime());
+        int colorNow=this.state.current().color;
+        if(colorNow!=0){String key="palette_"+Store.prefs(this).getString("address","");if(Store.prefs(this).getInt(key,0)!=colorNow)Store.prefs(this).edit().putInt(key,colorNow).apply();}
         publish();
     }
 
@@ -810,9 +772,9 @@ public final class PeakService extends Service {
     }
 
     private void readProfiles() throws Exception {
-        this.state.device=DeviceNames.connected(this,this.state.deviceAddress);
         this.state.busy = true;
         publish();
+        try {
         for (int i = 0; i < 4 && !this.endQueued.get(); i++) {
             Store.Profile profile = new Store.Profile(i);
             String str = "/u/app/hc/" + i;
@@ -873,9 +835,12 @@ public final class PeakService extends Service {
         if (i2 != 0) {
             Store.prefs(this).edit().putInt("palette_" + Store.prefs(this).getString("address", ""), i2).apply();
         }
+        } finally {this.state.busy=false;}
     }
 
     private void recover(String str) {
+        connectionEvent("recover","connection",null);
+        this.pollHealth.success();
         if (this.curve != null && this.curve.active) {
             this.curve.interrupted(str);
             releaseCurve();
@@ -1039,6 +1004,10 @@ public final class PeakService extends Service {
     }
 
     private void schedulePoll() {
+        schedulePollAfter(((this.curve == null || !this.curve.active) && SystemClock.elapsedRealtime() >= this.fastUntil && !this.profileSync.due(SystemClock.elapsedRealtime(), this.state.state, this.state.selected, this.state.busy || this.startQueued.get() || this.endQueued.get() || this.lightQueued.get())) ? this.idlePolicy.nextDelay(this.state.state, SystemClock.elapsedRealtime(), this.lastInteraction) : 700L);
+    }
+
+    private void schedulePollAfter(long delayMs) {
         if (this.polling != null) {
             this.polling.cancel(false);
         }
@@ -1050,7 +1019,7 @@ public final class PeakService extends Service {
             public final void run() {
                 PeakService.this.m140lambda$schedulePoll$3$comzeuspeakwidgetPeakService();
             }
-        }, ((this.curve == null || !this.curve.active) && SystemClock.elapsedRealtime() >= this.fastUntil && !this.profileSync.due(SystemClock.elapsedRealtime(), this.state.state, this.state.selected, this.state.busy || this.startQueued.get() || this.endQueued.get() || this.lightQueued.get())) ? this.idlePolicy.nextDelay(this.state.state, SystemClock.elapsedRealtime(), this.lastInteraction) : 700L, TimeUnit.MILLISECONDS);
+        }, delayMs, TimeUnit.MILLISECONDS);
     }
 
     private void select(int i) throws Exception {
@@ -1080,6 +1049,8 @@ public final class PeakService extends Service {
     }
 
     private void shutdown(String str) {
+        connectionEvent("shutdown","connection",null);
+        this.pollHealth.success();
         cancelCandle();
         if(thermal!=null)thermal.close();
         AnalyticsStore.disconnected(this);
@@ -1320,6 +1291,7 @@ public final class PeakService extends Service {
 
     void m135lambda$connect$1$comzeuspeakwidgetPeakService(int i) {
         if (i == this.connectionGeneration) {
+            connectionEvent("gatt-disconnected","callback",null);
             recover("Bluetooth disconnected. Use the device button if heating.");
         }
     }
@@ -1360,15 +1332,19 @@ public final class PeakService extends Service {
         if (this.stopping || !this.state.connected) {
             return;
         }
+        final boolean controlled=this.curve!=null&&this.curve.active;
+        String stage="session-read";
         try {
             poll();
             if (this.curve != null && this.curve.active) {
+                stage="curve-tick";
                 tickCurve();
             }
             long jElapsedRealtime = SystemClock.elapsedRealtime();
             boolean z = this.curve != null && this.curve.active;
             if (!z) {
                 if (this.profileSync.due(jElapsedRealtime, this.state.state, this.state.selected, this.state.busy || this.startQueued.get() || this.endQueued.get() || this.lightQueued.get())) {
+                    stage="profile-read";
                     readProfiles();
                     poll();
                     jElapsedRealtime = SystemClock.elapsedRealtime();
@@ -1377,6 +1353,7 @@ public final class PeakService extends Service {
             long j = jElapsedRealtime;
             if (!z) {
                 if (this.idlePolicy.disconnect(this.state.state, j, this.lastInteraction, this.state.busy || this.startQueued.get() || this.endQueued.get() || this.partyProgram!=null)) {
+                    stage="idle-check";
                     if (this.idlePolicy.disconnect(Protocol.u8(this.ble.read(Protocol.STATE)), SystemClock.elapsedRealtime(), this.lastInteraction, this.state.busy || this.startQueued.get() || this.endQueued.get() || this.partyProgram!=null)) {
                         shutdown("Disconnected after 10 min idle");
                         return;
@@ -1384,9 +1361,18 @@ public final class PeakService extends Service {
                     poll();
                 }
             }
+            this.pollHealth.success();
             schedulePoll();
         } catch (Exception e) {
-            if (this.curve == null || !this.state.curveActive) {
+            boolean transport=this.ble!=null&&this.ble.connected();
+            if(this.pollHealth.retry(SystemClock.elapsedRealtime(),transport,controlled)){
+                connectionEvent("read-retry",stage,e);
+                publish();
+                schedulePollAfter(PollHealth.RETRY_MS);
+                return;
+            }
+            connectionEvent("read-failed",stage,e);
+            if (!controlled) {
                 recover("Device check failed: " + rootMessage(e) + ". Use the device button if heating.");
             } else {
                 try {

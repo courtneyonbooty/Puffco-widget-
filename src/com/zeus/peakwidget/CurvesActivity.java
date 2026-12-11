@@ -873,7 +873,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
     void m23lambda$device$57$comzeuspeakwidgetCurvesActivity() {
         Store.Snapshot snapshot = PeakService.snapshot(this);
         this.pendingExport = "{\"app\":\"Puffco+\",\"connected\":" + snapshot.connected + ",\"state\":" + snapshot.state + ",\"curveActive\":" + snapshot.curveActive + ",\"curveStatus\":" + JSONObject.quote(snapshot.curveStatus) + "}";
-        try{JSONObject report=new JSONObject(this.pendingExport);report.put("stealthTransitions",new JSONArray(Store.prefs(this).getString("stealth_transitions","[]")));this.pendingExport=report.toString(2);}catch(Exception ignored){}
+        try{JSONObject report=new JSONObject(this.pendingExport);report.put("appVersion",getPackageManager().getPackageInfo(getPackageName(),0).versionName);report.put("connectionEvents",new JSONArray(Store.prefs(this).getString("connection_events","[]")));report.put("stealthTransitions",new JSONArray(Store.prefs(this).getString("stealth_transitions","[]")));this.pendingExport=report.toString(2);}catch(Exception ignored){}
         createFile("PuffcoPlus-status.json");
     }
 
