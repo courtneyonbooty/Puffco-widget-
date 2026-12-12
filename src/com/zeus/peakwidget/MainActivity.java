@@ -381,10 +381,14 @@ public final class MainActivity extends Activity {
 
         controlDetails=row();target=text("Target\n—",14,palette.secondary);duration=text("Duration\n—",14,palette.secondary);for(TextView field:new TextView[]{target,duration}){field.setGravity(Gravity.CENTER);field.setBackground(Ui.shape(this,palette.well,10,palette.line));}target.setContentDescription("Target temperature. Tap to edit.");target.setOnClickListener(v->m97lambda$buildControl$4$comzeuspeakwidgetMainActivity(v));pair(controlDetails,target,duration,54);add(root,controlDetails,0);controlDetails.setVisibility(Store.prefs(this).getBoolean("show_control_details",false)?View.VISIBLE:View.GONE);
         LinearLayout profileHeader=row();profileHeader.addView(text("Profile",14,palette.secondary),new LinearLayout.LayoutParams(0,-2,1));Button edit=controlAction("Edit favourites");edit.setTextSize(14);edit.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);edit.setContentDescription("Edit favourites");profileHeader.addView(edit,new LinearLayout.LayoutParams(-2,dp(48)));edit.setOnClickListener(v->editFavourites());add(root,profileHeader,0);
-        quickProfiles=Ui.row(this);add(root,quickProfiles,0);start=Ui.button(this,"Start session",true);add(root,start,12);start.setOnClickListener(v->m99lambda$buildControl$6$comzeuspeakwidgetMainActivity(v));
+        quickProfiles=Ui.row(this);add(root,quickProfiles,0);start=Ui.button(this,"Start session",true);Ui.sessionAction(start,palette);add(root,start,12);start.setOnClickListener(v->m99lambda$buildControl$6$comzeuspeakwidgetMainActivity(v));
         hold=new HoldAction(start,()->m100lambda$buildControl$7$comzeuspeakwidgetMainActivity(),()->m101lambda$buildControl$8$comzeuspeakwidgetMainActivity(),i->m102lambda$buildControl$9$comzeuspeakwidgetMainActivity(i));
+        boostButton=button("Boost");
+        boostButton.setVisibility(View.GONE);
+        boostButton.setEnabled(false);
+        boostButton.setOnClickListener(v -> requestBoost());
+        add(root,boostButton,8);
         message=text("",13,palette.secondary);message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);add(root,message,8);
-        boostButton=button("Boost +5.6°C · +15s");add(root,boostButton,8);boostButton.setOnClickListener(v->m94lambda$buildControl$14$comzeuspeakwidgetMainActivity(v));
         Ui.line(root,8);stealthSwitch=modeRow(root,"Stealth",true);lanternSwitch=modeRow(root,"Lantern",false);
         LinearLayout lighting=row();lightShortcut=controlAction("Lighting");lightShortcut.setSingleLine(true);lightShortcut.setOnClickListener(v->m92lambda$buildControl$12$comzeuspeakwidgetMainActivity(v));lighting.addView(lightShortcut,new LinearLayout.LayoutParams(0,dp(48),1));
         lightingValue=text("Choose",14,palette.secondary);lightingValue.setSingleLine(true);lightingValue.setEllipsize(android.text.TextUtils.TruncateAt.END);lightingValue.setMaxWidth(dp(160));lighting.addView(lightingValue,new LinearLayout.LayoutParams(-2,-2));lighting.setOnClickListener(v->lightShortcut.performClick());add(root,lighting,0);Ui.line(root,0);
@@ -688,7 +692,10 @@ public final class MainActivity extends Activity {
         updatingModes=true;Ui.syncSwitch(stealthSwitch,s.stealthRequested||s.stealth==1);stealthSwitch.setEnabled(live&&!s.busy&&s.pending.isEmpty());
         String stealthDetail=s.stealthRequested&&!s.stealthConfirmed?"Requested":!live||s.stealth<0?"Unavailable":"";stealthState.setText(stealthDetail);stealthState.setVisibility(stealthDetail.isEmpty()?View.GONE:View.VISIBLE);stealthSwitch.setContentDescription("Stealth"+(stealthDetail.isEmpty()?"":", "+stealthDetail));
         Ui.syncSwitch(lanternSwitch,s.connected&&s.lanternUntil>SystemClock.elapsedRealtime());lanternSwitch.setEnabled(modesEnabled&&!s.stealthRequested&&s.stealth==0);String lanternDetail=!live?"Unavailable":s.stealthRequested||s.stealth!=0?"Blocked by Stealth":"";lanternState.setText(lanternDetail);lanternState.setVisibility(lanternDetail.isEmpty()?View.GONE:View.VISIBLE);lanternSwitch.setContentDescription("Lantern"+(lanternDetail.isEmpty()?"":", "+lanternDetail));updatingModes=false;
-        boostButton.setText(Store.fahrenheit(this)?"Boost +10°F · +15s":"Boost +5.6°C · +15s");boostButton.setVisibility(s.state==8&&!s.curveActive?View.VISIBLE:View.GONE);boostButton.setEnabled(s.fresh()&&s.state==8&&!s.curveActive&&!s.busy&&s.pending.isEmpty());
+        boolean boosting=PeakService.BOOST.equals(s.pending);
+        boostButton.setVisibility(s.boostVisible()?View.VISIBLE:View.GONE);
+        boostButton.setEnabled(s.canBoost());
+        boostButton.setText(boosting?"Boosting…":"Boost "+SessionBoost.amount(Store.fahrenheit(this)));
         String lightLabel=lightingShortcutLabel(s);lightingValue.setText(lightLabel.startsWith("Lighting · ")?lightLabel.substring(11):"Choose");lightShortcut.setContentDescription("Lighting settings"+(lightLabel.startsWith("Lighting · ")?". "+lightingValue.getText():""));
         if(live){if(resumed&&lastHapticState>=0&&(lastHapticState!=s.state||lastHapticSlot!=s.selected))Haptics.confirm(this);lastHapticState=s.state;lastHapticSlot=s.selected;}
         Store.Profile p=s.current();target.setText("Target\n"+(s.connected&&Float.isFinite(s.deviceTarget)?Store.formatTemp(s.deviceTarget,Store.fahrenheit(this)):s.connected&&p.valid?Store.formatTemp(p.temp,Store.fahrenheit(this)):"—"));float displayTotal=SessionTiming.total(s.curveActive,s.curveDuration,s.state,s.total,p.valid?p.duration:0);duration.setText("Duration\n"+(live&&Float.isFinite(displayTotal)?Protocol.clock(displayTotal):"—"));controlDetails.setVisibility(Store.prefs(this).getBoolean("show_control_details",false)?View.VISIBLE:View.GONE);sessionRing.update(s);
@@ -696,7 +703,24 @@ public final class MainActivity extends Activity {
         String timeLabel=Float.isFinite(remaining)?Protocol.clock(remaining):s.connected&&!live?"Updating readings…":"";
         sessionTime.setText(timeLabel);sessionTime.setVisibility(timeLabel.isEmpty()?View.INVISIBLE:View.VISIBLE);sessionTime.setContentDescription(Float.isFinite(remaining)?"Session time remaining "+timeLabel:timeLabel);
 
-boolean pending=!s.pending.isEmpty(),ending=s.curveActive||SessionControl.end(s.connected,live,s.state),heatPending=s.pending.equals(PeakService.CURVE_START)||s.pending.equals(PeakService.START)||s.pending.equals(PeakService.END);start.setText(s.pending.equals(PeakService.END)?"Stopping…":heatPending?"Starting…":ending?"Stop":"Start session");start.setEnabled((ending&&!heatPending)||!pending&&(ending||s.connected&&live&&!s.busy&&Protocol.idle(s.state)&&p.valid));CurveProgram chosenCurve=FavouriteItems.selected(this);if(!ending&&!pending&&chosenCurve!=null){start.setText("Start curve");start.setEnabled(FavouriteItems.prepared(s,chosenCurve));}if(start.getText().toString().equals("Start session")&&Store.prefs(this).getBoolean("hold_start",false))start.setText("Hold to start");start.setContentDescription(start.getText());refresh.setEnabled(live&&!s.busy);
+        boolean pending=!s.pending.isEmpty();
+        boolean ending=s.curveActive||SessionControl.end(s.connected,live,s.state);
+        boolean stopping=PeakService.END.equals(s.pending);
+        boolean heatPending=stopping||PeakService.CURVE_START.equals(s.pending)||PeakService.START.equals(s.pending);
+        String action=stopping?"Stopping…":heatPending?"Starting…":ending?"Stop":"Start session";
+        boolean enabled=ending?!heatPending:!pending&&s.connected&&live&&!s.busy&&Protocol.idle(s.state)&&p.valid;
+        CurveProgram chosenCurve=FavouriteItems.selected(this);
+        if(!ending&&!pending&&chosenCurve!=null){
+            action="Start curve";
+            enabled=FavouriteItems.prepared(s,chosenCurve);
+        }else if(action.equals("Start session")&&Store.prefs(this).getBoolean("hold_start",false)){
+            action="Hold to start";
+        }
+        start.setActivated(ending);
+        start.setEnabled(enabled);
+        start.setText(action);
+        start.setContentDescription(action);
+        refresh.setEnabled(live&&!s.busy);
   if(startDialog!=null&&startDialog.isShowing()&&(!live||s.busy||!Protocol.idle(s.state)))startDialog.dismiss();
   String msg=s.curveActive?s.curveName+" · "+s.curveStatus:s.message;if(msg.isEmpty()&&!s.connected)msg=Store.prefs(this).getString("last_message","");if(msg.equals("Disconnected")||msg.startsWith("Connected.")||msg.startsWith("Selected ")||msg.contains("Chamber may still be hot")||msg.startsWith("Heat cycle ended")||msg.startsWith("Device reports an active"))msg="";if(!s.connected&&msg.isEmpty())msg="Not connected.";if(s.connected&&s.stealthRequested&&!s.stealthConfirmed)msg+=(msg.isEmpty()?"":"\n")+"Stealth requested · device blackout unconfirmed. Check Lighting for details.";message.setText(msg);message.setVisibility(msg.isEmpty()?View.GONE:View.VISIBLE);
   boolean f=Store.fahrenheit(this);StringBuilder signature=new StringBuilder(s.connected+":"+s.deviceAddress+":"+f+Store.prefs(this).getString("favourites_v2",Arrays.toString(Store.favourites(this)))+Store.prefs(this).getString("selected_favourite_curve","")+Store.prefs(this).getString("curve_programs_v2",""));for(Store.Profile x:s.profiles)signature.append(x.name).append(x.temp).append(x.duration).append(x.valid).append(x.color);if(!signature.toString().equals(lastSignature)){lastSignature=signature.toString();profileBindings.clear();profiles.removeAllViews();quickProfiles.removeAllViews();favouriteProfiles.removeAllViews();for(Store.Profile x:s.profiles)addProfile(profiles,x,s);ArrayList<FavouriteItems.Item> favourites=FavouriteItems.list(this);for(FavouriteItems.Item item:favourites){if(item.curve()){addCurveFavourite(quickProfiles,item,s,true);addCurveFavourite(favouriteProfiles,item,s,false);}else{addTile(quickProfiles,s.profiles[item.slot],s);addProfile(favouriteProfiles,s.profiles[item.slot],s);}}if(favourites.isEmpty())add(favouriteProfiles,text("Add up to three saved profiles.",14,palette.secondary),8);if(favourites.isEmpty())add(quickProfiles,text("Choose displayed profiles in Settings.",14,palette.secondary),8);}
@@ -910,8 +934,14 @@ boolean pending=!s.pending.isEmpty(),ending=s.curveActive||SessionControl.end(s.
         startActivity(new Intent(this, (Class<?>) CurvesActivity.class).putExtra("page", "graph"));
     }
 
-    void m94lambda$buildControl$14$comzeuspeakwidgetMainActivity(View view) {
-        PeakService.request(this, "boost", -1);
+    private void requestBoost() {
+        Store.Snapshot s=PeakService.snapshot(this);
+        if(!s.canBoost()||!boostButton.isEnabled()){
+            renderSnapshot(s);
+            return;
+        }
+        boostButton.setEnabled(false);
+        PeakService.request(this, PeakService.BOOST, s.selected);
     }
 
     void m95lambda$buildControl$15$comzeuspeakwidgetMainActivity(View view) {

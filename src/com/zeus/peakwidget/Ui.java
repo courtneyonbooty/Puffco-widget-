@@ -52,6 +52,25 @@ final class Ui {
         return button;
     }
 
+    /** Bind once. The same view switches to Stop via state_activated. */
+    static void sessionAction(Button button, ThemeSpec.Palette p) {
+        Context c = button.getContext();
+        int start = ButtonColors.session(p, false), stop = ButtonColors.session(p, true);
+        int startInk = ButtonColors.on(start), stopInk = ButtonColors.on(stop);
+        int[] disabled = {-android.R.attr.state_enabled}, active = {android.R.attr.state_activated};
+        int[] normal = {};
+        StateListDrawable fill = new StateListDrawable();
+        fill.addState(disabled, shape(c, p.well, 8, p.line));
+        fill.addState(new int[]{android.R.attr.state_activated, android.R.attr.state_focused}, shape(c, stop, 8, stopInk));
+        fill.addState(active, shape(c, stop, 8, 0));
+        fill.addState(new int[]{android.R.attr.state_focused}, shape(c, start, 8, startInk));
+        fill.addState(normal, shape(c, start, 8, 0));
+        ColorStateList ripple = new ColorStateList(new int[][]{active, normal}, new int[]{0x33000000,0x33ffffff});
+        button.setBackground(new RippleDrawable(ripple, fill, shape(c, -1, 8, 0)));
+        button.setTextColor(new ColorStateList(new int[][]{disabled, active, normal},
+                new int[]{p.disabled, stopInk, startInk}));
+    }
+
     static android.widget.Switch switchControl(Context context){
         ThemeSpec.Palette p=colors(context);android.widget.Switch toggle=new android.widget.Switch(context);toggle.setTextColor(p.ink);toggle.setShowText(false);toggle.setThumbTextPadding(0);toggle.setSwitchPadding(dp(context,12));toggle.setGravity(android.view.Gravity.CENTER_VERTICAL);toggle.setMinHeight(dp(context,48));
         GradientDrawable track=shape(context,0xffffffff,14,0);track.setSize(dp(context,52),dp(context,28));track.setPadding(dp(context,2),dp(context,2),dp(context,2),dp(context,2));

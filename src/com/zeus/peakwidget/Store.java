@@ -79,6 +79,14 @@ final class Store {
             return this.seen > 0 && SessionGate.fresh(this.connected, SystemClock.elapsedRealtime() - this.seen);
         }
 
+        boolean boostVisible() {
+            return state == 8 && fresh() && !curveActive && !PeakService.END.equals(pending);
+        }
+
+        boolean canBoost() {
+            return boostVisible() && !busy && pending.isEmpty() && selected >= 0 && selected < profiles.length;
+        }
+
         boolean readable() {
             long jElapsedRealtime = SystemClock.elapsedRealtime() - this.seen;
             return this.seen > 0 && this.connected && jElapsedRealtime >= 0 && (fresh() || (IdlePolicy.quiet(this.state) && jElapsedRealtime <= 130000));

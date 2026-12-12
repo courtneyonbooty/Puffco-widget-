@@ -1,8 +1,14 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.21.0. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.21.1. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.21.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.21.1.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+
+## Control colours and Boost (0.21.1)
+
+On Control, Start uses a deeper shade of the current theme. Stop uses a brighter shade in the same spot. The button stays muted when unavailable.
+
+Boost appears directly under Stop during a confirmed regular session. It stays hidden while idle, warming up, finishing, disconnected, waiting for fresh readings or running a custom curve. During a request, the button reads **Boosting…** and Stop stays available. Puffco+ checks the reported target and total duration before confirming the change. [Implementation and verification](docs/0.21.1-control.md).
 
 ## Puffco+ Compact (0.21.0)
 

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 40,
-  "versionName": "0.21.0",
+  "versionCode": 41,
+  "versionName": "0.21.1",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.21.0.apk",
-  "sha256": "42ae517e508efd7100ce35c852a20edd608b2770233ebc28c2c71c22431222cb",
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.21.1.apk",
+  "sha256": "acf8d6581b81e3b02a63f4ebf82d719ddf4e60ad93e5839e05aff1ff59700380",
   "sizeBytes": 3264768,
-  "releaseNotes": "Puffco+ 0.21.0\n\n\u2022 Added Puffco+ Compact. Place it at 2\u00d71 and drag down to 2\u00d75.\n\u2022 Start and Stop sit beside the temperature ring at 2\u00d71. Taller layouts add device and battery details, a countdown with progress, then three favourite tiles.\n\u2022 At 2\u00d75 you can follow a custom curve or see measured temperatures during a regular session.\n\u2022 The old Compact widget toggle is now called Start Control at 4\u00d71. It still only sets the default size of Control.\n\nTo add the new widget, open Settings \u2192 Widgets \u2192 Add home-screen widget \u2192 Puffco+ Compact.",
-  "publishedAt": "2026-12-12T02:52:49.423927+00:00"
+  "releaseNotes": "Puffco+ 0.21.1\n\n\u2022 Start uses a deeper theme colour. Stop switches to a brighter shade in the same spot.\n\u2022 Boost appears directly below Stop only while a regular timed session is running. It stays hidden during warm-up, custom curves and cooldown.\n\u2022 Boost shows progress and checks that the device reports both the new target and the extra 15 seconds. You can still tap Stop while it checks.",
+  "publishedAt": "2026-12-12T10:05:55.423115+00:00"
 }

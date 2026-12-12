@@ -227,6 +227,37 @@ public final class PeakService extends Service {
        state.lighting="Stealth change unconfirmed · tap Stealth in Control to retry. Pairing has been kept.";stealthTrace(stage[0],"unconfirmed",generation,revision,now);throw new IllegalStateException("Stealth change unconfirmed. Try the Stealth button again; reconnect if needed.");
       }finally{stealthTransition=false;}
     }
+    private final SessionBoost.Io boostIo = new SessionBoost.Io() {
+        public boolean ready() {
+            return !stopping && !endQueued.get() && !connectionQueued.get() && initialized
+                    && state.connected && (curve==null || !curve.active) && ble!=null && ble.connected();
+        }
+        public long now() { return SystemClock.elapsedRealtime(); }
+        public byte[] read(String path,long timeoutMs) throws Exception { return ble.read(path,timeoutMs); }
+        public void write(String path,byte[] value) throws Exception { ble.write(path,value); }
+    };
+
+    private void boost(int slot) throws Exception {
+        if (!state.fresh() || state.state!=8 || state.curveActive || state.busy ||
+                state.selected!=slot || endQueued.get() || connectionQueued.get()) {
+            throw new IllegalStateException("Boost needs an active session");
+        }
+        state.busy=true;
+        state.message="";
+        publish();
+        try {
+            SessionBoost.Reading confirmed = new SessionBoost(boostIo,slot,state.elapsed).apply();
+            state.deviceTarget=confirmed.target;
+            state.total=confirmed.total;
+            state.elapsed=confirmed.elapsed;
+            state.temp=confirmed.temperature;
+            state.seen=confirmed.seen;
+            state.message="Boost confirmed · " + SessionBoost.amount(Store.fahrenheit(this));
+        } finally {
+            state.busy=false;
+        }
+    }
+
     private void deviceAction(String str, boolean z, int i, float f) throws Exception {
         Store.Snapshot snapshot;
         String str2;
@@ -237,138 +268,93 @@ public final class PeakService extends Service {
         poll();
         if(BRIGHTNESS.equals(str)&&lightsBlocked())throw new IllegalStateException("Turn Stealth off before changing device brightness");
         if (!TARGET_SET.equals(str)) {
-            if (!BOOST.equals(str)) {
-                if (!Protocol.idle(this.state.state) || this.endQueued.get()) {
-                    throw new IllegalStateException("Use device tools while idle");
+            if (!Protocol.idle(this.state.state) || this.endQueued.get()) {
+                throw new IllegalStateException("Use device tools while idle");
+            }
+            if (BRIGHTNESS.equals(str)) {
+                if(thermal!=null)thermal.manual();runtimeLightingOwned=false;
+                int iRound = Math.round(f);
+                if (!Float.isFinite(f) || iRound < 0 || iRound > 255) {
+                    throw new IllegalArgumentException("Brightness must be 0–255");
                 }
-                if (BRIGHTNESS.equals(str)) {
-                    if(thermal!=null)thermal.manual();runtimeLightingOwned=false;
-                    int iRound = Math.round(f);
-                    if (!Float.isFinite(f) || iRound < 0 || iRound > 255) {
-                        throw new IllegalArgumentException("Brightness must be 0–255");
-                    }
-                    if (this.ble.read("/u/app/ui/lbrt").length != 4) {
-                        throw new IllegalStateException("Unsupported brightness layout");
-                    }
-                    byte b = (byte) iRound;
-                    byte[] bArr = {b, b, b, b};
-                    if (this.endQueued.get()) {
-                        return;
-                    }
-                    if(lightsBlocked()||Protocol.u8(ble.read(LightingPolicy.STEALTH))==1)throw new IllegalStateException("Turn Stealth off before applying brightness");
-                    this.ble.write("/u/app/ui/lbrt", bArr);
-                    if (!Arrays.equals(this.ble.read("/u/app/ui/lbrt"), bArr)) {
-                        throw new IllegalStateException("Brightness readback failed");
-                    }
-                    snapshot = this.state;
-                    str2 = "Global LED brightness saved and read back";
-                } else {
-                    if (!BACKUP.equals(str)) {
-                        if (RESTORE.equals(str)) {
-                            restoreProfile(i);
-                        } else if ("lighting_diagnostic".equals(str)) {
-                            Store.prefs(this).edit().remove("lighting_diagnostic").apply();
-                            final String firmware=Protocol.name(this.ble.read("/p/sys/fw/gith"));
-                            byte[] program=LightingRead.collect(new LightingRead.Io(){
-                                public boolean idle()throws Exception{return !endQueued.get()&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}
-                                public byte[] read(int offset,int count)throws Exception{return ble.readAt(LightingRead.PATH,offset,count);}
-                            });
-                            if(program.length==0)throw new IllegalStateException("Device returned no lighting program");
-                            org.json.JSONObject report=new org.json.JSONObject();report.put("schema",1);report.put("firmware",firmware);report.put("path",LightingRead.PATH);report.put("bytes",program.length);report.put("hex",LightingRead.hex(program));report.put("readOnly",true);
-                            Store.prefs(this).edit().putString("lighting_diagnostic",report.toString(2)).apply();
-                            snapshot=this.state;str2="Read-only lighting diagnostic ready · "+program.length+" bytes. Use Export lighting diagnostic.";
-                        } else if (METRICS.equals(str)) {
-                            StringBuilder sb = new StringBuilder();
-                            try {
-                                this.state.serial = Protocol.name(this.ble.read("/p/sys/hw/ser"));
-                            } catch (Exception e) {
-                                this.state.serial = "";
-                            }
-                            try {
-                                this.state.firmware = Protocol.name(this.ble.read("/p/sys/fw/gith"));
-                            } catch (Exception e2) {
-                                this.state.firmware = "";
-                            }
-                            sb.append("Firmware build: ").append(this.state.firmware.isEmpty() ? "—" : this.state.firmware).append("\nLifetime sessions: ");
-                            try {
-                                float fF32 = Protocol.f32(this.ble.read("/p/app/odom/0/nc"));
-                                sb.append((fF32 < 0.0f || fF32 >= 1.0E7f) ? "—" : Integer.valueOf(Math.round(fF32)));
-                            } catch (Exception e3) {
-                                sb.append("—");
-                            }
-                            sb.append("\nChamber code: ");
-                            try {
-                                sb.append(Protocol.u8(this.ble.read("/p/htr/chmt")));
-                            } catch (Exception e4) {
-                                sb.append("—");
-                            }
-                            sb.append("\nDevice identifier: ").append(this.state.serial.isEmpty() ? "—" : this.state.serial);
-                            this.state.thermalLighting = "Lighting format unavailable";
-                            if (!this.endQueued.get() && Protocol.idle(Protocol.u8(this.ble.read(Protocol.STATE)))) {
-                                try {
-                                    byte[] lightingPrefix = this.ble.read("/p/app/thc/colr");
-                                    this.state.thermalLighting = LightingProbe.describe(lightingPrefix);
-                                } catch (Exception unavailable) {
-                                    this.state.thermalLighting = "Device did not return its lighting format";
-                                }
-                            }
-                            sb.append("\nHeat-cycle lighting: ").append(this.state.thermalLighting);
-                            this.state.metrics = sb.toString();
-                            snapshot = this.state;
-                            str2 = "Device metrics refreshed";
+                if (this.ble.read("/u/app/ui/lbrt").length != 4) {
+                    throw new IllegalStateException("Unsupported brightness layout");
+                }
+                byte b = (byte) iRound;
+                byte[] bArr = {b, b, b, b};
+                if (this.endQueued.get()) {
+                    return;
+                }
+                if(lightsBlocked()||Protocol.u8(ble.read(LightingPolicy.STEALTH))==1)throw new IllegalStateException("Turn Stealth off before applying brightness");
+                this.ble.write("/u/app/ui/lbrt", bArr);
+                if (!Arrays.equals(this.ble.read("/u/app/ui/lbrt"), bArr)) {
+                    throw new IllegalStateException("Brightness readback failed");
+                }
+                snapshot = this.state;
+                str2 = "Global LED brightness saved and read back";
+            } else {
+                if (!BACKUP.equals(str)) {
+                    if (RESTORE.equals(str)) {
+                        restoreProfile(i);
+                    } else if ("lighting_diagnostic".equals(str)) {
+                        Store.prefs(this).edit().remove("lighting_diagnostic").apply();
+                        final String firmware=Protocol.name(this.ble.read("/p/sys/fw/gith"));
+                        byte[] program=LightingRead.collect(new LightingRead.Io(){
+                            public boolean idle()throws Exception{return !endQueued.get()&&Protocol.idle(Protocol.u8(ble.read(Protocol.STATE)));}
+                            public byte[] read(int offset,int count)throws Exception{return ble.readAt(LightingRead.PATH,offset,count);}
+                        });
+                        if(program.length==0)throw new IllegalStateException("Device returned no lighting program");
+                        org.json.JSONObject report=new org.json.JSONObject();report.put("schema",1);report.put("firmware",firmware);report.put("path",LightingRead.PATH);report.put("bytes",program.length);report.put("hex",LightingRead.hex(program));report.put("readOnly",true);
+                        Store.prefs(this).edit().putString("lighting_diagnostic",report.toString(2)).apply();
+                        snapshot=this.state;str2="Read-only lighting diagnostic ready · "+program.length+" bytes. Use Export lighting diagnostic.";
+                    } else if (METRICS.equals(str)) {
+                        StringBuilder sb = new StringBuilder();
+                        try {
+                            this.state.serial = Protocol.name(this.ble.read("/p/sys/hw/ser"));
+                        } catch (Exception e) {
+                            this.state.serial = "";
                         }
-                        publish();
-                        return;
+                        try {
+                            this.state.firmware = Protocol.name(this.ble.read("/p/sys/fw/gith"));
+                        } catch (Exception e2) {
+                            this.state.firmware = "";
+                        }
+                        sb.append("Firmware build: ").append(this.state.firmware.isEmpty() ? "—" : this.state.firmware).append("\nLifetime sessions: ");
+                        try {
+                            float fF32 = Protocol.f32(this.ble.read("/p/app/odom/0/nc"));
+                            sb.append((fF32 < 0.0f || fF32 >= 1.0E7f) ? "—" : Integer.valueOf(Math.round(fF32)));
+                        } catch (Exception e3) {
+                            sb.append("—");
+                        }
+                        sb.append("\nChamber code: ");
+                        try {
+                            sb.append(Protocol.u8(this.ble.read("/p/htr/chmt")));
+                        } catch (Exception e4) {
+                            sb.append("—");
+                        }
+                        sb.append("\nDevice identifier: ").append(this.state.serial.isEmpty() ? "—" : this.state.serial);
+                        this.state.thermalLighting = "Lighting format unavailable";
+                        if (!this.endQueued.get() && Protocol.idle(Protocol.u8(this.ble.read(Protocol.STATE)))) {
+                            try {
+                                byte[] lightingPrefix = this.ble.read("/p/app/thc/colr");
+                                this.state.thermalLighting = LightingProbe.describe(lightingPrefix);
+                            } catch (Exception unavailable) {
+                                this.state.thermalLighting = "Device did not return its lighting format";
+                            }
+                        }
+                        sb.append("\nHeat-cycle lighting: ").append(this.state.thermalLighting);
+                        this.state.metrics = sb.toString();
+                        snapshot = this.state;
+                        str2 = "Device metrics refreshed";
                     }
-                    writeBackup();
-                    snapshot = this.state;
-                    str2 = "Supported profile fields backed up locally";
+                    publish();
+                    return;
                 }
-                snapshot.message = str2;
-                publish();
-                return;
+                writeBackup();
+                snapshot = this.state;
+                str2 = "Supported profile fields backed up locally";
             }
-            if (this.state.state != 8 || !this.state.fresh() || this.endQueued.get()) {
-                throw new IllegalStateException("Boost requires a confirmed active session");
-            }
-            float fF322 = Protocol.f32(this.ble.read("/p/app/tmpo"));
-            float fF323 = Protocol.f32(this.ble.read("/p/app/timo"));
-            float fTarget = SessionWire.target(this.ble.read("/p/app/htr/tcmd"));
-            float f2 = fF322 + 5.5555553f;
-            float f3 = 15.0f + fF323;
-            if (!Float.isFinite(fF322) || !Float.isFinite(fF323) || fF322 < 0.0f || fF323 < 0.0f || f2 > 20.0f || f3 > 60.0f || fTarget + 5.5555553f > 310.0f) {
-                throw new IllegalStateException("Boost limit reached");
-            }
-            this.state.busy = true;
-            publish();
-            try {
-                try {
-                    if (this.endQueued.get() || Protocol.u8(this.ble.read(Protocol.STATE)) != 8) {
-                        throw new IllegalStateException("Session changed");
-                    }
-                    this.ble.write("/p/app/tmpo", DeviceLights.seconds(f2));
-                    if (this.endQueued.get()) {
-                        throw new IllegalStateException("End requested");
-                    }
-                    this.ble.write("/p/app/timo", DeviceLights.seconds(f3));
-                    if (Math.abs(Protocol.f32(this.ble.read("/p/app/tmpo")) - f2) > 0.1f || Math.abs(Protocol.f32(this.ble.read("/p/app/timo")) - f3) > 0.1f) {
-                        throw new IllegalStateException("Boost readback did not match");
-                    }
-                    poll();
-                    if (!Float.isFinite(this.state.deviceTarget) || Math.abs((this.state.deviceTarget - fTarget) - 5.5555553f) > 1.5f) {
-                        throw new IllegalStateException("Heater target did not confirm Boost");
-                    }
-                    this.state.message = "Boost confirmed: +5.6°C and +15 seconds";
-                } catch (Exception e5) {
-                    if (!this.endQueued.get() && Protocol.u8(this.ble.read(Protocol.STATE)) == 8) {
-                        this.ble.write("/p/app/tmpo", DeviceLights.seconds(fF322));
-                        this.ble.write("/p/app/timo", DeviceLights.seconds(fF323));
-                    }
-                    throw e5;
-                }
-            } finally {
-                this.state.busy = false;
-            }
+            snapshot.message = str2;
         } else {
             if (!Float.isFinite(f) || f < 204.5f || f > 310.0f) {
                 throw new IllegalArgumentException("Target out of range");
@@ -426,7 +412,8 @@ public final class PeakService extends Service {
             if(curve!=null&&curve.active&&!END.equals(action)&&!DISCONNECT.equals(action)&&!STEALTH.equals(action)){state.message="End the current curve before changing settings";return;}
             if(CURVE_START.equals(action)){String program=intent.getStringExtra("curve_program");if(program!=null){CurveProgram parsed=CurveProgramStore.parse(program);String hardware=CurveStore.json(parsed.hardware()).toString();if(!hardware.equals(intent.getStringExtra("curve")))throw new IllegalArgumentException("Curve program mismatch");Store.prefs(this).edit().putString("active_curve_program",program).apply();CurveProgramStore.used(this,parsed.id);}startCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);}
             else if(CURVE_PREPARE.equals(action))prepareCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);
-            else if(BOOST.equals(action)||STEALTH.equals(action)||BACKUP.equals(action)||RESTORE.equals(action)||METRICS.equals(action)||"lighting_diagnostic".equals(action)||TARGET_SET.equals(action)||BRIGHTNESS.equals(action))deviceAction(action,intent.getBooleanExtra("enabled",false),slot,intent.getFloatExtra("target",Float.NaN));
+            else if(BOOST.equals(action)) boost(slot);
+            else if(STEALTH.equals(action)||BACKUP.equals(action)||RESTORE.equals(action)||METRICS.equals(action)||"lighting_diagnostic".equals(action)||TARGET_SET.equals(action)||BRIGHTNESS.equals(action))deviceAction(action,intent.getBooleanExtra("enabled",false),slot,intent.getFloatExtra("target",Float.NaN));
             else if(LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action))lighting(LIGHT_OFF.equals(action),intent.getIntExtra("color",0xffeab87c),intent.getIntExtra("effect",1),intent.getIntExtra("sleep_seconds",600),intent.getBooleanExtra("allow_solid_fallback",false));
             else if(SAVE_PROFILE.equals(action))saveProfile(slot,intent.getStringExtra("name"),intent.getFloatExtra("temp",Float.NaN),intent.getIntExtra("duration",0));
             else handle(action,slot);
@@ -441,6 +428,8 @@ public final class PeakService extends Service {
             } else if(LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action)){
                 cancelCandle();
                 state.lanternUntil=0;state.lanternColor=0;state.stealth=-1;state.lighting="Lighting status unavailable";state.message="Device lighting: "+reason;try{poll();}catch(Exception ignored){}
+            } else if(BOOST.equals(action)) {
+                state.message="Boost not confirmed. "+reason;
             } else state.message="Device action not confirmed: "+reason;
         } finally {
             if(CONNECT.equals(action)||DISCONNECT.equals(action))connectionQueued.set(false);
@@ -1457,6 +1446,13 @@ public final class PeakService extends Service {
         if((CONNECT.equals(action)||DISCONNECT.equals(action))&&!connectionQueued.compareAndSet(false,true))return 2;
         boolean z = START.equals(action) || CURVE_START.equals(action);
         boolean zConfigAction = configAction(action);
+        if (BOOST.equals(action)) {
+            Store.Snapshot now=published;
+            if (!now.canBoost() || now.selected!=intExtra || endQueued.get() || connectionQueued.get()) {
+                if (!BOOST.equals(now.pending)) Toast.makeText(this,"Boost needs an active session",Toast.LENGTH_SHORT).show();
+                return START_NOT_STICKY;
+            }
+        }
         if (z && (this.configQueued.get() || this.published.busy || !this.published.pending.isEmpty() || this.published.curveActive)) {
             Toast.makeText(this, "Wait for the current command to finish", 0).show();
             return 2;

@@ -1,8 +1,5 @@
-Puffco+ 0.21.0
+Puffco+ 0.21.1
 
-• Added Puffco+ Compact. Place it at 2×1 and drag down to 2×5.
-• Start and Stop sit beside the temperature ring at 2×1. Taller layouts add device and battery details, a countdown with progress, then three favourite tiles.
-• At 2×5 you can follow a custom curve or see measured temperatures during a regular session.
-• The old Compact widget toggle is now called Start Control at 4×1. It still only sets the default size of Control.
-
-To add the new widget, open Settings → Widgets → Add home-screen widget → Puffco+ Compact.
+• Start uses a deeper theme colour. Stop switches to a brighter shade in the same spot.
+• Boost appears directly below Stop only while a regular timed session is running. It stays hidden during warm-up, custom curves and cooldown.
+• Boost shows progress and checks that the device reports both the new target and the extra 15 seconds. You can still tap Stop while it checks.
