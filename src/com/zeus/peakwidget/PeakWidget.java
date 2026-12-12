@@ -25,20 +25,22 @@ public class PeakWidget extends AppWidgetProvider {
   }
   AppWidgetManager manager = AppWidgetManager.getInstance(c);
   int[] verticalIds = manager.getAppWidgetIds(new ComponentName(c, PeakVerticalWidget.class));
+  int[] compactIds = manager.getAppWidgetIds(new ComponentName(c, PeakCompactWidget.class));
   int[] ids = WidgetIds.merge(manager.getAppWidgetIds(new ComponentName(c, PeakWidget.class)),
-          manager.getAppWidgetIds(new ComponentName(c, PeakQuickWidget.class)), verticalIds);
+          manager.getAppWidgetIds(new ComponentName(c, PeakQuickWidget.class)), verticalIds, compactIds);
   if (ids.length == 0) return;
   Store.Snapshot s = PeakService.snapshot(c);
   if (!s.readable() || s.busy || !s.pending.isEmpty() || s.curveActive || !Protocol.idle(s.state)) arms.clear();
   Assets normal = null, vertical = null;
   for (int id : ids) {
    try {
-    if (WidgetIds.contains(verticalIds, id)) {
+    boolean compact = WidgetIds.contains(compactIds, id);
+    if (compact || WidgetIds.contains(verticalIds, id)) {
      if (vertical == null) vertical = new Assets(c, s, true);
-     render(c, manager, id, s, vertical);
+     render(c, manager, id, s, vertical, compact);
     } else {
      if (normal == null) normal = new Assets(c, s);
-     render(c, manager, id, s, normal);
+     render(c, manager, id, s, normal, false);
     }
    } catch (RuntimeException e) {
     android.util.Log.w("PuffcoWidget", "Widget " + id + " render failed", e);
@@ -52,7 +54,8 @@ public class PeakWidget extends AppWidgetProvider {
   if (screen && (active || connecting) && token == generation.get())
    painter.schedule(() -> frame(c, token), 1000, TimeUnit.MILLISECONDS);
  }
- private static void render(Context c, AppWidgetManager manager, int id, Store.Snapshot s, Assets assets) {
+ private static void render(Context c, AppWidgetManager manager, int id, Store.Snapshot s, Assets assets,
+                            boolean compact) {
   Bundle options = manager.getAppWidgetOptions(id);
   ArrayList<SizeF> reported = options.getParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES);
   LinkedHashSet<SizeF> sizes = new LinkedHashSet<>();
@@ -63,17 +66,19 @@ public class PeakWidget extends AppWidgetProvider {
   }
   if (sizes.isEmpty()) {
    // Preserve a single cell on launchers that only supply min/max dimensions.
-   int minW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, assets.vertical ? 40 : 300);
-   int minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, assets.vertical ? 40 : 240);
+   int minW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, compact ? 110 : assets.vertical ? 40 : 300);
+   int minH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, compact ? 48 : assets.vertical ? 40 : 240);
    int maxW = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, minW);
    int maxH = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, minH);
-   int w = assets.vertical ? 40 : 100, h = assets.vertical ? 40 : 64;
+   int w = compact ? 110 : assets.vertical ? 40 : 100, h = compact ? 48 : assets.vertical ? 40 : 64;
    sizes.add(new SizeF(Math.max(w, minW), Math.max(h, maxH)));
    sizes.add(new SizeF(Math.max(w, maxW), Math.max(h, minH)));
   }
   LinkedHashMap<SizeF, RemoteViews> views = new LinkedHashMap<>();
   for (SizeF size : sizes)
-   views.put(size, atSize(c, s, size.getWidth(), size.getHeight(), id, assets));
+   views.put(size, compact
+           ? PeakCompactWidget.views(c, s, size.getWidth(), size.getHeight(), id, assets.ring, assets.battery)
+           : atSize(c, s, size.getWidth(), size.getHeight(), id, assets));
   manager.updateAppWidget(id, new RemoteViews(views));
  }
  @Override public void onDeleted(Context c,int[] ids){for(int id:ids)arms.clear(id);super.onDeleted(c,ids);}

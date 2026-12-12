@@ -75,6 +75,8 @@ javac --release 8 -cp build/test -d build/test src/com/zeus/peakwidget/SessionPr
 java -cp build/test com.zeus.peakwidget.SessionPresentationTest
 javac --release 8 -cp build/test -d build/test src/com/zeus/peakwidget/VerticalPlan.java tests/VerticalPlanTest.java
 java -cp build/test com.zeus.peakwidget.VerticalPlanTest
+javac --release 8 -cp build/test -d build/test src/com/zeus/peakwidget/CompactPlan.java tests/CompactPlanTest.java
+java -cp build/test com.zeus.peakwidget.CompactPlanTest
 
 javac --release 8 -cp build/test -d build/test src/com/zeus/peakwidget/LoraxReplies.java src/com/zeus/peakwidget/PollHealth.java src/com/zeus/peakwidget/SessionRead.java tests/ConnectionRecoveryTest.java
 java -cp build/test com.zeus.peakwidget.ConnectionRecoveryTest

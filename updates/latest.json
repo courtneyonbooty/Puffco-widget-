@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 39,
-  "versionName": "0.20.0",
+  "versionCode": 40,
+  "versionName": "0.21.0",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.20.0.apk",
-  "sha256": "bfb4bc1fe0bd0c60e71e2a663f236261d92f83f76bc24311e5c1124fb770d0dd",
-  "sizeBytes": 3256272,
-  "releaseNotes": "Puffco+ 0.20.0\n\n\u2022 Added Puffco+ Vertical, a separate home-screen widget that starts as a 1\u00d71 temperature ring.\n\u2022 Drag the bottom edge down to add Start and Stop, battery, a live countdown with progress and up to three stacked favourites.\n\u2022 The widget follows your theme, temperature units, profile and curve favourites, and optional double-tap Start setting.\n\u2022 Control and Quick start keep their existing layouts.\n\nAdd it from Settings \u2192 Widgets \u2192 Add home-screen widget \u2192 Puffco+ Vertical. The launcher grid determines how much fits at each height.",
-  "publishedAt": "2026-12-12T02:18:02.275523+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.21.0.apk",
+  "sha256": "42ae517e508efd7100ce35c852a20edd608b2770233ebc28c2c71c22431222cb",
+  "sizeBytes": 3264768,
+  "releaseNotes": "Puffco+ 0.21.0\n\n\u2022 Added Puffco+ Compact. Place it at 2\u00d71 and drag down to 2\u00d75.\n\u2022 Start and Stop sit beside the temperature ring at 2\u00d71. Taller layouts add device and battery details, a countdown with progress, then three favourite tiles.\n\u2022 At 2\u00d75 you can follow a custom curve or see measured temperatures during a regular session.\n\u2022 The old Compact widget toggle is now called Start Control at 4\u00d71. It still only sets the default size of Control.\n\nTo add the new widget, open Settings \u2192 Widgets \u2192 Add home-screen widget \u2192 Puffco+ Compact.",
+  "publishedAt": "2026-12-12T02:52:49.423927+00:00"
 }

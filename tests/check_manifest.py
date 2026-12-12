@@ -20,7 +20,7 @@ print('PASS: manifest permission and component checks')
 assert all(x.get(a+"exported")=="false" for x in app.findall("activity") if x.get(a+"name")!=".MainActivity")
 
 receivers=app.findall('receiver')
-assert {r.get(a+'name') for r in receivers}=={'.PeakWidget','.PeakQuickWidget','.PeakVerticalWidget'}
+assert {r.get(a+'name') for r in receivers}=={'.PeakWidget','.PeakQuickWidget','.PeakVerticalWidget','.PeakCompactWidget'}
 assert all(r.get(a+'exported')=='false' for r in receivers)
 assert all(r.find('meta-data[@'+a+'name="android.appwidget.provider"]') is not None for r in receivers)
 vertical=next(r for r in receivers if r.get(a+'name')=='.PeakVerticalWidget')
@@ -30,7 +30,14 @@ assert info.get(a+'targetCellWidth')==info.get(a+'targetCellHeight')=='1'
 assert info.get(a+'resizeMode')=='vertical' and info.get(a+'updatePeriodMillis')=='0'
 assert info.get(a+'initialLayout')=='@layout/widget_vertical'
 assert info.get(a+'previewLayout')=='@layout/widget_vertical_preview'
-print('PASS: three private widget providers including one vertical resizable cell')
+pair=next(r for r in receivers if r.get(a+'name')=='.PeakCompactWidget')
+assert pair.find('meta-data').get(a+'resource')=='@xml/widget_pair_info'
+info=E.parse('res/xml/widget_pair_info.xml').getroot()
+assert info.get(a+'targetCellWidth')=='2' and info.get(a+'targetCellHeight')=='1'
+assert info.get(a+'resizeMode')=='vertical' and info.get(a+'updatePeriodMillis')=='0'
+assert info.get(a+'initialLayout')=='@layout/widget_pair_short'
+assert info.get(a+'previewLayout')=='@layout/widget_pair_preview'
+print('PASS: four private widget providers with one- and two-column picker entries')
 
 aliases=app.findall('activity-alias')
 expected_icons={'.LauncherPure':'pure','.LauncherSpectrum':'spectrum','.LauncherThermal':'thermal','.LauncherSmokedGlass':'smoked_glass','.LauncherSplit':'split','.LauncherChristmas':'christmas'}

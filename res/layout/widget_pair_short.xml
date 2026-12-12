@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:gravity="center"
+    android:background="@drawable/widget_vertical_bg" android:clipToOutline="true">
+    <ImageView android:id="@+id/ring" android:layout_width="0dp" android:layout_weight="1"
+        android:layout_height="68dp" android:scaleType="fitCenter" android:contentDescription="Temperature unavailable"/>
+    <TextView android:id="@+id/start" style="@style/VerticalWidgetLabel"
+        android:layout_width="74dp" android:layout_marginEnd="8dp" android:text="…"
+        android:autoSizeMaxTextSize="16sp" android:background="@drawable/selected"/>
+</LinearLayout>

@@ -239,9 +239,10 @@ public final class MainActivity extends Activity {
     private void addWidget() {
         AppWidgetManager appWidgetManager = (AppWidgetManager) getSystemService(AppWidgetManager.class);
         if (appWidgetManager.isRequestPinAppWidgetSupported()) {
-            Class<?>[] providers = {PeakWidget.class, PeakQuickWidget.class, PeakVerticalWidget.class};
+            Class<?>[] providers = {PeakWidget.class, PeakQuickWidget.class, PeakVerticalWidget.class,
+                    PeakCompactWidget.class};
             String[] labels = {getString(R.string.widget_control_label), getString(R.string.widget_quick_label),
-                    getString(R.string.widget_vertical_label)};
+                    getString(R.string.widget_vertical_label), getString(R.string.widget_pair_label)};
             new AppDialog.Builder(this).setTitle("Add a widget")
                     .setItems(labels, (dialog, index) -> appWidgetManager.requestPinAppWidget(
                             new ComponentName(this, providers[index]), null, null))
@@ -464,7 +465,7 @@ public final class MainActivity extends Activity {
         settingsRow(linearLayout,"Vibration · "+HapticLevel.LABELS[Haptics.level(this)],()->new AppDialog.Builder(this).setTitle("Vibration").setSingleChoiceItems(HapticLevel.LABELS,Haptics.level(this),(d,i)->{Haptics.setLevel(this,i);Haptics.confirm(this);lastSignature="";d.dismiss();section("");render();}).setNegativeButton("Cancel",null).show());
         return;
       }
-      if(settingsSection.equals("Widgets")){Button edit=button("Main page · displayed profiles");add(linearLayout,edit,12);edit.setOnClickListener(v->editFavourites());toggle(linearLayout,"Compact widget",Store.prefs(this).getBoolean("compact_widget",false),12).setOnCheckedChangeListener((v,on)->m115lambda$buildSettings$31$comzeuspeakwidgetMainActivity(v,on));toggle(linearLayout,"Tap twice to start from widget",Store.prefs(this).getBoolean("widget_confirm_start",false),12).setOnCheckedChangeListener((v,on)->{Store.prefs(this).edit().putBoolean("widget_confirm_start",on).apply();PeakWidget.clearStartArms();PeakWidget.updateAll(this);});settingsRow(linearLayout,"Add home-screen widget",this::addWidget);return;}
+      if(settingsSection.equals("Widgets")){Button edit=button("Main page · displayed profiles");add(linearLayout,edit,12);edit.setOnClickListener(v->editFavourites());toggle(linearLayout,"Start Control at 4×1",Store.prefs(this).getBoolean("compact_widget",false),12).setOnCheckedChangeListener((v,on)->m115lambda$buildSettings$31$comzeuspeakwidgetMainActivity(v,on));toggle(linearLayout,"Tap twice to start from widget",Store.prefs(this).getBoolean("widget_confirm_start",false),12).setOnCheckedChangeListener((v,on)->{Store.prefs(this).edit().putBoolean("widget_confirm_start",on).apply();PeakWidget.clearStartArms();PeakWidget.updateAll(this);});settingsRow(linearLayout,"Add home-screen widget",this::addWidget);return;}
       if(settingsSection.equals("App updates")){ensureUpdater();for(View view:new View[]{updateStatus,updateProgress,updateCheck,updateInstall}){if(view.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)view.getParent()).removeView(view);add(linearLayout,view,10);}add(linearLayout,text("Version "+version(),13,palette.secondary),8);toggle(linearLayout,"Check updates on open",Store.prefs(this).getBoolean("auto_updates",true),12).setOnCheckedChangeListener((v,on)->Store.prefs(this).edit().putBoolean("auto_updates",on).apply());updater.resume();return;}
       settingsGroup(linearLayout,"Appearance");
       settingsRow(linearLayout,"App theme · "+ThemeLibrary.currentName(this),()->AppearanceGallery.show(this,false,()->{if(!appearanceSignature.equals(appearanceSignature()))recreate();}));

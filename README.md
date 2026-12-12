@@ -1,8 +1,22 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.20.0. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.21.0. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.20.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.21.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+
+## Puffco+ Compact (0.21.0)
+
+Choose **Settings → Widgets → Add home-screen widget → Puffco+ Compact** or find it under Puffco+ in the Android widget picker. It starts two columns wide. Long-press the widget and drag the bottom edge down to reveal more controls.
+
+| Size | What appears |
+| --- | --- |
+| 2×1 | Temperature ring beside Start or Stop |
+| 2×2 | Device icon, name and battery above the ring, with a full-width action below |
+| 2×3 | Duration while idle, then a countdown and progress during the session |
+| 2×4 | Up to three profile or curve favourites in a single row |
+| 2×5 | A graph of the selected custom curve, with a live position marker during playback, or measured temperatures during a regular session |
+
+Available space varies by launcher. Compact uses the same theme, units, favourites and optional two-tap Start setting as the other widgets. The older **Start Control at 4×1** setting only adjusts the default size for Control. [Android captures and checks](docs/0.21.0-compact-widget.md).
 
 ## Puffco+ Vertical (0.20.0)
 

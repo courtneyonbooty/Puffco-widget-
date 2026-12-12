@@ -6,4 +6,6 @@
     <string name="widget_quick_description">Favourite profiles and Start in one row.</string>
     <string name="widget_vertical_label">Puffco+ Vertical</string>
     <string name="widget_vertical_description">Drag down from the temperature ring to reveal Start and Stop, battery, countdown and favourites.</string>
+    <string name="widget_pair_label">Puffco+ Compact</string>
+    <string name="widget_pair_description">Two columns wide. Drag down for device details, countdown, favourites and a live graph.</string>
 </resources>

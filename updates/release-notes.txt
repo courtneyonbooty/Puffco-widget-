@@ -1,8 +1,8 @@
-Puffco+ 0.20.0
+Puffco+ 0.21.0
 
-• Added Puffco+ Vertical, a separate home-screen widget that starts as a 1×1 temperature ring.
-• Drag the bottom edge down to add Start and Stop, battery, a live countdown with progress and up to three stacked favourites.
-• The widget follows your theme, temperature units, profile and curve favourites, and optional double-tap Start setting.
-• Control and Quick start keep their existing layouts.
+• Added Puffco+ Compact. Place it at 2×1 and drag down to 2×5.
+• Start and Stop sit beside the temperature ring at 2×1. Taller layouts add device and battery details, a countdown with progress, then three favourite tiles.
+• At 2×5 you can follow a custom curve or see measured temperatures during a regular session.
+• The old Compact widget toggle is now called Start Control at 4×1. It still only sets the default size of Control.
 
-Add it from Settings → Widgets → Add home-screen widget → Puffco+ Vertical. The launcher grid determines how much fits at each height.
+To add the new widget, open Settings → Widgets → Add home-screen widget → Puffco+ Compact.
