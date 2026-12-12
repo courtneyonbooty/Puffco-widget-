@@ -9,7 +9,16 @@ public final class AnalyticsActivity extends Activity {
   LinearLayout outer=Ui.column(this);outer.setBackgroundColor(Ui.colors(this).bg);
   outer.setOnApplyWindowInsetsListener((v,in)->{android.graphics.Insets b=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(b.left,b.top,b.right,b.bottom);return in;});
   ScrollView scroll=Ui.scroll(this);scroll.setFillViewport(true);scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-  body=Ui.column(this);body.setPadding(dp(16),dp(12),dp(16),dp(12));scroll.addView(body,new ScrollView.LayoutParams(-1,-2));outer.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+  body=Ui.column(this);body.setPadding(dp(20),dp(16),dp(20),dp(16));scroll.addView(body,new ScrollView.LayoutParams(-1,-2));outer.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+  LinearLayout sections=Ui.row(this);
+  for(String name:new String[]{"Sessions","Battery","Chamber"}){
+   Button tab=Ui.button(this,name,false);tab.setTextSize(14);tab.setPadding(dp(4),0,dp(4),0);tab.setSelected(name.equals("Sessions"));
+   LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(0,dp(48),1);
+   if(sections.getChildCount()!=0)layout.leftMargin=dp(6);
+   sections.addView(tab,layout);
+   if(!tab.isSelected())tab.setOnClickListener(v->startActivity(new Intent(this,InsightsActivity.class).putExtra("page",name.toLowerCase(Locale.ROOT)).putExtra("fromSessions",true)));
+  }
+  Ui.add(body,sections,0);
   totals=Ui.text(this,"",12,Ui.colors(this).secondary);totals.setVisibility(View.GONE);
   LinearLayout stats=Ui.row(this);statValues=new TextView[3];String[] labels={"Today","7 days","Daily average"};
   for(int i=0;i<3;i++){
@@ -17,7 +26,7 @@ public final class AnalyticsActivity extends Activity {
    card.addView(Ui.text(this,labels[i],12,Ui.colors(this).secondary));statValues[i]=Ui.text(this,"—",22,Ui.colors(this).ink);Ui.add(card,statValues[i],5);
    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,1);lp.setMarginEnd(dp(i<2?6:0));stats.addView(card,lp);
   }
-  Ui.add(body,stats,0);Ui.add(body,totals,4);
+  Ui.add(body,stats,12);Ui.add(body,totals,4);
   LinearLayout ranges=Ui.row(this);for(int value:new int[]{7,30,90}){Button b=Ui.button(this,value==7?"Week":value==30?"Month":"90 days",false);b.setSelected(value==days);ranges.addView(b,new LinearLayout.LayoutParams(0,-1,1));b.setOnClickListener(v->{days=value;build();refresh();});}Ui.add(body,ranges,12);
   chart=new Bars();Ui.add(body,chart,12);chart.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(190)));
   LinearLayout chartActions=Ui.row(this);Button breakdown=Ui.button(this,"Daily breakdown",false),graph=Ui.button(this,"Session graph",false);

@@ -1,8 +1,16 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.21.1. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.22.0. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.21.1.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.22.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app to keep your data.
+
+## Battery, Chamber and backups (0.22.0)
+
+**Analytics → Battery** shows measured battery levels, charging history and the median drop across sessions with complete readings. **Analytics → Chamber** counts confirmed sessions, logs cleanings and keeps the record of each replaced chamber. The first reminder is set to 40 sessions. You can change it or turn it off.
+
+In **Settings → Device information**, choose your Peak Pro finish. The chamber icon can match your device or show a separate Plasma, Onyx or Glacier chamber. Tap the artwork in Chamber to open the same picker.
+
+**Settings → Backups & restore** saves a password-protected `.pplus` file. Restore all categories or just the ones you select. Applying a saved slot to hardware requires a separate confirmation. [Screens, backup contents and verification](docs/0.22.0-insights.md).
 
 ## Control colours and Boost (0.21.1)
 

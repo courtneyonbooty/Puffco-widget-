@@ -162,6 +162,12 @@ public final class PeakService extends Service {
         if(this.state.device.isEmpty())this.state.device=DeviceNames.connected(this,this.state.deviceAddress);
         try{this.state.modelCode=DeviceAppearancePolicy.modelCode(this.ble.read("/p/sys/hw/mdcd"));}catch(Exception unsupported){this.state.modelCode=-1;}
         this.state.hardwareFamily=DeviceAppearancePolicy.family(this.state.modelCode);
+        this.state.metrics="Not read";this.state.serial="";this.state.firmware="";
+        int chamberType=-1;
+        if(Protocol.idle(this.state.state)&&!endQueued.get())try{
+            chamberType=Protocol.u8(this.ble.read("/p/htr/chmt",1000));
+        }catch(Exception unavailable){/* Optional identification, never a connection requirement. */}
+        InsightStore.connected(this,this.state.deviceAddress,chamberType);
         readProfiles();
         poll();
         if (!this.endQueued.get()) {
@@ -328,7 +334,8 @@ public final class PeakService extends Service {
                         }
                         sb.append("\nChamber code: ");
                         try {
-                            sb.append(Protocol.u8(this.ble.read("/p/htr/chmt")));
+                            int type=Protocol.u8(this.ble.read("/p/htr/chmt"));sb.append(type);
+                            InsightStore.type(this,this.state.deviceAddress,type);
                         } catch (Exception e4) {
                             sb.append("—");
                         }
@@ -413,6 +420,10 @@ public final class PeakService extends Service {
             if(CURVE_START.equals(action)){String program=intent.getStringExtra("curve_program");if(program!=null){CurveProgram parsed=CurveProgramStore.parse(program);String hardware=CurveStore.json(parsed.hardware()).toString();if(!hardware.equals(intent.getStringExtra("curve")))throw new IllegalArgumentException("Curve program mismatch");Store.prefs(this).edit().putString("active_curve_program",program).apply();CurveProgramStore.used(this,parsed.id);}startCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);}
             else if(CURVE_PREPARE.equals(action))prepareCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);
             else if(BOOST.equals(action)) boost(slot);
+            else if(RESTORE.equals(action)&&intent.hasExtra("reviewed")){
+                if(!state.deviceAddress.equals(intent.getStringExtra("peer")))throw new IllegalStateException("Device changed. Review the slot again.");
+                restoreProfile(slot,intent.getStringExtra("reviewed"));
+            }
             else if(STEALTH.equals(action)||BACKUP.equals(action)||RESTORE.equals(action)||METRICS.equals(action)||"lighting_diagnostic".equals(action)||TARGET_SET.equals(action)||BRIGHTNESS.equals(action))deviceAction(action,intent.getBooleanExtra("enabled",false),slot,intent.getFloatExtra("target",Float.NaN));
             else if(LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action))lighting(LIGHT_OFF.equals(action),intent.getIntExtra("color",0xffeab87c),intent.getIntExtra("effect",1),intent.getIntExtra("sleep_seconds",600),intent.getBooleanExtra("allow_solid_fallback",false));
             else if(SAVE_PROFILE.equals(action))saveProfile(slot,intent.getStringExtra("name"),intent.getFloatExtra("temp",Float.NaN),intent.getIntExtra("duration",0));
@@ -662,7 +673,7 @@ public final class PeakService extends Service {
         this.traceState=observation.state;
         if(policy().requested())try{reconcileStealth(false);}catch(Exception e){state.stealth=-1;state.stealthConfirmed=false;state.lighting="Stealth change unconfirmed · tap Stealth in Control to retry.";}
         if(!io.connected())throw new IllegalStateException("Bluetooth transport disconnected");
-        AnalyticsStore.observe(this,this.state);
+        AnalyticsStore.observe(this,this.state,extras.slowAttempted);
         this.idlePolicy.observe(observation.state,observation.slot,SystemClock.elapsedRealtime());
         int colorNow=this.state.current().color;
         if(colorNow!=0){String key="palette_"+Store.prefs(this).getString("address","");if(Store.prefs(this).getInt(key,0)!=colorNow)Store.prefs(this).edit().putInt(key,colorNow).apply();}
@@ -764,15 +775,19 @@ public final class PeakService extends Service {
         this.state.busy = true;
         publish();
         try {
+        JSONArray supported=new JSONArray();
         for (int i = 0; i < 4 && !this.endQueued.get(); i++) {
             Store.Profile profile = new Store.Profile(i);
             String str = "/u/app/hc/" + i;
-            profile.name = Protocol.name(this.ble.read(str + "/name"));
+            byte[] nameBytes=this.ble.read(str+"/name");
+            profile.name=Protocol.name(nameBytes);
             if (profile.name.isEmpty()) {
                 profile.name = "Profile " + (i + 1);
             }
-            profile.temp = Protocol.temperature(this.ble.read(str + "/temp"));
-            profile.duration = Protocol.duration(this.ble.read(str + "/time"));
+            byte[] tempBytes=this.ble.read(str+"/temp"),timeBytes=this.ble.read(str+"/time");
+            profile.temp=Protocol.temperature(tempBytes);profile.duration=Protocol.duration(timeBytes);
+            if(Protocol.profileSetting(str+"/name",nameBytes)&&Protocol.profileSetting(str+"/temp",tempBytes)&&Protocol.profileSetting(str+"/time",timeBytes))
+                supported.put(new JSONArray().put(Base64.encodeToString(nameBytes,2)).put(Base64.encodeToString(tempBytes,2)).put(Base64.encodeToString(timeBytes,2)));
             profile.valid = profile.temp >= 100.0f && profile.temp <= 350.0f && profile.duration >= 1 && profile.duration <= 3600;
             if (Protocol.idle(this.state.state) && !this.endQueued.get()) {
                 try {
@@ -783,6 +798,11 @@ public final class PeakService extends Service {
                 }
             }
             this.state.profiles[i] = profile;
+        }
+        if(supported.length()==4&&!InsightStore.key(state.deviceAddress).isEmpty()&&!endQueued.get()){
+            String key="slot_copy_"+state.deviceAddress;
+            JSONObject copy=new JSONObject().put("schema",1).put("device",state.deviceAddress).put("firmware",state.firmware).put("slots",supported);
+            if(!copy.toString().equals(Store.prefs(this).getString(key,"")))Store.prefs(this).edit().putString(key,copy.toString()).apply();
         }
         if (Protocol.idle(this.state.state) && !this.endQueued.get()) {
             try {
@@ -889,14 +909,15 @@ public final class PeakService extends Service {
         }
     }
 
-    private void restoreProfile(int i) throws Exception {
+    private void restoreProfile(int i) throws Exception {restoreProfile(i,Store.prefs(this).getString(backupKey(),""));}
+    private void restoreProfile(int i,String reviewed) throws Exception {
         requireConnection();
         poll();
         if (i < 0 || i > 3 || !Protocol.idle(this.state.state)) {
             throw new IllegalStateException("Restore one selected slot while idle");
         }
-        JSONObject jSONObject = new JSONObject(Store.prefs(this).getString(backupKey(), ""));
-        if (jSONObject.getInt("schema") != 1 || !jSONObject.getString("device").equals(Store.prefs(this).getString("address", "")) || (!this.state.firmware.isEmpty() && !jSONObject.optString("firmware", "").isEmpty() && !this.state.firmware.equals(jSONObject.getString("firmware")))) {
+        JSONObject jSONObject = new JSONObject(reviewed);
+        if (!this.state.deviceAddress.equals(jSONObject.getString("device")) || jSONObject.getInt("schema") != 1 || !jSONObject.getString("device").equals(Store.prefs(this).getString("address", "")) || (!this.state.firmware.isEmpty() && !jSONObject.optString("firmware", "").isEmpty() && !this.state.firmware.equals(jSONObject.getString("firmware")))) {
             throw new IllegalStateException("Backup belongs to another device or firmware");
         }
         JSONArray jSONArray = jSONObject.getJSONArray("slots").getJSONArray(i);

@@ -1,5 +1,7 @@
-Puffco+ 0.21.1
+Puffco+ 0.22.0
 
-• Start uses a deeper theme colour. Stop switches to a brighter shade in the same spot.
-• Boost appears directly below Stop only while a regular timed session is running. It stays hidden during warm-up, custom curves and cooldown.
-• Boost shows progress and checks that the device reports both the new target and the extra 15 seconds. You can still tap Stop while it checks.
+• Analytics now has Sessions, Battery and Chamber. See today’s readings, seven-day battery history, observed charging and typical battery drop per session.
+• Track chamber sessions, log cleaning, set your own reminder and keep a history when you replace a chamber. New counts start with confirmed sessions after updating.
+• Choose Onyx, Plasma or Glacier in Settings → Device information → Chamber icon, or match your device appearance.
+• Create a password-protected .pplus file under Settings → Backups & restore. Review what to restore and undo the last restore on this phone.
+• Saved profile names, temperatures and durations stay on your phone until you confirm a slot on the matching idle device.

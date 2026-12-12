@@ -85,3 +85,6 @@ javac --release 8 -cp build/test -d build/test src/com/zeus/peakwidget/SessionBo
 java -cp build/test com.zeus.peakwidget.SessionBoostTest
 javac --release 8 -cp build/test -d build/test tests/ControlPaletteTest.java
 java -cp build/test com.zeus.peakwidget.ControlPaletteTest
+
+javac --release 8 -d build/test src/com/zeus/peakwidget/BackupCipher.java tests/BackupCipherTest.java
+java -cp build/test com.zeus.peakwidget.BackupCipherTest

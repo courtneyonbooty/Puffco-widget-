@@ -480,7 +480,7 @@ public final class MainActivity extends Activity {
       settingsGroup(linearLayout,"App preferences");
       settingsRow(linearLayout,"Units · "+(Store.fahrenheit(this)?"°F":"°C"),()->new AppDialog.Builder(this).setTitle("Temperature units").setSingleChoiceItems(new String[]{"Celsius","Fahrenheit"},Store.fahrenheit(this)?1:0,(d,i)->{Store.prefs(this).edit().putBoolean("fahrenheit",i==1).apply();lastSignature="";PeakWidget.updateAll(this);d.dismiss();section("");render();}).setNegativeButton("Cancel",null).show());
       settingsRow(linearLayout,"Widgets",()->section("Widgets"));settingsRow(linearLayout,"App updates",()->section("App updates"));settingsRow(linearLayout,"App preferences",()->section("App preferences"));
-      settingsGroup(linearLayout,"Device");settingsRow(linearLayout,"Device information",()->startActivity(new Intent(this,CurvesActivity.class).putExtra("page","device")));settingsRow(linearLayout,"Backups & restore",()->startActivity(new Intent(this,CurvesActivity.class).putExtra("page","backups")));
+      settingsGroup(linearLayout,"Device");settingsRow(linearLayout,"Device information",()->startActivity(new Intent(this,InsightsActivity.class).putExtra("page","info")));settingsRow(linearLayout,"Backups & restore",()->startActivity(new Intent(this,InsightsActivity.class).putExtra("page","backups")));
       settingsGroup(linearLayout,"Advanced");settingsRow(linearLayout,"Diagnostics",()->startActivity(new Intent(this,CurvesActivity.class).putExtra("page","diagnostics")));
     }
 

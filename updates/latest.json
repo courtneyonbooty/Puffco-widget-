@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 41,
-  "versionName": "0.21.1",
+  "versionCode": 42,
+  "versionName": "0.22.0",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.21.1.apk",
-  "sha256": "acf8d6581b81e3b02a63f4ebf82d719ddf4e60ad93e5839e05aff1ff59700380",
-  "sizeBytes": 3264768,
-  "releaseNotes": "Puffco+ 0.21.1\n\n\u2022 Start uses a deeper theme colour. Stop switches to a brighter shade in the same spot.\n\u2022 Boost appears directly below Stop only while a regular timed session is running. It stays hidden during warm-up, custom curves and cooldown.\n\u2022 Boost shows progress and checks that the device reports both the new target and the extra 15 seconds. You can still tap Stop while it checks.",
-  "publishedAt": "2026-12-12T10:05:55.423115+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.22.0.apk",
+  "sha256": "cb4a25996bddfa2471169a7542cdf2889ecac2ab59eed9d40609fc654d865f9b",
+  "sizeBytes": 3572207,
+  "releaseNotes": "Puffco+ 0.22.0\n\n\u2022 Analytics now has Sessions, Battery and Chamber. See today\u2019s readings, seven-day battery history, observed charging and typical battery drop per session.\n\u2022 Track chamber sessions, log cleaning, set your own reminder and keep a history when you replace a chamber. New counts start with confirmed sessions after updating.\n\u2022 Choose Onyx, Plasma or Glacier in Settings \u2192 Device information \u2192 Chamber icon, or match your device appearance.\n\u2022 Create a password-protected .pplus file under Settings \u2192 Backups & restore. Review what to restore and undo the last restore on this phone.\n\u2022 Saved profile names, temperatures and durations stay on your phone until you confirm a slot on the matching idle device.",
+  "publishedAt": "2026-12-12T18:19:59.196901+00:00"
 }
