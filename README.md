@@ -1,8 +1,22 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.19.2. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.20.0. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.19.2.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.20.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app; do not uninstall to update.
+
+## Puffco+ Vertical (0.20.0)
+
+Open **Settings → Widgets → Add home-screen widget → Puffco+ Vertical**, or find it under Puffco+ in the Android widget picker. Place it in a single cell, then long-press and drag the bottom edge down. Existing Control and Quick start widgets keep their layouts.
+
+| Size | What appears |
+| --- | --- |
+| 1×1 | Temperature ring. Tap to open Puffco+ or reconnect. |
+| 1×2 | Adds Start or Stop at the bottom. |
+| 1×3 | Adds the device battery. |
+| 1×4 | Adds duration while idle and a countdown with progress during a timed session. |
+| 1×5 | Adds up to three favourites in your saved order, including custom curves. |
+
+The launcher reports available space. On tight grids the widget keeps a smaller layout until the next set of controls fits. The widget uses the current theme, units, favourites and optional two-tap Start setting. [Android previews and checks](docs/0.20.0-vertical-widget.md).
 
 ## Bluetooth read recovery (0.19.2)
 

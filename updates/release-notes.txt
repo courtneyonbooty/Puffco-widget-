@@ -1,9 +1,8 @@
-Puffco+ 0.19.2
+Puffco+ 0.20.0
 
-• Fixed reconnects triggered by optional battery, timer or appearance read failures during a session.
-• Retry one failed essential read on the same Bluetooth connection before recovery. Genuine Bluetooth drops still reconnect.
-• Accept a valid matching device reply without waiting for a separate Android write callback. Missing or rejected device replies still fail.
-• Keep the live device name during profile refreshes.
-• Added a small local connection journal to Settings → Diagnostics → Export local status.
+• Added Puffco+ Vertical, a separate home-screen widget that starts as a 1×1 temperature ring.
+• Drag the bottom edge down to add Start and Stop, battery, a live countdown with progress and up to three stacked favourites.
+• The widget follows your theme, temperature units, profile and curve favourites, and optional double-tap Start setting.
+• Control and Quick start keep their existing layouts.
 
-Custom curves still stop if required readings or heater confirmation fail. Start, End and target writes are never automatically replayed. No physical Peak Pro was available for validation.
+Add it from Settings → Widgets → Add home-screen widget → Puffco+ Vertical. The launcher grid determines how much fits at each height.

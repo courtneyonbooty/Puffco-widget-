@@ -239,7 +239,13 @@ public final class MainActivity extends Activity {
     private void addWidget() {
         AppWidgetManager appWidgetManager = (AppWidgetManager) getSystemService(AppWidgetManager.class);
         if (appWidgetManager.isRequestPinAppWidgetSupported()) {
-            new AppDialog.Builder(this).setTitle("Add a widget").setItems(new String[]{"Puffco+ Control","Puffco+ Quick start"},(dialog,index)->appWidgetManager.requestPinAppWidget(new ComponentName(this,index==0?PeakWidget.class:PeakQuickWidget.class),null,null)).setNegativeButton("Cancel",null).show();
+            Class<?>[] providers = {PeakWidget.class, PeakQuickWidget.class, PeakVerticalWidget.class};
+            String[] labels = {getString(R.string.widget_control_label), getString(R.string.widget_quick_label),
+                    getString(R.string.widget_vertical_label)};
+            new AppDialog.Builder(this).setTitle("Add a widget")
+                    .setItems(labels, (dialog, index) -> appWidgetManager.requestPinAppWidget(
+                            new ComponentName(this, providers[index]), null, null))
+                    .setNegativeButton("Cancel", null).show();
         } else {
             new AppDialog.Builder(this).setTitle("Add a widget").setMessage("Long-press your home screen, open Widgets and select Puffco+.").setPositiveButton("OK", (DialogInterface.OnClickListener) null).show();
         }

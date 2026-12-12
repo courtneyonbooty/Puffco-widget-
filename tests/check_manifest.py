@@ -20,10 +20,17 @@ print('PASS: manifest permission and component checks')
 assert all(x.get(a+"exported")=="false" for x in app.findall("activity") if x.get(a+"name")!=".MainActivity")
 
 receivers=app.findall('receiver')
-assert {r.get(a+'name') for r in receivers}=={'.PeakWidget','.PeakQuickWidget'}
+assert {r.get(a+'name') for r in receivers}=={'.PeakWidget','.PeakQuickWidget','.PeakVerticalWidget'}
 assert all(r.get(a+'exported')=='false' for r in receivers)
 assert all(r.find('meta-data[@'+a+'name="android.appwidget.provider"]') is not None for r in receivers)
-print('PASS: both widget receivers are private and declare provider metadata')
+vertical=next(r for r in receivers if r.get(a+'name')=='.PeakVerticalWidget')
+assert vertical.find('meta-data').get(a+'resource')=='@xml/widget_vertical_info'
+info=E.parse('res/xml/widget_vertical_info.xml').getroot()
+assert info.get(a+'targetCellWidth')==info.get(a+'targetCellHeight')=='1'
+assert info.get(a+'resizeMode')=='vertical' and info.get(a+'updatePeriodMillis')=='0'
+assert info.get(a+'initialLayout')=='@layout/widget_vertical'
+assert info.get(a+'previewLayout')=='@layout/widget_vertical_preview'
+print('PASS: three private widget providers including one vertical resizable cell')
 
 aliases=app.findall('activity-alias')
 expected_icons={'.LauncherPure':'pure','.LauncherSpectrum':'spectrum','.LauncherThermal':'thermal','.LauncherSmokedGlass':'smoked_glass','.LauncherSplit':'split','.LauncherChristmas':'christmas'}

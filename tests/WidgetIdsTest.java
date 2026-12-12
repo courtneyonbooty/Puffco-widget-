@@ -9,6 +9,9 @@ public final class WidgetIdsTest {
   eq(WidgetIds.merge(new int[]{7},new int[]{}),new int[]{7});
   eq(WidgetIds.merge(new int[]{1,2},new int[]{2,3,1}),new int[]{1,2,3});
   eq(WidgetIds.merge(null,null),new int[]{});
+  eq(WidgetIds.merge(null,null,new int[]{6}),new int[]{6});
+  eq(WidgetIds.merge(new int[]{1},new int[]{2},new int[]{3,1}),new int[]{1,2,3});
+  if(!WidgetIds.contains(new int[]{2,3},3)||WidgetIds.contains(new int[]{2,3},4))throw new AssertionError("provider dispatch");
   System.out.println("PASS: "+checks+" widget id merge checks");
  }
 }

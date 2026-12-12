@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep the touch targets fixed and share spare height between the visible readings. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:gravity="center_horizontal" android:orientation="vertical"
+    android:background="@drawable/widget_vertical_bg" android:clipToOutline="true">
+    <ImageView android:id="@+id/battery_icon" android:visibility="gone"
+        android:layout_width="64dp" android:layout_height="24dp" android:layout_marginTop="3dp"
+        android:layout_weight="1" android:scaleType="fitCenter"/>
+    <ImageView android:id="@+id/ring" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1.4" android:scaleType="fitCenter"
+        android:contentDescription="Temperature unavailable"/>
+    <LinearLayout android:id="@+id/vertical_clock" android:visibility="gone"
+        android:layout_width="match_parent" android:layout_height="32dp" android:layout_weight="1"
+        android:orientation="vertical" android:gravity="center">
+        <TextView android:id="@+id/timer" android:layout_width="match_parent" android:layout_height="24dp"
+            android:fontFeatureSettings="tnum" android:gravity="center" android:maxLines="1"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp"
+            android:autoSizeMaxTextSize="17sp" android:autoSizeStepGranularity="1dp"
+            android:includeFontPadding="false"/>
+        <ProgressBar android:id="@+id/session_progress" style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="4dp"
+            android:indeterminate="false" android:max="1000" android:padding="0dp"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/vertical_favourites" android:visibility="gone"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:orientation="vertical" android:layout_weight="1">
+        <LinearLayout android:id="@+id/favourite_row" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical">
+            <FrameLayout android:id="@+id/strip_box0" style="@style/VerticalWidgetTile">
+                <ImageView android:id="@+id/strip_bg0" style="@style/VerticalWidgetTileBackground"/>
+                <TextView android:id="@+id/fav0" style="@style/VerticalWidgetLabel"/>
+            </FrameLayout>
+            <FrameLayout android:id="@+id/strip_box1" style="@style/VerticalWidgetTile" android:layout_marginTop="6dp">
+                <ImageView android:id="@+id/strip_bg1" style="@style/VerticalWidgetTileBackground"/>
+                <TextView android:id="@+id/fav1" style="@style/VerticalWidgetLabel"/>
+            </FrameLayout>
+            <FrameLayout android:id="@+id/strip_box2" style="@style/VerticalWidgetTile" android:layout_marginTop="6dp">
+                <ImageView android:id="@+id/strip_bg2" style="@style/VerticalWidgetTileBackground"/>
+                <TextView android:id="@+id/fav2" style="@style/VerticalWidgetLabel"/>
+            </FrameLayout>
+        </LinearLayout>
+        <TextView android:id="@+id/favourite_picker" style="@style/VerticalWidgetLabel" android:visibility="gone"/>
+    </LinearLayout>
+    <TextView android:id="@+id/start" style="@style/VerticalWidgetLabel"
+        android:visibility="gone" android:layout_marginTop="6dp" android:autoSizeMaxTextSize="16sp"
+        android:background="@drawable/selected"/>
+</LinearLayout>

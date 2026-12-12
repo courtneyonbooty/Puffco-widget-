@@ -19,6 +19,16 @@ assert len(permissions)==12 and 'android.permission.VIBRATE' in permissions and 
 assert 'android.permission.RECORD_AUDIO' in permissions and 'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION' in permissions
 assert "name='com.zeus.peakwidget'" in out
 compiled=subprocess.check_output([str(aapt),'dump','xmltree',str(apk),'AndroidManifest.xml'],text=True)
+receivers=re.findall(r'^      E: receiver[^\n]*\n(.*?)(?=^      E: |\Z)',compiled,re.M|re.S)
+assert len(receivers)==3
+for name in ('.PeakWidget','.PeakQuickWidget','.PeakVerticalWidget'):
+ receiver=next(block for block in receivers if '"'+name+'"' in block)
+ assert 'android.appwidget.provider' in receiver
+ assert re.search(r'android:exported\([^)]*\)=\(type 0x12\)0x0\b',receiver)
+vertical=subprocess.check_output([str(aapt),'dump','xmltree',str(apk),'res/xml/widget_vertical_info.xml'],text=True)
+for attr,value in [('targetCellWidth',1),('targetCellHeight',1),('resizeMode',2),('updatePeriodMillis',0)]:
+ assert re.search(r'android:'+attr+r'\([^)]*\)=\(type 0x1[01]\)0x'+str(value)+r'\b',vertical),attr
+print('PASS: compiled private widget providers and single-column resize metadata')
 aliases=re.findall(r'^      E: activity-alias[^\n]*\n(.*?)(?=^      E: |\Z)',compiled,re.M|re.S)
 assert len(aliases)==6
 enabled=[]

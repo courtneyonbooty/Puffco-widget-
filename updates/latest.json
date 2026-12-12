@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 38,
-  "versionName": "0.19.2",
+  "versionCode": 39,
+  "versionName": "0.20.0",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.19.2.apk",
-  "sha256": "4b8fbfccabb978c3e3c07671043e4e6a7183e3734320208daaeb8c5086e87ad7",
-  "sizeBytes": 3247675,
-  "releaseNotes": "Puffco+ 0.19.2\n\n\u2022 Fixed reconnects triggered by optional battery, timer or appearance read failures during a session.\n\u2022 Retry one failed essential read on the same Bluetooth connection before recovery. Genuine Bluetooth drops still reconnect.\n\u2022 Accept a valid matching device reply without waiting for a separate Android write callback. Missing or rejected device replies still fail.\n\u2022 Keep the live device name during profile refreshes.\n\u2022 Added a small local connection journal to Settings \u2192 Diagnostics \u2192 Export local status.\n\nCustom curves still stop if required readings or heater confirmation fail. Start, End and target writes are never automatically replayed. No physical Peak Pro was available for validation.",
-  "publishedAt": "2026-12-11T18:08:35.899609+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.20.0.apk",
+  "sha256": "bfb4bc1fe0bd0c60e71e2a663f236261d92f83f76bc24311e5c1124fb770d0dd",
+  "sizeBytes": 3256272,
+  "releaseNotes": "Puffco+ 0.20.0\n\n\u2022 Added Puffco+ Vertical, a separate home-screen widget that starts as a 1\u00d71 temperature ring.\n\u2022 Drag the bottom edge down to add Start and Stop, battery, a live countdown with progress and up to three stacked favourites.\n\u2022 The widget follows your theme, temperature units, profile and curve favourites, and optional double-tap Start setting.\n\u2022 Control and Quick start keep their existing layouts.\n\nAdd it from Settings \u2192 Widgets \u2192 Add home-screen widget \u2192 Puffco+ Vertical. The launcher grid determines how much fits at each height.",
+  "publishedAt": "2026-12-12T02:18:02.275523+00:00"
 }
