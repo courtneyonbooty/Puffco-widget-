@@ -497,6 +497,7 @@ public final class MainActivity extends Activity {
     }
 
     private void confirmStart() {
+        if(ChamberCare.prompt(this,PeakService.snapshot(this),this::render))return;
         CurveProgram favourite=FavouriteItems.selected(this);if(favourite!=null){try{startForegroundService(FavouriteItems.start(this,PeakService.snapshot(this)));}catch(Exception e){toast(e.getMessage());startActivity(FavouriteItems.editor(this,favourite.id));}return;}
         Store.Snapshot snapshot = PeakService.snapshot(this);
         if (!snapshot.readable() || snapshot.busy || !snapshot.pending.isEmpty() || snapshot.curveActive || !Protocol.idle(snapshot.state) || snapshot.selected < 0 || !snapshot.current().valid) {
@@ -579,7 +580,7 @@ public final class MainActivity extends Activity {
 
     private void handlePage(Intent intent) {
         incomingTab=intent.getIntExtra("_tab_from",-1);intent.removeExtra("_tab_from");
-        String requested=intent.getStringExtra("page");if("analytics".equals(requested)||"curves".equals(requested)){intent.removeExtra("page");TabMotion.open(this,new Intent(this,"analytics".equals(requested)?AnalyticsActivity.class:CurveHubActivity.class),incomingTab>=0?incomingTab:(selectedPage==0?0:selectedPage==1?2:4),TabMotion.index(requested),false);incomingTab=-1;return;}
+        String requested=intent.getStringExtra("page");if("analytics".equals(requested)||"curves".equals(requested)){intent.removeExtra("page");TabMotion.open(this,new Intent(this,"analytics".equals(requested)?InsightsActivity.class:CurveHubActivity.class),incomingTab>=0?incomingTab:(selectedPage==0?0:selectedPage==1?2:4),TabMotion.index(requested),false);incomingTab=-1;return;}
         String stringExtra = intent.getStringExtra("page");
         intent.removeExtra("page");
         int i = 1;
@@ -700,9 +701,6 @@ public final class MainActivity extends Activity {
         if(live){if(resumed&&lastHapticState>=0&&(lastHapticState!=s.state||lastHapticSlot!=s.selected))Haptics.confirm(this);lastHapticState=s.state;lastHapticSlot=s.selected;}
         Store.Profile p=s.current();target.setText("Target\n"+(s.connected&&Float.isFinite(s.deviceTarget)?Store.formatTemp(s.deviceTarget,Store.fahrenheit(this)):s.connected&&p.valid?Store.formatTemp(p.temp,Store.fahrenheit(this)):"—"));float displayTotal=SessionTiming.total(s.curveActive,s.curveDuration,s.state,s.total,p.valid?p.duration:0);duration.setText("Duration\n"+(live&&Float.isFinite(displayTotal)?Protocol.clock(displayTotal):"—"));controlDetails.setVisibility(Store.prefs(this).getBoolean("show_control_details",false)?View.VISIBLE:View.GONE);sessionRing.update(s);
         float remaining=SessionPresentation.remaining(live,s.state,s.curveActive&&s.curveStarted,s.curveDuration,s.curveElapsed,s.total,s.elapsed);
-        String timeLabel=Float.isFinite(remaining)?Protocol.clock(remaining):s.connected&&!live?"Updating readings…":"";
-        sessionTime.setText(timeLabel);sessionTime.setVisibility(timeLabel.isEmpty()?View.INVISIBLE:View.VISIBLE);sessionTime.setContentDescription(Float.isFinite(remaining)?"Session time remaining "+timeLabel:timeLabel);
-
         boolean pending=!s.pending.isEmpty();
         boolean ending=s.curveActive||SessionControl.end(s.connected,live,s.state);
         boolean stopping=PeakService.END.equals(s.pending);
@@ -716,13 +714,20 @@ public final class MainActivity extends Activity {
         }else if(action.equals("Start session")&&Store.prefs(this).getBoolean("hold_start",false)){
             action="Hold to start";
         }
+        boolean clean=!ending&&!heatPending&&ChamberCare.due(this,s)!=null;
+        if(clean){action=ChamberCare.ACTION;enabled=ChamberCare.idle(s);}
+        String timeLabel=clean?"Chamber cleaning due":Float.isFinite(remaining)?Protocol.clock(remaining):s.connected&&!live?"Updating readings…":"";
+        sessionTime.setText(timeLabel);
+        sessionTime.setVisibility(timeLabel.isEmpty()?View.INVISIBLE:View.VISIBLE);
+        sessionTime.setContentDescription(clean?ChamberCare.NOTICE:Float.isFinite(remaining)?"Session time remaining "+timeLabel:timeLabel);
         start.setActivated(ending);
         start.setEnabled(enabled);
         start.setText(action);
         start.setContentDescription(action);
         refresh.setEnabled(live&&!s.busy);
   if(startDialog!=null&&startDialog.isShowing()&&(!live||s.busy||!Protocol.idle(s.state)))startDialog.dismiss();
-  String msg=s.curveActive?s.curveName+" · "+s.curveStatus:s.message;if(msg.isEmpty()&&!s.connected)msg=Store.prefs(this).getString("last_message","");if(msg.equals("Disconnected")||msg.startsWith("Connected.")||msg.startsWith("Selected ")||msg.contains("Chamber may still be hot")||msg.startsWith("Heat cycle ended")||msg.startsWith("Device reports an active"))msg="";if(!s.connected&&msg.isEmpty())msg="Not connected.";if(s.connected&&s.stealthRequested&&!s.stealthConfirmed)msg+=(msg.isEmpty()?"":"\n")+"Stealth requested · device blackout unconfirmed. Check Lighting for details.";message.setText(msg);message.setVisibility(msg.isEmpty()?View.GONE:View.VISIBLE);
+  String msg=s.curveActive?s.curveName+" · "+s.curveStatus:s.message;if(msg.isEmpty()&&!s.connected)msg=Store.prefs(this).getString("last_message","");if(msg.equals("Disconnected")||msg.startsWith("Connected.")||msg.startsWith("Selected ")||msg.contains("Chamber may still be hot")||msg.startsWith("Heat cycle ended")||msg.startsWith("Device reports an active"))msg="";if(!s.connected&&msg.isEmpty())msg="Not connected.";if(s.connected&&s.stealthRequested&&!s.stealthConfirmed)msg+=(msg.isEmpty()?"":"\n")+"Stealth requested · device blackout unconfirmed. Check Lighting for details.";if(msg.equals(ChamberCare.NOTICE))msg="";
+  message.setText(msg);message.setVisibility(msg.isEmpty()?View.GONE:View.VISIBLE);
   boolean f=Store.fahrenheit(this);StringBuilder signature=new StringBuilder(s.connected+":"+s.deviceAddress+":"+f+Store.prefs(this).getString("favourites_v2",Arrays.toString(Store.favourites(this)))+Store.prefs(this).getString("selected_favourite_curve","")+Store.prefs(this).getString("curve_programs_v2",""));for(Store.Profile x:s.profiles)signature.append(x.name).append(x.temp).append(x.duration).append(x.valid).append(x.color);if(!signature.toString().equals(lastSignature)){lastSignature=signature.toString();profileBindings.clear();profiles.removeAllViews();quickProfiles.removeAllViews();favouriteProfiles.removeAllViews();for(Store.Profile x:s.profiles)addProfile(profiles,x,s);ArrayList<FavouriteItems.Item> favourites=FavouriteItems.list(this);for(FavouriteItems.Item item:favourites){if(item.curve()){addCurveFavourite(quickProfiles,item,s,true);addCurveFavourite(favouriteProfiles,item,s,false);}else{addTile(quickProfiles,s.profiles[item.slot],s);addProfile(favouriteProfiles,s.profiles[item.slot],s);}}if(favourites.isEmpty())add(favouriteProfiles,text("Add up to three saved profiles.",14,palette.secondary),8);if(favourites.isEmpty())add(quickProfiles,text("Choose displayed profiles in Settings.",14,palette.secondary),8);}
   refreshProfileBindings(s);
  }
@@ -918,7 +923,7 @@ public final class MainActivity extends Activity {
         if (i == 1) {
             TabMotion.open(this,new Intent(this,CurveHubActivity.class),selectedPage==0?0:selectedPage==1?2:4,1,false);
         } else {
-            if(i==3)TabMotion.open(this,new Intent(this,AnalyticsActivity.class),selectedPage==0?0:selectedPage==1?2:4,3,false);else showPage(i==0?0:i==2?1:2);
+            if(i==3)TabMotion.open(this,new Intent(this,InsightsActivity.class),selectedPage==0?0:selectedPage==1?2:4,3,false);else showPage(i==0?0:i==2?1:2);
         }
     }
 
@@ -978,6 +983,8 @@ public final class MainActivity extends Activity {
             PeakService.request(this, "end", -1);
             return;
         }
+        if(ChamberCare.prompt(this,snapshot,this::render))return;
+        if(ChamberCare.ACTION.contentEquals(start.getText())){render();return;}
         if (!snapshot.connected) {
             connectSaved();
         } else if (Store.prefs(this).getBoolean("hold_start", false)) {
@@ -989,7 +996,7 @@ public final class MainActivity extends Activity {
 
     boolean m100lambda$buildControl$7$comzeuspeakwidgetMainActivity() {
         Store.Snapshot snapshot = PeakService.snapshot(this);
-        return this.resumed && this.selectedPage == 0 && Store.prefs(this).getBoolean("hold_start", false) && snapshot.connected && !snapshot.busy && !snapshot.curveActive && snapshot.pending.isEmpty() && Protocol.idle(snapshot.state) && snapshot.current().valid;
+        return this.resumed && this.selectedPage == 0 && ChamberCare.due(this,snapshot)==null && !ChamberCare.ACTION.contentEquals(start.getText()) && Store.prefs(this).getBoolean("hold_start", false) && snapshot.connected && !snapshot.busy && !snapshot.curveActive && snapshot.pending.isEmpty() && Protocol.idle(snapshot.state) && snapshot.current().valid;
     }
 
     int m101lambda$buildControl$8$comzeuspeakwidgetMainActivity() {

@@ -1,7 +1,7 @@
-Puffco+ 0.22.0
+Puffco+ 0.22.1
 
-• Analytics now has Sessions, Battery and Chamber. See today’s readings, seven-day battery history, observed charging and typical battery drop per session.
-• Track chamber sessions, log cleaning, set your own reminder and keep a history when you replace a chamber. New counts start with confirmed sessions after updating.
-• Choose Onyx, Plasma or Glacier in Settings → Device information → Chamber icon, or match your device appearance.
-• Create a password-protected .pplus file under Settings → Backups & restore. Review what to restore and undo the last restore on this phone.
-• Saved profile names, temperatures and durations stay on your phone until you confirm a slot on the matching idle device.
+• Only the content slides when you switch between Sessions, Battery and Chamber. Both navigation rows stay in place. Reduced motion skips the slide.
+• The keyboard now opens when you edit a chamber name or custom cleaning interval. Use Done or Save to keep the change.
+• When your cleaning limit is reached, you can finish the current session and Stop stays available. Puffco+ blocks the next start from the app and widgets.
+• Control and Curves show Mark as cleaned. Confirm after cleaning to reset the counter and unlock Start. Your chamber history stays intact.
+• Set the interval under Analytics → Chamber → Reminder. Off disables the limit. The device’s physical controls are unchanged.

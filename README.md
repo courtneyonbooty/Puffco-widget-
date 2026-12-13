@@ -1,8 +1,14 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.22.0. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.22.1. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.22.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app to keep your data.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.22.1.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app to keep your data.
+
+## Analytics and chamber cleaning (0.22.1)
+
+The **Sessions**, **Battery** and **Chamber** tabs stay in place while the content slides between them. Reduced motion switches instantly. The chamber name and custom interval editors open the Android keyboard and support **Done**.
+
+Once a chamber reaches its cleaning interval, Puffco+ lets the current session finish and blocks the next app or widget start. **Control** and **Curves** show **Mark as cleaned**. After cleaning, tap it and confirm to reset the count. This keeps the history and restores the normal Start controls without starting a session. Use **Analytics → Chamber → Reminder** to adjust the interval or choose **Off**. This limit applies to Puffco+ commands. Other apps and the physical device button remain independent.
 
 ## Battery, Chamber and backups (0.22.0)
 

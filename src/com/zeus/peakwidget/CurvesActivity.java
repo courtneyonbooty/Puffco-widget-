@@ -63,9 +63,9 @@ public final class CurvesActivity extends Activity {
     private String pendingExport = "";
     private String exportType = "curve";
     private final Runnable ticker=new Runnable(){public void run(){if(!resumed)return;Store.Snapshot s=PeakService.snapshot(CurvesActivity.this);
-if(page.equals("run")&&running!=null){if(runStart!=null)runStart.setEnabled(ready(s));if(runEnd!=null)runEnd.setEnabled(s.connected&&(s.curveActive||Protocol.active(s.state)||s.pending.equals(PeakService.CURVE_START)));running.setText(s.message+"\n"+s.curveName+"\n"+s.curveStatus+"\n"+Protocol.clock(s.curveElapsed)+" / "+Protocol.clock(s.curveDuration)+"\nConfirmed target "+Store.formatTemp(s.curveTarget,Store.fahrenheit(CurvesActivity.this))+" · Bowl "+(s.readable()?Store.formatTemp(s.temp,Store.fahrenheit(CurvesActivity.this)):"—"));chart.cursor=s.curveElapsed;chart.invalidate();}
+if(page.equals("run")&&running!=null){if(runStart!=null)bindCurveStart(runStart,s,"Start prepared curve");if(runEnd!=null)runEnd.setEnabled(s.connected&&(s.curveActive||Protocol.active(s.state)||s.pending.equals(PeakService.CURVE_START)));running.setText(s.message+"\n"+s.curveName+"\n"+s.curveStatus+"\n"+Protocol.clock(s.curveElapsed)+" / "+Protocol.clock(s.curveDuration)+"\nConfirmed target "+Store.formatTemp(s.curveTarget,Store.fahrenheit(CurvesActivity.this))+" · Bowl "+(s.readable()?Store.formatTemp(s.temp,Store.fahrenheit(CurvesActivity.this)):"—"));chart.cursor=s.curveElapsed;chart.invalidate();}
 else if(page.equals("preview")&&previewing){float elapsed=(SystemClock.elapsedRealtime()-previewStart)/1000f;chart.cursor=Math.min(draft.duration(),elapsed);chart.invalidate();running.setText("Preview only · no device commands\n"+Protocol.clock(elapsed)+" / "+Protocol.clock(draft.duration())+" · "+Store.formatTemp(draft.at(Math.min(draft.duration(),elapsed)),Store.fahrenheit(CurvesActivity.this)));if(elapsed>=draft.duration())previewing=false;}
-else if(page.equals("edit")){if(editStart!=null)editStart.setEnabled(ready(s));if(editPrepare!=null)editPrepare.setEnabled(s.connected&&!s.busy&&!s.curveActive&&s.pending.isEmpty()&&Protocol.idle(s.state));}
+else if(page.equals("edit")){if(editStart!=null)bindCurveStart(editStart,s,"Start curve");if(editPrepare!=null)editPrepare.setEnabled(s.connected&&!s.busy&&!s.curveActive&&s.pending.isEmpty()&&Protocol.idle(s.state));}
 else if(page.equals("device")&&running!=null)running.setText(s.metrics+"\n"+s.message);
 else if((page.equals("backups")||page.equals("diagnostics"))&&running!=null){running.setText(s.message);running.setVisibility(s.message.isEmpty()?View.GONE:View.VISIBLE);if(backupAvailability!=null&&page.equals("backups"))backupAvailability.setText(Store.prefs(CurvesActivity.this).getString("profile_backup_"+Store.prefs(CurvesActivity.this).getString("address",""),"").isEmpty()?"No local supported-field backup for this device":"Local supported-field backup available");}
 else if(page.equals("graph")){if(runEnd!=null)runEnd.setEnabled(s.connected&&(s.curveActive||Protocol.active(s.state)));chart.invalidate();running.setText("Target: solid · Measured: dashed\nReported session "+(Float.isFinite(s.elapsed)?Protocol.clock(s.elapsed):"—")+" / "+(Float.isFinite(s.total)?Protocol.clock(s.total):"—")+"\nPeak "+Store.formatTemp(PeakService.trace.peak(),Store.fahrenheit(CurvesActivity.this))+" · Average "+Store.formatTemp(PeakService.trace.average(),Store.fahrenheit(CurvesActivity.this))+"\n"+(s.connected?Protocol.stateName(s.state):"Disconnected · gaps are not measurements"));}
@@ -88,7 +88,17 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
         return button;
     }
 
+    private void bindCurveStart(Button button,Store.Snapshot s,String normal){
+        boolean clean=!s.curveActive&&Protocol.idle(s.state)&&ChamberCare.due(this,s)!=null;
+        button.setText(clean?ChamberCare.ACTION:normal);
+        button.setEnabled(clean?ChamberCare.idle(s):ready(s));
+    }
     private void confirmCurve(final boolean z) {
+        if(z&&ChamberCare.prompt(this,PeakService.snapshot(this),()->{
+            Store.Snapshot s=PeakService.snapshot(this);
+            if(editStart!=null)bindCurveStart(editStart,s,"Start curve");
+            if(runStart!=null)bindCurveStart(runStart,s,"Start prepared curve");
+        }))return;
         try {
             this.draft.validate();
             Store.Snapshot snapshot = PeakService.snapshot(this);
@@ -169,7 +179,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
             }
         });
         this.editStart = button3;
-        button3.setEnabled(ready(PeakService.snapshot(this)));
+        bindCurveStart(button3,PeakService.snapshot(this),"Start curve");
         input(this.draft.name, "Curve name").addTextChangedListener(new TextWatcher() {
             @Override
             public void afterTextChanged(Editable editable) {
@@ -456,7 +466,7 @@ handler.postDelayed(this,page.equals("preview")?50:700);}};
             }
         });
         Store.Snapshot snapshot = PeakService.snapshot(this);
-        this.runStart.setEnabled(ready(snapshot));
+        bindCurveStart(runStart,snapshot,"Start prepared curve");
         Button button = this.runEnd;
         if (!snapshot.connected || (!snapshot.curveActive && !Protocol.active(snapshot.state) && !snapshot.pending.equals("curve_start"))) {
             z = false;

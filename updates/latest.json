@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 42,
-  "versionName": "0.22.0",
+  "versionCode": 43,
+  "versionName": "0.22.1",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.22.0.apk",
-  "sha256": "cb4a25996bddfa2471169a7542cdf2889ecac2ab59eed9d40609fc654d865f9b",
-  "sizeBytes": 3572207,
-  "releaseNotes": "Puffco+ 0.22.0\n\n\u2022 Analytics now has Sessions, Battery and Chamber. See today\u2019s readings, seven-day battery history, observed charging and typical battery drop per session.\n\u2022 Track chamber sessions, log cleaning, set your own reminder and keep a history when you replace a chamber. New counts start with confirmed sessions after updating.\n\u2022 Choose Onyx, Plasma or Glacier in Settings \u2192 Device information \u2192 Chamber icon, or match your device appearance.\n\u2022 Create a password-protected .pplus file under Settings \u2192 Backups & restore. Review what to restore and undo the last restore on this phone.\n\u2022 Saved profile names, temperatures and durations stay on your phone until you confirm a slot on the matching idle device.",
-  "publishedAt": "2026-12-12T18:19:59.196901+00:00"
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.22.1.apk",
+  "sha256": "45fe552598998a7adee4b5d331e6c77a35e7bacdaaddac9c55bd6d3b594dd067",
+  "sizeBytes": 3580399,
+  "releaseNotes": "Puffco+ 0.22.1\n\n\u2022 Only the content slides when you switch between Sessions, Battery and Chamber. Both navigation rows stay in place. Reduced motion skips the slide.\n\u2022 The keyboard now opens when you edit a chamber name or custom cleaning interval. Use Done or Save to keep the change.\n\u2022 When your cleaning limit is reached, you can finish the current session and Stop stays available. Puffco+ blocks the next start from the app and widgets.\n\u2022 Control and Curves show Mark as cleaned. Confirm after cleaning to reset the counter and unlock Start. Your chamber history stays intact.\n\u2022 Set the interval under Analytics \u2192 Chamber \u2192 Reminder. Off disables the limit. The device\u2019s physical controls are unchanged.",
+  "publishedAt": "2026-12-13T01:20:08.813147+00:00"
 }

@@ -82,7 +82,7 @@ public class PeakWidget extends AppWidgetProvider {
   manager.updateAppWidget(id, new RemoteViews(views));
  }
  @Override public void onDeleted(Context c,int[] ids){for(int id:ids)arms.clear(id);super.onDeleted(c,ids);}
- @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){updateAll(c);}@Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,Bundle options){updateAll(c);}@Override public void onReceive(Context c,Intent i){super.onReceive(c,i);if(ARM_START.equals(i.getAction())){int widget=i.getIntExtra("widget",-1);Store.Snapshot s=PeakService.snapshot(c);AppWidgetProviderInfo info=AppWidgetManager.getInstance(c).getAppWidgetInfo(widget);CurveProgram curve=FavouriteItems.selected(c);boolean valid=info!=null&&info.provider.getPackageName().equals(c.getPackageName())&&s.readable()&&!s.busy&&s.pending.isEmpty()&&!s.curveActive&&Protocol.idle(s.state)&&(curve==null?s.current().valid:FavouriteItems.prepared(s,curve));String expected=i.getStringExtra("selection");if(!valid||!selection(c,s).equals(expected)){arms.clear(widget);updateAll(c);return;}if(!confirmOn(c)||arms.tap(widget,expected,SystemClock.elapsedRealtime())){arms.clear(widget);PendingIntent action=i.getParcelableExtra("direct");try{if(action!=null)action.send();}catch(PendingIntent.CanceledException ignored){}}else{Context app=c.getApplicationContext();painter.schedule(()->updateAll(app),StartArm.WINDOW_MS+150,TimeUnit.MILLISECONDS);}updateAll(c);return;}if("com.zeus.peakwidget.CHOOSE_CURVE".equals(i.getAction())){Store.Snapshot s=PeakService.snapshot(c);if(s.readable()&&!s.busy&&!s.curveActive&&s.pending.isEmpty()&&Protocol.idle(s.state))FavouriteItems.selectCurve(c,i.getStringExtra("curve_id"));return;}if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())||Intent.ACTION_CONFIGURATION_CHANGED.equals(i.getAction()))updateAll(c);}
+ @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){updateAll(c);}@Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,Bundle options){updateAll(c);}@Override public void onReceive(Context c,Intent i){super.onReceive(c,i);if(ARM_START.equals(i.getAction())){int widget=i.getIntExtra("widget",-1);Store.Snapshot s=PeakService.snapshot(c);AppWidgetProviderInfo info=AppWidgetManager.getInstance(c).getAppWidgetInfo(widget);CurveProgram curve=FavouriteItems.selected(c);boolean valid=ChamberCare.due(c,s)==null&&info!=null&&info.provider.getPackageName().equals(c.getPackageName())&&s.readable()&&!s.busy&&s.pending.isEmpty()&&!s.curveActive&&Protocol.idle(s.state)&&(curve==null?s.current().valid:FavouriteItems.prepared(s,curve));String expected=i.getStringExtra("selection");if(!valid||!selection(c,s).equals(expected)){arms.clear(widget);updateAll(c);return;}if(!confirmOn(c)||arms.tap(widget,expected,SystemClock.elapsedRealtime())){arms.clear(widget);PendingIntent action=i.getParcelableExtra("direct");try{if(action!=null)action.send();}catch(PendingIntent.CanceledException ignored){}}else{Context app=c.getApplicationContext();painter.schedule(()->updateAll(app),StartArm.WINDOW_MS+150,TimeUnit.MILLISECONDS);}updateAll(c);return;}if("com.zeus.peakwidget.CHOOSE_CURVE".equals(i.getAction())){Store.Snapshot s=PeakService.snapshot(c);if(s.readable()&&!s.busy&&!s.curveActive&&s.pending.isEmpty()&&Protocol.idle(s.state))FavouriteItems.selectCurve(c,i.getStringExtra("curve_id"));return;}if(Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())||Intent.ACTION_CONFIGURATION_CHANGED.equals(i.getAction()))updateAll(c);}
  private static final class Assets {
   final android.graphics.Bitmap ring, battery, curve, mist;
   final CurveProgram program;
@@ -146,6 +146,7 @@ public class PeakWidget extends AppWidgetProvider {
   CurveProgram chosen = FavouriteItems.selected(c);
   boolean curveReady = FavouriteItems.prepared(s, chosen);
   boolean canStart = chosen == null ? idle && s.current().valid : curveReady;
+  boolean clean=!ending&&ChamberCare.due(c,s)!=null;
   String label;
   PendingIntent action = null;
   if (pending) {
@@ -156,6 +157,9 @@ public class PeakWidget extends AppWidgetProvider {
   } else if (ending) {
    label = "Stop";
    action = command(c,PeakService.END,-1,31,widget);
+  } else if (clean) {
+   label = "Clean chamber";
+   action = open(c,"home",32);
   } else if (chosen != null && !curveReady) {
    label = "Prepare curve";
    if (idle) action = startCurve(c, s, widget);
@@ -168,12 +172,13 @@ public class PeakWidget extends AppWidgetProvider {
   if (narrow) {
    if (pending) display = "…";
    else if (!s.connected) display = "Connect";
+   else if (clean) display = "Clean";
    else if (label.equals("Start curve")) display = "Start";
    else if (label.equals("Prepare curve")) display = "Prepare";
    else if (label.equals("Tap again")) display = "Again";
   }
   v.setTextViewText(R.id.start, display);
-  v.setTextColor(R.id.start, pending || s.connected && !ending && !canStart && chosen == null ? p.disabled : p.actionInk);
+  v.setTextColor(R.id.start, pending || s.connected && !ending && !clean && !canStart && chosen == null ? p.disabled : p.actionInk);
   v.setInt(R.id.start, "setBackgroundResource", pending ? (light ? R.drawable.chip_light : R.drawable.chip)
           : (light ? R.drawable.selected_light : R.drawable.selected));
   v.setColorStateList(R.id.start, "setBackgroundTintList", android.content.res.ColorStateList.valueOf(pending ? p.well : p.action));

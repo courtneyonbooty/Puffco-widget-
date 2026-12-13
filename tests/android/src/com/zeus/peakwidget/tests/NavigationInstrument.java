@@ -19,7 +19,7 @@ public final class NavigationInstrument extends Instrumentation {
   for(String page:new String[]{"appearance","styles","device","graph","target"}){
    Activity tool=launch("CurvesActivity",page);back(tool);ok(tool.isFinishing(),page+" Back must close the tool rather than open Curves");ok(selected(main)==2,"Tool Back preserves the underlying Settings tab");
   }
-  for(String name:new String[]{"CurveHubActivity","AnalyticsActivity"}){
+  for(String name:new String[]{"CurveHubActivity","InsightsActivity"}){
    Activity a=launch(name,"curves");LinearLayout nav=findNav(a.getWindow().getDecorView());ok(nav!=null,name+" has five tabs");ok(nav.getPaddingLeft()>0,"Tabs have Control-screen outer padding");
    for(int i=0;i<5;i++){Button b=(Button)nav.getChildAt(i);ok(((LinearLayout.LayoutParams)b.getLayoutParams()).leftMargin>0,"Tab margins match Control");ok(b.getContentDescription().toString().contains(" tab"),"Tab accessibility state provided");}
    ui(a::finish);

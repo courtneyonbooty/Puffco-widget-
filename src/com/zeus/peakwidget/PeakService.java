@@ -415,6 +415,7 @@ public final class PeakService extends Service {
     public void m137lambda$onStartCommand$0$comzeuspeakwidgetPeakService(Intent intent,String action,int slot){
         state.pending=action;publish();
         try {
+            if(START.equals(action)||CURVE_START.equals(action))ChamberCare.checkStart(this,state);
             if((START.equals(action)||CURVE_START.equals(action))&&policy().requested())try{reconcileStealth(true);}catch(Exception e){state.stealthConfirmed=false;state.lighting="Stealth requested; blackout unconfirmed: "+rootMessage(e);}
             if(curve!=null&&curve.active&&!END.equals(action)&&!DISCONNECT.equals(action)&&!STEALTH.equals(action)){state.message="End the current curve before changing settings";return;}
             if(CURVE_START.equals(action)){String program=intent.getStringExtra("curve_program");if(program!=null){CurveProgram parsed=CurveProgramStore.parse(program);String hardware=CurveStore.json(parsed.hardware()).toString();if(!hardware.equals(intent.getStringExtra("curve")))throw new IllegalArgumentException("Curve program mismatch");Store.prefs(this).edit().putString("active_curve_program",program).apply();CurveProgramStore.used(this,parsed.id);}startCurve(CurveStore.parse(intent.getStringExtra("curve")),slot);}
@@ -428,6 +429,9 @@ public final class PeakService extends Service {
             else if(LIGHT_APPLY.equals(action)||LIGHT_OFF.equals(action))lighting(LIGHT_OFF.equals(action),intent.getIntExtra("color",0xffeab87c),intent.getIntExtra("effect",1),intent.getIntExtra("sleep_seconds",600),intent.getBooleanExtra("allow_solid_fallback",false));
             else if(SAVE_PROFILE.equals(action))saveProfile(slot,intent.getStringExtra("name"),intent.getFloatExtra("temp",Float.NaN),intent.getIntExtra("duration",0));
             else handle(action,slot);
+        } catch(ChamberCare.Required due) {
+            // No start was sent. Preserve the connection and never issue a compensating Stop.
+            state.message=ChamberCare.NOTICE;
         } catch(Exception failure) {
             if(START.equals(action)||CURVE_START.equals(action)||END.equals(action)){sessionVisualsCancelled=true;visualStops.incrementAndGet();}
             state.busy=false;String reason=rootMessage(failure);
@@ -504,6 +508,8 @@ public final class PeakService extends Service {
                     publish();
                 }
             }
+        } catch (ChamberCare.Required due) {
+            state.message=ChamberCare.NOTICE;
         } catch (Exception e2) {
             String strRootMessage = rootMessage(e2);
             if (START.equals(str) || END.equals(str)) {
@@ -1137,6 +1143,8 @@ public final class PeakService extends Service {
         if (!this.state.fresh() || !Protocol.idle(Protocol.u8(this.ble.read(Protocol.STATE)))) {
             throw new IllegalStateException("Device state changed before Start");
         }
+        // A fresh poll can close the session that reached the cleaning limit.
+        ChamberCare.checkStart(this,state);
         this.lastStartAttempt = SystemClock.elapsedRealtime();
         this.state.busy = true;
         this.state.message = "Sending Start…";
@@ -1155,6 +1163,7 @@ public final class PeakService extends Service {
         requireConnection();
         heatCurve.validate();
         poll();
+        ChamberCare.checkStart(this,state);
         if (i != this.state.selected || !Protocol.idle(this.state.state) || this.endQueued.get()) {
             throw new IllegalStateException("Select an idle device profile first");
         }
@@ -1467,6 +1476,12 @@ public final class PeakService extends Service {
         if((CONNECT.equals(action)||DISCONNECT.equals(action))&&!connectionQueued.compareAndSet(false,true))return 2;
         boolean z = START.equals(action) || CURVE_START.equals(action);
         boolean zConfigAction = configAction(action);
+        if(z&&ChamberCare.due(this,published)!=null){
+            Toast.makeText(this,ChamberCare.NOTICE,Toast.LENGTH_LONG).show();
+            PeakWidget.clearStartArms();
+            PeakWidget.updateAll(this);
+            return START_NOT_STICKY;
+        }
         if (BOOST.equals(action)) {
             Store.Snapshot now=published;
             if (!now.canBoost() || now.selected!=intExtra || endQueued.get() || connectionQueued.get()) {

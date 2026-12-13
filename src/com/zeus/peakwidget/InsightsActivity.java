@@ -21,6 +21,13 @@ public final class InsightsActivity extends Activity {
     int accent;
     LinearLayout root, body, nav;
     ScrollView scroll;
+    private final SessionsPanel sessions=new SessionsPanel(this);
+    private LinearLayout sections;
+    private AnalyticsPager pager;
+    private int displayed=-1;
+    private final int[] positions=new int[3];
+    private boolean weekly;
+    private boolean fromMain;
     int dp(float x){return Ui.dp(this,x);}
     LinearLayout col(){return Ui.column(this);}
     LinearLayout row(){return Ui.row(this);}
@@ -56,14 +63,31 @@ public final class InsightsActivity extends Activity {
         add(r,0,48);
     }
     void section(String title,int gap){add(txt(title,18,p.ink,true),gap,30);}
-    void tabs(int which){
-        LinearLayout r=row();String[] names={"Sessions","Battery","Chamber"};
-        String[] links={"sessions","battery","chamber"};
-        for(int i=0;i<3;i++){
-            Button b=button(names[i],false,links[i]);b.setTextSize(14);b.setSelected(i==which);b.setContentDescription(names[i]);
-            LinearLayout.LayoutParams a=new LinearLayout.LayoutParams(0,-1,1);if(i>0)a.leftMargin=dp(6);r.addView(b,a);
+    private static int sectionIndex(String page){
+        switch(page){
+            case "sessions":return 0;
+            case "battery":case "week":return 1;
+            case "chamber":return 2;
+            default:return -1;
         }
-        add(r,0,48);
+    }
+    private void tabs(){
+        sections=row();
+        inset(sections,20,16,20,0);
+        String[] names={"Sessions","Battery","Chamber"};
+        String[] links={"sessions","battery","chamber"};
+        for(int i=0;i<names.length;i++){
+            final int index=i;
+            Button b=button(names[i],false,null);
+            b.setTag(links[i]);b.setTextSize(14);b.setPadding(dp(4),0,dp(4),0);
+            b.setOnClickListener(v->{
+                if(displayed!=index)go(index==1&&weekly?"week":links[index]);
+            });
+            LinearLayout.LayoutParams a=new LinearLayout.LayoutParams(0,dp(adaptive(48)),1);
+            if(i>0)a.leftMargin=dp(6);
+            sections.addView(b,a);
+        }
+        root.addView(sections,lp(-1,-2));
     }
     void nav(int index){
         LinearLayout n=row();
@@ -222,10 +246,12 @@ public final class InsightsActivity extends Activity {
     private boolean settings;
     private final Runnable refresh=new Runnable(){
         public void run(){
-            if(!backups.busy&&Arrays.asList("battery","week","chamber","info","slots","history","charging").contains(page)){
+            if(page.equals("sessions")){
+                if(!pager.sliding())sessions.refresh();
+            }else if(!backups.busy&&(pager==null||!pager.sliding())&&Arrays.asList("battery","week","chamber","info","slots","history","charging").contains(page)){
                 Store.Snapshot live=PeakService.snapshot(InsightsActivity.this);
                 if(!signature.equals(signature(live))){
-                    int offset=scroll.getScrollY();render();scroll.post(()->scroll.scrollTo(0,offset));
+                    int offset=scroll.getScrollY();render();if(displayed<0)restoreScroll(offset);
                 }
             }
             timer.postDelayed(this,1600);
@@ -247,10 +273,18 @@ public final class InsightsActivity extends Activity {
     @Override public void onCreate(Bundle saved){
         setTheme(Ui.light(this)?R.style.AppThemeLight:R.style.AppTheme);super.onCreate(saved);
         prefs=Store.prefs(this);page=getIntent().getStringExtra("page");
-        if(!Arrays.asList("battery","chamber","info","backups").contains(page))page="battery";
+        if(!Arrays.asList("battery","chamber","info","backups").contains(page))page="sessions";
+        fromMain=page.equals("sessions");
         settings=page.equals("info")||page.equals("backups");
         if(saved!=null){
-            if(!settings)page=saved.getString("section",page);
+            if(!settings){
+                page=saved.getString("section",page);
+                sessions.days=saved.getInt("days",7);
+                sessions.exported=saved.getString("export","");
+                weekly=saved.getBoolean("weekly");
+                int[] offsets=saved.getIntArray("positions");
+                if(offsets!=null&&offsets.length==positions.length)System.arraycopy(offsets,0,positions,0,positions.length);
+            }
             undo=saved.getString("undo","");undoId=saved.getString("undoId","");undoTime=saved.getLong("undoTime");
         }
         backups.recoverPending(getLastNonConfigurationInstance());
@@ -259,23 +293,33 @@ public final class InsightsActivity extends Activity {
         if(getIntent().hasExtra("reminderKey")&&!key.equals(getIntent().getStringExtra("reminderKey")))toast("This reminder was for a different device.");
     }
     @Override protected void onSaveInstanceState(Bundle b){
-        super.onSaveInstanceState(b);b.putString("section",page.equals("battery")||page.equals("week")||page.equals("charging")?"battery":"chamber");
+        super.onSaveInstanceState(b);
+        if(!settings){
+            if(displayed>=0&&scroll.isLaidOut())positions[displayed]=scroll.getScrollY();
+            b.putIntArray("positions",positions);
+            b.putString("section",displayed>=0?page:page.equals("charging")?(weekly?"week":"battery"):"chamber");
+            b.putBoolean("weekly",weekly);b.putInt("days",sessions.days);b.putString("export",sessions.exported);
+        }
         b.putString("undo",undo);b.putString("undoId",undoId);b.putLong("undoTime",undoTime);
     }
     @Override public Object onRetainNonConfigurationInstance(){return backups.pending;}
     @Override protected void onResume(){super.onResume();timer.post(refresh);}
-    @Override protected void onPause(){timer.removeCallbacks(refresh);super.onPause();}
-    @Override protected void onActivityResult(int req,int code,Intent data){super.onActivityResult(req,code,data);backups.result(req,code,data);}
+    @Override protected void onPause(){timer.removeCallbacks(refresh);if(pager!=null)pager.settle();super.onPause();}
+    @Override protected void onActivityResult(int req,int code,Intent data){super.onActivityResult(req,code,data);if(req==1)sessions.onActivityResult(req,code,data);else backups.result(req,code,data);}
+    @Override public void finish(){
+        super.finish();
+        if(fromMain)TabMotion.transition(this,3,getIntent().getIntExtra("_tab_from",0));
+    }
     @Override public void onBackPressed(){
         if(backups.busy){toast("Please wait for the operation to finish");return;}
-        if(stack.isEmpty()){finish();return;}
+        if(stack.isEmpty()){if(fromMain&&displayed>0)go("sessions");else finish();return;}
         String next=stack.pop();
         if(next.equals("backups"))backups.clearDraft();
         page=next;render();
     }
     void go(String next){
         if(page.equals(next))return;
-        if(next.equals("battery")||next.equals("week")||next.equals("chamber")||next.equals("backups"))stack.clear();
+        if(sectionIndex(next)>=0||next.equals("backups"))stack.clear();
         else stack.push(page);
         page=next;render();
     }
@@ -286,16 +330,29 @@ public final class InsightsActivity extends Activity {
         if(!address.equals(next)){undo="";if(!address.isEmpty()&&recordId!=null)recordId="";}
         address=next;key=InsightStore.key(address);
         p=Ui.colors(this);accent=ButtonColors.text(p.action,p.bg);
-        root=col();root.setBackgroundColor(p.bg);
-        root.setOnApplyWindowInsetsListener((v,in)->{
-            Insets x=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-            v.setPadding(x.left,x.top,x.right,x.bottom);return in;
-        });
-        scroll=Ui.scroll(this);scroll.setVerticalScrollBarEnabled(false);scroll.setFillViewport(true);scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        body=col();inset(body,20,16,20,16);scroll.addView(body,new ScrollView.LayoutParams(-1,-2));
-        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        int index=sectionIndex(page);
+        if(displayed>=0&&scroll.isLaidOut())positions[displayed]=scroll.getScrollY();
+        if(index==1)weekly=page.equals("week");
+        if(index!=0)sessions.release();
+        boolean install=root==null||settings;
+        if(install){
+            root=col();root.setBackgroundColor(p.bg);
+            root.setOnApplyWindowInsetsListener((v,in)->{
+                Insets x=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                v.setPadding(x.left,x.top,x.right,x.bottom);return in;
+            });
+            if(!settings){
+                tabs();
+                pager=new AnalyticsPager(this);
+                root.addView(pager,new LinearLayout.LayoutParams(-1,0,1));
+            }
+        }
+        scroll=Ui.scroll(this);scroll.setFillViewport(true);scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        body=col();inset(body,20,index>=0?0:16,20,16);scroll.addView(body,new ScrollView.LayoutParams(-1,-2));
+        if(settings)root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         try{
             if(backups.busy){head("Backups & restore");note(backups.progress,24);add(new ProgressBar(this),20,48);}
+            else if(index==0)sessions.build(body);
             else if(backups.handles(page))backups.draw(page);
             else{
                 log=InsightStore.load(this,key);part=log.current();
@@ -317,8 +374,23 @@ public final class InsightsActivity extends Activity {
                 }
             }
         }catch(Exception e){body.removeAllViews();head("Puffco+");note(message(e),20);}
-        nav(settings?4:3);
-        setContentView(root);
+        if(!settings){
+            sections.setVisibility(index<0?View.GONE:View.VISIBLE);
+            for(int i=0;i<sections.getChildCount();i++)sections.getChildAt(i).setSelected(i==index);
+            if(index>=0)restoreScroll(positions[index]);
+            pager.show(scroll,displayed,index);
+            displayed=index;
+        }
+        if(install){nav(settings?4:3);setContentView(root);}
+    }
+    private void restoreScroll(int offset){
+        if(offset<=0)return;
+        scroll.addOnLayoutChangeListener(new View.OnLayoutChangeListener(){
+            public void onLayoutChange(View v,int l,int t,int r,int b,int l0,int t0,int r0,int b0){
+                v.removeOnLayoutChangeListener(this);
+                v.scrollTo(0,offset);
+            }
+        });
     }
     static String message(Exception e){return e.getMessage()==null?"Unable to open this page":e.getMessage();}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
@@ -341,7 +413,7 @@ public final class InsightsActivity extends Activity {
         v.setOnClickListener(view->{try{click(action);}catch(Exception e){toast(message(e));}});
     }
     private void openTab(int i){
-        if(i==3&&getIntent().getBooleanExtra("fromSessions",false)){finish();return;}
+        if(i==3&&!settings){if(displayed<0)go("sessions");return;}
         String tab=new String[]{"home","curves","profiles","analytics","settings"}[i];
         TabMotion.open(this,new Intent(this,MainActivity.class).putExtra("page",tab).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),settings?4:3,i,true);
     }
@@ -356,7 +428,7 @@ public final class InsightsActivity extends Activity {
             if(!l.current().id.equals(part.id))throw new IllegalStateException("Chamber changed. Open it again.");
             edit.apply(l);l.current().modified=System.currentTimeMillis();
         });
-        getSystemService(NotificationManager.class).cancel(key,77);
+        ChamberCare.changed(this,key);
     }
     private void click(String id)throws Exception{
         if(backups.busy)return;
@@ -378,7 +450,6 @@ public final class InsightsActivity extends Activity {
         }
         switch(id){
             case "allmetrics":new AppDialog.Builder(this).setTitle("Hardware metrics").setMessage(state.metrics).setNegativeButton("Close",null).show();break;
-            case "sessions":openTab(3);break;
             case "savepick":
                 requireSameDevice();if(!key.equals(recordId))throw new IllegalStateException("Device changed. Open the picker again.");
                 prefs.edit().putString((page.equals("pickicon")?InsightStore.ICON:"device_appearance_")+key,draftFinish).apply();
@@ -461,7 +532,7 @@ public final class InsightsActivity extends Activity {
         TextView val=metric(level<0?"—":level+"%",32);inset(val,8,0,0,0);r.addView(val);add(r,16,56);
     }
     private void battery(boolean week){
-        tabs(1);deviceReading();plotHeader(week);
+        deviceReading();plotHeader(week);
         BatteryPlot plot=new BatteryPlot(this,log,week,p,accent);
         add(plot,4,getResources().getConfiguration().screenHeightDp<770?132:160);
         section("Since the last full charge",16);
@@ -487,7 +558,7 @@ public final class InsightsActivity extends Activity {
     }
     String interval(int n){return n==0?"Off":"Every "+n+(n==1?" session":" sessions");}
     private void chamber(){
-        tabs(2);chamberHeader();
+        chamberHeader();
         int count=log.count(part.since()),limit=part.interval;
         boolean empty=key.isEmpty(),cleaned=undo.equals("clean"),fresh=undo.equals("replace");
         String since=part.cleans.isEmpty()?(part.fitted==0?"Sessions tracked":"Sessions since fitting"):"Sessions since cleaning";
@@ -508,7 +579,7 @@ public final class InsightsActivity extends Activity {
         }
         add(rail,8,8);
         int left=limit-count;
-        String reminder=empty?"Connect a device to begin tracking":limit==0?"Reminders off":left<=0?"Cleaning reminder due":"Reminder in "+left+(left==1?" session":" sessions");
+        String reminder=empty?"Connect a device to begin tracking":limit==0?"Reminders off":left<=0?"Clean your chamber before starting again":"Reminder in "+left+(left==1?" session":" sessions");
         if(cleaned&&count==0)reminder="Cleaning logged "+when(part.since());
         add(secondary(reminder),8,22);
         action(cleaned?"Undo cleaning":fresh?"Undo replacement":"Mark as cleaned",undo.isEmpty(),undo.isEmpty()?"confirmclean":"undo",16).setEnabled(!empty);
@@ -572,28 +643,58 @@ public final class InsightsActivity extends Activity {
         d.getDatePicker().setMaxDate(System.currentTimeMillis());d.show();
     }
     private void editName(){
-        EditText name=new EditText(this);name.setText(newName);name.setSingleLine();name.selectAll();
-        new AppDialog.Builder(this).setTitle("Chamber name").setView(name).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,i)->{
-            String s=name.getText().toString().trim();if(s.length()<1||s.length()>24){toast("Enter 1 to 24 characters");return;}
-            newName=s;render();
-        }).show();
+        EditText name=new EditText(this);
+        name.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        name.setSingleLine(true);name.setText(newName);name.setSelectAllOnFocus(true);
+        editField("Chamber name",name,value->{
+            if(value.isEmpty()||value.length()>24)return "Enter 1 to 24 characters";
+            newName=value;return null;
+        });
+    }
+    private void editField(String title,EditText input,java.util.function.Function<String,String> save){
+        input.setContentDescription(title);
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        AppDialog dialog=new AppDialog.Builder(this).setTitle(title).setView(input)
+            .setNegativeButton("Cancel",null).setPositiveButton("Save",null).create();
+        dialog.setOnShowListener(d->{
+            Button confirm=dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+            confirm.setOnClickListener(v->{
+                String error=save.apply(input.getText().toString().trim());
+                if(error!=null){input.setError(error);return;}
+                dialog.dismiss();render();
+            });
+            input.setOnEditorActionListener((v,id,event)->{
+                if(id!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE)return false;
+                confirm.performClick();return true;
+            });
+            input.requestFocus();
+            input.post(()->{
+                if(dialog.isShowing()&&input.hasFocus()&&input.getWindowInsetsController()!=null)
+                    input.getWindowInsetsController().show(WindowInsets.Type.ime());
+            });
+        });
+        dialog.show();
     }
     private void reminder(){
-        head("Cleaning reminder");note("Choose how many recorded sessions to count between reminders.",21);section("Remind me after",21);
+        head("Cleaning reminder");note("Set how many sessions you can start before Puffco+ requires a clean. Choose Off for no limit.",21);section("Remind me after",21);
         for(String t:new String[]{"20","30","40","50","Custom","Off"}){
             boolean custom=t.equals("Custom"),off=t.equals("Off");
             boolean on=custom?!Arrays.asList(0,20,30,40,50).contains(draftPeriod):off?draftPeriod==0:draftPeriod==Integer.parseInt(t);
             LinearLayout r=row();grow(r,txt(custom?(on?"Custom · "+draftPeriod:"Custom"):off?t:t+" sessions",15,p.ink,false));
             r.addView(txt(on?"✓":"",18,p.secondary,false));r.setSelected(on);add(r,0,53);mark(r,"choose"+t);line(0);
         }
-        note(getSystemService(NotificationManager.class).areNotificationsEnabled()?"Reminders follow your session count. Puffco+ can’t measure chamber wear.":"Notifications are off. Reminders will appear here in the app.",18);
+        note(getSystemService(NotificationManager.class).areNotificationsEnabled()?"The current session can finish. Mark your chamber as cleaned to start another.":"Phone notifications are off. The cleaning limit still applies in Puffco+.",18);
         action("Done",true,"apply",18);
     }
     private void customInterval(){
-        EditText input=new EditText(this);input.setInputType(InputType.TYPE_CLASS_NUMBER);input.setHint("1–999");
-        new AppDialog.Builder(this).setTitle("Sessions between reminders").setView(input).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,i)->{
-            try{int count=Integer.parseInt(input.getText().toString());if(count<1||count>999)throw new NumberFormatException();draftPeriod=count;render();}
-            catch(NumberFormatException invalid){toast("Enter 1 to 999 sessions");}
-        }).show();
+        EditText input=new EditText(this);
+        input.setSingleLine(true);input.setInputType(InputType.TYPE_CLASS_NUMBER);input.setHint("1–999");
+        editField("Sessions between reminders",input,value->{
+            try{
+                int count=Integer.parseInt(value);
+                if(count>=1&&count<=999){draftPeriod=count;return null;}
+            }catch(NumberFormatException ignored){}
+            return "Enter 1 to 999 sessions";
+        });
     }
 }

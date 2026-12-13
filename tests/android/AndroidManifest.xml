@@ -2,4 +2,5 @@
 <instrumentation android:name="com.zeus.peakwidget.tests.VerticalWidgetInstrument" android:targetPackage="com.zeus.peakwidget" android:functionalTest="true"/>
 <instrumentation android:name="com.zeus.peakwidget.tests.ControlActionInstrument" android:targetPackage="com.zeus.peakwidget" android:functionalTest="true"/>
 <instrumentation android:name="com.zeus.peakwidget.tests.InsightsInstrument" android:targetPackage="com.zeus.peakwidget" android:functionalTest="true"/>
+<instrumentation android:name="com.zeus.peakwidget.tests.AnalyticsFlowInstrument" android:targetPackage="com.zeus.peakwidget" android:functionalTest="true"/>
 </manifest>

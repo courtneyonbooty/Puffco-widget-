@@ -65,7 +65,7 @@ final class InsightStore {
                     if(u!=null&&finished.ended>=u.ready)u.end=finished.ended;
                 }
             });
-            if(notify[0])remind(c,key);
+            if(notify[0]){PeakWidget.clearStartArms();remind(c,key);}
         }catch(Exception e){Log.w("Puffco+","Tracking update unavailable");}
     }
     static void remind(Context c,String key){
@@ -75,7 +75,7 @@ final class InsightStore {
         Intent open=new Intent(c,InsightsActivity.class).putExtra("page","chamber").putExtra("reminderKey",key);
         PendingIntent tap=PendingIntent.getActivity(c,key.hashCode(),open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         nm.notify(key,77,new Notification.Builder(c,"chamber").setSmallIcon(R.drawable.ic_puffco_mono)
-            .setContentTitle("Chamber cleaning reminder").setContentText("You’ve reached your chosen session count.")
+            .setContentTitle("Chamber cleaning due").setContentText(ChamberCare.NOTICE)
             .setContentIntent(tap).setAutoCancel(true).build());
     }
     private InsightStore(){}

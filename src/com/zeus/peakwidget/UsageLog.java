@@ -54,6 +54,10 @@ final class UsageLog {
         return n;
     }
     int count(long from){return count(from,Long.MAX_VALUE);}
+    boolean cleaningDue(){
+        Chamber c=current();
+        return c.interval>0&&count(c.since())>=c.interval;
+    }
     boolean addUse(String id,long start,long ready){
         if(uses.containsKey(id))return false;
         uses.put(id,new Use(id,start,ready,0));
