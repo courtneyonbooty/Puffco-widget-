@@ -1,7 +1,5 @@
-Puffco+ 0.22.1
+Puffco+ 0.22.2
 
-• Only the content slides when you switch between Sessions, Battery and Chamber. Both navigation rows stay in place. Reduced motion skips the slide.
-• The keyboard now opens when you edit a chamber name or custom cleaning interval. Use Done or Save to keep the change.
-• When your cleaning limit is reached, you can finish the current session and Stop stays available. Puffco+ blocks the next start from the app and widgets.
-• Control and Curves show Mark as cleaned. Confirm after cleaning to reset the counter and unlock Start. Your chamber history stays intact.
-• Set the interval under Analytics → Chamber → Reminder. Off disables the limit. The device’s physical controls are unchanged.
+• Control keeps the device name and menu in place through short delays as a session starts. The app checks for a reply on the same Bluetooth connection without sending Start again.
+• You can tap Stop while the device is confirming Start. Actual Bluetooth drops still clear the live readings.
+• The measured temperature is grey on Control and every widget while idle. It brightens when the device reports heating and dims again when the cycle returns to idle.

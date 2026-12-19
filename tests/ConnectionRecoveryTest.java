@@ -95,15 +95,48 @@ public final class ConnectionRecoveryTest {
         check(!SessionGate.canStart(true,false,8000,5,1,1,true),"The eight-second command freshness gate remains strict");
     }
     static void recovery(){
-        PollHealth health=new PollHealth();check(health.retry(1000,true,false),"First native read failure retries on the current live connection");
-        check(!health.retry(1500,true,false),"Consecutive failure requests existing recovery");
-        health.success();check(health.retry(2000,true,false),"A healthy observation resets the streak");
-        health.success();check(!health.retry(3000,false,false),"Genuine transport drop never waits for a read retry");
-        health.success();check(!health.retry(3000,true,true),"A custom controller never retries a failed control cycle");
-        health.success();check(!health.retry(-1,true,false),"Invalid clocks fail closed");
-        health.success();check(health.retry(5000,true,false),"A new native failure has one retry");check(!health.retry(4999,true,false),"Backwards time cannot extend retry lifetime");
-        health.success();check(health.retry(10000,true,false),"Retry remains available after success");check(!health.retry(10000+PollHealth.WINDOW_MS,true,false),"The retry window is bounded");
+        PollHealth health=new PollHealth();check(health.retry(1000,true,false,false),"First native read failure retries on the current live connection");
+        check(!health.retry(1500,true,false,false),"Consecutive failure requests existing recovery");
+        health.success();check(health.retry(2000,true,false,false),"A healthy observation resets the streak");
+        health.success();check(!health.retry(3000,false,false,false),"Genuine transport drop never waits for a read retry");
+        health.success();check(!health.retry(3000,true,true,false),"A custom controller never retries a failed control cycle");
+        health.success();check(!health.retry(-1,true,false,false),"Invalid clocks fail closed");
+        health.success();check(health.retry(5000,true,false,false),"A new native failure has one retry");check(!health.retry(4999,true,false,false),"Backwards time cannot extend retry lifetime");
+        health.success();check(health.retry(10000,true,false,false),"Retry remains available after success");check(!health.retry(10000+PollHealth.WINDOW_MS,true,false,false),"The retry window is bounded");
         check(PollHealth.RETRY_MS==500,"Read retry is queued promptly without a blocking sleep");
     }
-    public static void main(String[] args)throws Exception{replies();observations();recovery();System.out.println("PASS: "+checks+" Bluetooth reply, timeout, optional-read and connection-recovery fault checks; no hardware");}
+    static void startTransition() {
+        PollHealth health=new PollHealth();
+        long t=9000;
+        health.startSent(t);
+        check(!health.resolveStart(t-1,7),"An old sample cannot confirm this request");
+        check(!health.resolveStart(t+300,5)&&health.awaitingStart(),"An initial idle reply cannot rearm Start");
+        for(int n=0;n<4;n++){
+            check(health.retry(t+400+n*500,true,false,false),"Read-only retry on a live link");
+            check(health.awaitingStart(),"Failure never invents active heating");
+        }
+        check(!health.retry(t+2400,true,false,false),"Bound consecutive misses");
+        health.success();
+        check(health.awaitingStart(),"Only an observed result can release the guard");
+        check(health.resolveStart(t+2600,7)&&!health.awaitingStart(),"Warm-up confirms Start");
+        check(!health.resolveStart(t+3200,8),"Clock transition does not acknowledge a new command");
+        for(int phase:new int[]{7,8,9}){
+            health.startSent(t);
+            check(health.resolveStart(t+100,phase),"All observed cycle phases are recognised");
+            check(health.retry(t+300,true,false,true)&&health.retry(t+800,true,false,true),
+                "A short burst of read failures does not tear down a live session");
+            check(!health.retry(t+900,false,false,true),"A dropped transport bypasses the retry window");
+            check(!health.retry(t+1000,true,true,true),"Curve control stays strict");
+        }
+        health.startSent(t);
+        check(!health.retry(t+100,false,false,false),"A drop during Start is immediate");
+        check(!health.resolveStart(t+4999,6),"Observe the existing repeat-Start guard period");
+        check(health.resolveStart(t+5000,6)&&!health.awaitingStart(),"Confirmed idle can be retried manually");
+        health.startSent(t);
+        check(health.retry(t,true,false,false)&&!health.retry(t+PollHealth.WINDOW_MS,true,false,false),
+            "Slow retries have a deadline");
+        health.reset();
+        check(!health.awaitingStart()&&health.failures()==0,"Reset on Stop, disconnect or link replacement");
+    }
+    public static void main(String[] args)throws Exception{replies();observations();recovery();startTransition();System.out.println("PASS: "+checks+" Bluetooth reply, timeout, optional-read and connection-recovery fault checks; no hardware");}
 }

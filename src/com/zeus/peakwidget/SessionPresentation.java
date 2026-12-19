@@ -6,6 +6,10 @@ final class SessionPresentation {
     static boolean reading(boolean connected,boolean readable,float temperature,long age){
         return connected&&age>=0&&Float.isFinite(temperature)&&(readable||age<LAST_READING_MS);
     }
+    /** A tap, pending write or saved target never lights up the measured temperature. */
+    static int temperatureInk(ThemeSpec.Palette palette,boolean live,int phase){
+        return live && Protocol.active(phase) ? palette.ink : palette.muted;
+    }
     static float remaining(boolean readable,int state,boolean curveStarted,float curveDuration,float curveElapsed,float total,float elapsed){
         if(!readable||state!=8)return Float.NaN;
         float duration=curveStarted?curveDuration:total,observed=curveStarted?curveElapsed:elapsed;

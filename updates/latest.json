@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "packageName": "com.zeus.peakwidget",
-  "versionCode": 43,
-  "versionName": "0.22.1",
+  "versionCode": 44,
+  "versionName": "0.22.2",
   "minSdk": 31,
-  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.22.1.apk",
-  "sha256": "45fe552598998a7adee4b5d331e6c77a35e7bacdaaddac9c55bd6d3b594dd067",
+  "apkUrl": "https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.22.2.apk",
+  "sha256": "ac1ce7f3bfd9355dff8a4c64cb7216ae5f8039787030c65639898f1e77a510ea",
   "sizeBytes": 3580399,
-  "releaseNotes": "Puffco+ 0.22.1\n\n\u2022 Only the content slides when you switch between Sessions, Battery and Chamber. Both navigation rows stay in place. Reduced motion skips the slide.\n\u2022 The keyboard now opens when you edit a chamber name or custom cleaning interval. Use Done or Save to keep the change.\n\u2022 When your cleaning limit is reached, you can finish the current session and Stop stays available. Puffco+ blocks the next start from the app and widgets.\n\u2022 Control and Curves show Mark as cleaned. Confirm after cleaning to reset the counter and unlock Start. Your chamber history stays intact.\n\u2022 Set the interval under Analytics \u2192 Chamber \u2192 Reminder. Off disables the limit. The device\u2019s physical controls are unchanged.",
-  "publishedAt": "2026-12-13T01:20:08.813147+00:00"
+  "releaseNotes": "Puffco+ 0.22.2\n\n\u2022 Control keeps the device name and menu in place through short delays as a session starts. The app checks for a reply on the same Bluetooth connection without sending Start again.\n\u2022 You can tap Stop while the device is confirming Start. Actual Bluetooth drops still clear the live readings.\n\u2022 The measured temperature is grey on Control and every widget while idle. It brightens when the device reports heating and dims again when the cycle returns to idle.",
+  "publishedAt": "2026-12-19T14:01:09.960529+00:00"
 }

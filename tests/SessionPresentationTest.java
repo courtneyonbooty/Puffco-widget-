@@ -2,6 +2,17 @@ package com.zeus.peakwidget;
 public final class SessionPresentationTest {
     public static void main(String[] args){
         int checks=0;
+        for(ThemeSpec.Palette p:new ThemeSpec.Palette[]{ThemeSpec.DARK,ThemeSpec.LIGHT}){
+            for(int state:new int[]{-1,3,4,5,6,7,8,9,13}){
+                int expected=state>=7&&state<=9?p.ink:p.muted;
+                if(SessionPresentation.temperatureInk(p,true,state)!=expected)throw new AssertionError("Wrong phase colour");
+                if(SessionPresentation.temperatureInk(p,false,state)!=p.muted)throw new AssertionError("No bright stale readings");
+                checks+=2;
+            }
+            if(p.muted==p.ink||ColorMath.contrast(p.muted,p.bg)<4.5||ColorMath.contrast(p.muted,p.surface)<4.5)
+                throw new AssertionError("Idle measurements must be legible on Control and widgets");
+            checks++;
+        }
         for(long age:new long[]{0,700,7999,8000,8100,14000,14999,15000,30000}){
             boolean available=SessionPresentation.reading(true,age<8000,245.5f,age);
             if(available!=(age<15000))throw new AssertionError("Bounded last observation: "+age);

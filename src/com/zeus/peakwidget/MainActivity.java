@@ -684,10 +684,12 @@ public final class MainActivity extends Activity {
 
     private void renderSnapshot(com.zeus.peakwidget.Store.Snapshot s) {
          if(cachedProfiles!=null)cachedProfiles.setText(s.connected?"Synced with "+DeviceLabel.readable(s.device):"Saved profiles · cached, not live device readings");
-        boolean connecting=!s.connected&&(s.busy||s.pending.equals(PeakService.CONNECT)),live=s.readable();
+        boolean live=s.readable();
+        boolean connecting=!s.connected&&(s.busy||s.pending.equals(PeakService.CONNECT)||s.status.startsWith("Reconnecting"));
+        String linkStatus=s.status.startsWith("Reconnecting")?"Reconnecting…":"Connecting…";
         appearanceBadge.setVisibility(s.connected?View.VISIBLE:View.GONE);if(s.connected){String artKey=s.deviceAddress+":"+DeviceAppearance.edition(this,s)+":"+s.hardwareFamily+":"+palette.bg+":"+palette.ink+":"+palette.line;if(!artKey.equals(lastDeviceArtKey)){lastDeviceArtKey=artKey;appearanceBadge.setImageBitmap(DeviceGlyph.bitmap(this,s));}appearanceBadge.setContentDescription(DeviceAppearance.source(this,s));}else if(!lastDeviceArtKey.isEmpty()){lastDeviceArtKey="";appearanceBadge.setImageDrawable(null);}deviceTitle.setText(s.connected?DeviceLabel.readable(s.device):"Puffco+");deviceTitle.setVisibility(View.VISIBLE);
-        connection.setText(live?"Connected"+(s.battery>=0?", "+s.battery+"% battery":""):s.connected?"Connected · updating readings":connecting?"Connecting…":"Disconnected");
-        connectionButton.setText(s.connected?"⋮":connecting?"Connecting…":"Connect");connectionButton.setTextSize(s.connected?24:14);connectionButton.setContentDescription(s.connected?"Device options":connecting?"Connecting":"Connect device");connectionButton.setEnabled(!s.busy&&s.pending.isEmpty());
+        connection.setText(live?"Connected"+(s.battery>=0?", "+s.battery+"% battery":""):s.connected?"Connected · updating readings":connecting?linkStatus:"Disconnected");
+        connectionButton.setText(s.connected?"⋮":connecting?"…":"Connect");connectionButton.setTextSize(s.connected?24:14);connectionButton.setContentDescription(s.connected?"Device options":connecting?linkStatus:"Connect device");connectionButton.setEnabled(!connecting&&!s.busy&&s.pending.isEmpty());
         LinearLayout.LayoutParams menuLp=(LinearLayout.LayoutParams)connectionButton.getLayoutParams();int menuWidth=dp(s.connected?48:88);if(menuLp.width!=menuWidth){menuLp.width=menuWidth;connectionButton.setLayoutParams(menuLp);}
         boolean modesEnabled=s.connected&&!s.busy&&!s.curveActive&&s.pending.isEmpty()&&Protocol.idle(s.state);
         updatingModes=true;Ui.syncSwitch(stealthSwitch,s.stealthRequested||s.stealth==1);stealthSwitch.setEnabled(live&&!s.busy&&s.pending.isEmpty());
@@ -702,9 +704,9 @@ public final class MainActivity extends Activity {
         Store.Profile p=s.current();target.setText("Target\n"+(s.connected&&Float.isFinite(s.deviceTarget)?Store.formatTemp(s.deviceTarget,Store.fahrenheit(this)):s.connected&&p.valid?Store.formatTemp(p.temp,Store.fahrenheit(this)):"—"));float displayTotal=SessionTiming.total(s.curveActive,s.curveDuration,s.state,s.total,p.valid?p.duration:0);duration.setText("Duration\n"+(live&&Float.isFinite(displayTotal)?Protocol.clock(displayTotal):"—"));controlDetails.setVisibility(Store.prefs(this).getBoolean("show_control_details",false)?View.VISIBLE:View.GONE);sessionRing.update(s);
         float remaining=SessionPresentation.remaining(live,s.state,s.curveActive&&s.curveStarted,s.curveDuration,s.curveElapsed,s.total,s.elapsed);
         boolean pending=!s.pending.isEmpty();
-        boolean ending=s.curveActive||SessionControl.end(s.connected,live,s.state);
+        boolean ending=s.awaitingStart||s.curveActive||SessionControl.end(s.connected,live,s.state);
         boolean stopping=PeakService.END.equals(s.pending);
-        boolean heatPending=stopping||PeakService.CURVE_START.equals(s.pending)||PeakService.START.equals(s.pending);
+        boolean heatPending=stopping||PeakService.CURVE_START.equals(s.pending)||(!s.awaitingStart&&PeakService.START.equals(s.pending));
         String action=stopping?"Stopping…":heatPending?"Starting…":ending?"Stop":"Start session";
         boolean enabled=ending?!heatPending:!pending&&s.connected&&live&&!s.busy&&Protocol.idle(s.state)&&p.valid;
         CurveProgram chosenCurve=FavouriteItems.selected(this);
@@ -716,7 +718,7 @@ public final class MainActivity extends Activity {
         }
         boolean clean=!ending&&!heatPending&&ChamberCare.due(this,s)!=null;
         if(clean){action=ChamberCare.ACTION;enabled=ChamberCare.idle(s);}
-        String timeLabel=clean?"Chamber cleaning due":Float.isFinite(remaining)?Protocol.clock(remaining):s.connected&&!live?"Updating readings…":"";
+        String timeLabel=clean?"Chamber cleaning due":s.awaitingStart&&!stopping?"Checking start…":Float.isFinite(remaining)?Protocol.clock(remaining):s.connected&&!live?"Updating readings…":"";
         sessionTime.setText(timeLabel);
         sessionTime.setVisibility(timeLabel.isEmpty()?View.INVISIBLE:View.VISIBLE);
         sessionTime.setContentDescription(clean?ChamberCare.NOTICE:Float.isFinite(remaining)?"Session time remaining "+timeLabel:timeLabel);
@@ -979,10 +981,12 @@ public final class MainActivity extends Activity {
 
     void m99lambda$buildControl$6$comzeuspeakwidgetMainActivity(View view) {
         Store.Snapshot snapshot = PeakService.snapshot(this);
-        if (snapshot.curveActive || SessionControl.end(snapshot.connected, snapshot.readable(), snapshot.state)) {
+        if (snapshot.awaitingStart || snapshot.curveActive || SessionControl.end(snapshot.connected, snapshot.readable(), snapshot.state)) {
             PeakService.request(this, "end", -1);
             return;
         }
+        // A stale Stop button must never start a new cycle after the device goes idle.
+        if("Stop".contentEquals(start.getText())){render();return;}
         if(ChamberCare.prompt(this,snapshot,this::render))return;
         if(ChamberCare.ACTION.contentEquals(start.getText())){render();return;}
         if (!snapshot.connected) {

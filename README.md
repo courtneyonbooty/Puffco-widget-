@@ -1,8 +1,14 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.22.1. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.22.2. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.22.1.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app to keep your data.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.22.2.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app to keep your data.
+
+## Session start and temperature (0.22.2)
+
+Control and all widget sizes show the measured temperature in grey while idle. The number switches to the theme’s main text colour when the device reports heating and stays bright through the session and finishing phase. A tap alone never lights up the reading. Saved profile targets keep their usual colours.
+
+For a device profile, Puffco+ sends Start once. While the device confirms the change, Control keeps the device name and menu in place and offers Stop. A missing acknowledgement or a short run of missed readings triggers read-only checks on the same live connection. If the device still reports idle after five seconds, the app reports that Start was unconfirmed. A dropped Bluetooth connection still clears the live readings and follows your reconnect preference. Custom curves retain their separate timing and heater checks.
 
 ## Analytics and chamber cleaning (0.22.1)
 
@@ -54,7 +60,7 @@ The launcher reports available space. On tight grids the widget keeps a smaller 
 
 ## Bluetooth read recovery (0.19.2)
 
-Optional timer, battery and appearance read failures no longer close a healthy Bluetooth transport. A failed essential read gets one read-only retry in place; repeated failures and actual GATT disconnects still recover. Correlated Lorax replies confirm requests without waiting for an unrelated Android write callback. Profile refreshes retain the live device name. Custom curves still require their device clock and heater-target readings and stop on a failed control cycle. Settings → Diagnostics → Export local status includes a bounded local connection journal. [Implementation and validation](docs/0.19.2-connection-recovery.md).
+Optional timer, battery and appearance read failures no longer close a healthy Bluetooth transport. An idle read failure gets one retry. As of 0.22.2, a starting or active native cycle allows up to four read-only retries on the same live link. Repeated failures and actual GATT disconnects still trigger recovery. Correlated Lorax replies confirm requests without waiting for an unrelated Android write callback. Profile refreshes retain the live device name. Custom curves still require their device clock and heater-target readings and stop on a failed control cycle. Settings → Diagnostics → Export local status includes a bounded local connection journal. [Implementation and validation](docs/0.19.2-connection-recovery.md).
 
 ## Control stability and page fitting (0.19.1)
 

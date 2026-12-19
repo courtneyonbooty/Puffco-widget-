@@ -33,6 +33,7 @@ final class Store {
         ThermalFlow.Frame thermalFrame;
         int activeColor;
         boolean busy;
+        boolean awaitingStart;
         boolean connected;boolean stealthRequested,stealthConfirmed;
         boolean curveActive;
         boolean curveStarted;String curveId="";
