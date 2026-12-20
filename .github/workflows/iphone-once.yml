@@ -1,0 +1,26 @@
+name: Puffco+ one-off iPhone build
+on:
+  push:
+    branches: [iphone-0.23.0]
+    paths: ['iPhone/**', '.github/workflows/iphone-once.yml']
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version && swift test --package-path shared/DeviceAppearanceKit
+      - name: Verify iPhone and package the unsigned device build
+        if: hashFiles('iPhone/build.sh') != ''
+        run: bash iPhone/build.sh
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('iPhone/out/*.ipa') != ''
+        with:
+          name: PuffcoPlus-iPhone-0.23.0-unsigned
+          path: iPhone/out/*
+          retention-days: 14
+          if-no-files-found: error
