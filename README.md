@@ -1,8 +1,14 @@
 # Puffco+
 
-Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.22.2. Not affiliated with or endorsed by Puffco.
+Independent native Android 12+ companion for a Lorax-capable Puffco Peak Pro. Version 0.23.0. Not affiliated with or endorsed by Puffco.
 
-[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.22.2.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app to keep your data.
+[Download the signed APK](https://raw.githubusercontent.com/courtneyonbooty/Puffco-widget-/main/downloads/PeakWidget-0.23.0.apk). Existing users can use Settings → App updates. Package com.zeus.peakwidget, original signing identity and preferences are preserved. Install over the existing app to keep your data.
+
+## Sessions, chambers and automatic backups (0.23.0)
+
+In **Analytics → Sessions**, tap a recent entry to replay its measured temperature and compare it with a second recording. Switch fitted chambers in **Analytics → Chamber → My chambers**. Each keeps its own cleaning limit and history.
+
+In **Settings → Backups & restore → Automatic backups**, choose a folder, schedule and recovery password. In **Settings → App preferences**, enable lock-screen session details if you want the live countdown and Stop while locked. Add **Puffco+** in the Android Quick Settings editor for a connection shortcut. [Setup, limitations and verification](docs/0.23.0.md).
 
 ## Session start and temperature (0.22.2)
 

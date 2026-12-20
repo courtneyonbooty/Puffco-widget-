@@ -1,5 +1,7 @@
-Puffco+ 0.22.2
+Puffco+ 0.23.0
 
-• Control keeps the device name and menu in place through short delays as a session starts. The app checks for a reply on the same Bluetooth connection without sending Start again.
-• You can tap Stop while the device is confirming Start. Actual Bluetooth drops still clear the live readings.
-• The measured temperature is grey on Control and every widget while idle. It brightens when the device reports heating and dims again when the cycle returns to idle.
+• View temperature, time left, battery and Stop from the session notification. Lock-screen details are off by default. Turn them on in Settings → App preferences.
+• Add Puffco+ to Android Quick Settings. Tap to connect to your saved device or open Control.
+• In Settings → Backups & restore, choose a folder and recovery password for daily or weekly encrypted backups. The app keeps the last five verified automatic copies.
+• Open Analytics → Chamber → My chambers to switch between chambers. Each keeps its own counter, cleaning history and reminder.
+• Tap a session in Analytics to replay or compare recorded temperatures. Earlier entries without recordings still show a summary.

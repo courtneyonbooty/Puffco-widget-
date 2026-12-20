@@ -465,6 +465,12 @@ public final class MainActivity extends Activity {
                 MainActivity.this.m113lambda$buildSettings$29$comzeuspeakwidgetMainActivity(compoundButton, z);
             }
         });
+        toggle(linearLayout,"Show session on lock screen",Store.prefs(this).getBoolean("lock_details",false),12)
+          .setOnCheckedChangeListener((view,on)->{
+              Store.prefs(this).edit().putBoolean("lock_details",on).apply();
+              LiveNotice.refresh(this);
+          });
+        add(linearLayout,text("Shows temperature, remaining time, battery and Stop. Your phone’s notification settings still apply.",13,palette.secondary),6);
         toggle(linearLayout,"Show target and duration",Store.prefs(this).getBoolean("show_control_details",false),12).setOnCheckedChangeListener((view,on)->{Store.prefs(this).edit().putBoolean("show_control_details",on).apply();renderSnapshot(PeakService.snapshot(this));});
         settingsRow(linearLayout,"Vibration · "+HapticLevel.LABELS[Haptics.level(this)],()->new AppDialog.Builder(this).setTitle("Vibration").setSingleChoiceItems(HapticLevel.LABELS,Haptics.level(this),(d,i)->{Haptics.setLevel(this,i);Haptics.confirm(this);lastSignature="";d.dismiss();section("");render();}).setNegativeButton("Cancel",null).show());
         return;
@@ -579,6 +585,9 @@ public final class MainActivity extends Activity {
     }
 
     private void handlePage(Intent intent) {
+        if(android.service.quicksettings.TileService.ACTION_QS_TILE_PREFERENCES.equals(intent.getAction())){
+            intent.removeExtra("page");showPage(0);return;
+        }
         incomingTab=intent.getIntExtra("_tab_from",-1);intent.removeExtra("_tab_from");
         String requested=intent.getStringExtra("page");if("analytics".equals(requested)||"curves".equals(requested)){intent.removeExtra("page");TabMotion.open(this,new Intent(this,"analytics".equals(requested)?InsightsActivity.class:CurveHubActivity.class),incomingTab>=0?incomingTab:(selectedPage==0?0:selectedPage==1?2:4),TabMotion.index(requested),false);incomingTab=-1;return;}
         String stringExtra = intent.getStringExtra("page");
@@ -763,7 +772,7 @@ public final class MainActivity extends Activity {
     }
 
     private void showHelp() {
-        new AppDialog.Builder(this).setTitle("Help & privacy").setMessage("Close Puffco Connect before pairing. Enable pairing mode on your Peak Pro if it does not appear. Nearby devices permission is required.\n\nEnd stops heating when the Bluetooth command succeeds. If the connection drops, use the device button. Disconnecting Bluetooth does not stop a heat cycle. Pause is not supported. Temperature is not a guarantee that the chamber is safe to touch or clean.\n\nOnly the four device profiles are read. Sync cloud-only profiles with Puffco Connect first. Firmware writes are never made. Deliberate profile edits and device lantern changes are acknowledged and checked before confirmation.\n\nDevice information and preferences stay in app-private storage. No analytics, advertising or location collection. Internet is used only for GitHub app updates; no device readings are uploaded. GitHub receives normal request data such as IP address. Android asks before installing an update.\n\nUninstalling clears local data. Backup is disabled. Live behaviour still needs verification on your hardware.").setPositiveButton("Close", (DialogInterface.OnClickListener) null).show();
+        new AppDialog.Builder(this).setTitle("Help & privacy").setMessage("Close Puffco Connect before pairing. Enable pairing mode on your Peak Pro if it does not appear. Nearby devices permission is required.\n\nEnd stops heating when the Bluetooth command succeeds. If the connection drops, use the device button. Disconnecting Bluetooth does not stop a heat cycle. Pause is not supported. Temperature is not a guarantee that the chamber is safe to touch or clean.\n\nOnly the four device profiles are read. Sync cloud-only profiles with Puffco Connect first. Firmware writes are never made. Deliberate profile edits and device lantern changes are acknowledged and checked before confirmation.\n\nDevice information and preferences stay in app-private storage. No analytics, advertising or location collection. Internet is used only for GitHub app updates; no device readings are uploaded. GitHub receives normal request data such as IP address. Android asks before installing an update.\n\nUninstalling clears local data. Encrypted file backups are available under Backups & restore. Automatic backups and lock-screen details are off by default. Files saved to a synced folder follow that provider’s settings. Keep your recovery password safe.").setPositiveButton("Close", (DialogInterface.OnClickListener) null).show();
     }
 
     private void showLicences() {

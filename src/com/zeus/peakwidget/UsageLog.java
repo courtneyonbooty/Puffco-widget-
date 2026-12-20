@@ -16,13 +16,17 @@ final class UsageLog {
         }
     }
     static final class Use {
-        String id;
+        String id,part="";
         long start,ready,end;
         Use(String key,long start,long ready,long end){id=key;this.start=start;this.ready=ready;this.end=end;}
     }
     static final class Chamber {
         String id=UUID.randomUUID().toString(),name="";
         long fitted,modified;
+        String finish="";
+        boolean spare;
+        final TreeSet<Long> refits=new TreeSet<>();
+        long lastFit(){return refits.isEmpty()?fitted:Math.max(fitted,refits.last());}
         int interval=40;
         final TreeSet<Long> cleans=new TreeSet<>();
         final TreeSet<Long> undone=new TreeSet<>();
@@ -42,7 +46,39 @@ final class UsageLog {
     long typeAt;
     UsageLog(){chambers.add(initial());}
     private Chamber initial(){Chamber c=new Chamber();c.id="initial";return c;}
-    Chamber current(){return chambers.get(chambers.size()-1);}
+    Chamber find(String key){
+        for(Chamber c:chambers)if(c.id.equals(key))return c;
+        throw new IllegalStateException("Chamber changed. Open the list again.");
+    }
+    Chamber current(){
+        Chamber latest=null;
+        for(Chamber c:chambers)if(!c.spare&&(latest==null||c.lastFit()>=latest.lastFit()))latest=c;
+        check(latest!=null);
+        return latest;
+    }
+    // A v1 record without a chamber ID belongs to its original fitting window.
+    // Fitting a saved chamber never changes those windows.
+    int forPart(Chamber c,long from,long until){
+        if(c.spare)return 0;
+        int index=chambers.indexOf(c);
+        long end=index+1<chambers.size()?chambers.get(index+1).fitted:Long.MAX_VALUE;
+        int n=0;
+        for(Use u:uses.values())if(u.ready>=from&&u.ready<until&&
+            (u.part.isEmpty()?u.ready>=c.fitted&&u.ready<end:c.id.equals(u.part)))n++;
+        return n;
+    }
+    int sinceClean(Chamber c){return forPart(c,c.since(),Long.MAX_VALUE);}
+    int lifetime(Chamber c){return forPart(c,0,Long.MAX_VALUE);}
+    boolean due(Chamber c){return c.interval>0&&sinceClean(c)>=c.interval;}
+    void fit(String id,long now){
+        Chamber target=find(id);
+        if(target==current())return;
+        check(now>current().lastFit()&&now>target.since()&&target.refits.size()<10000);
+        if(target.spare){
+            chambers.remove(target);target.spare=false;target.fitted=now;chambers.add(target);
+        }else target.refits.add(now);
+        target.modified=now;
+    }
     String label(Chamber c){
         if(!c.name.isEmpty())return c.name;
         if(c!=current())return "Chamber";
@@ -56,11 +92,11 @@ final class UsageLog {
     int count(long from){return count(from,Long.MAX_VALUE);}
     boolean cleaningDue(){
         Chamber c=current();
-        return c.interval>0&&count(c.since())>=c.interval;
+        return due(c);
     }
     boolean addUse(String id,long start,long ready){
         if(uses.containsKey(id))return false;
-        uses.put(id,new Use(id,start,ready,0));
+        Use use=new Use(id,start,ready,0);use.part=current().id;uses.put(id,use);
         return true;
     }
     void record(Reading r){
@@ -126,8 +162,9 @@ final class UsageLog {
         JSONObject o=new JSONObject().put("type",type).put("typeAt",typeAt);
         JSONArray samples=new JSONArray(),records=new JSONArray(),parts=new JSONArray();
         for(Reading r:readings.values())samples.put(new JSONArray().put(r.time).put(r.level).put(r.charging).put(r.run));
-        for(Use u:uses.values())records.put(new JSONArray().put(u.id).put(u.start).put(u.ready).put(u.end));
+        for(Use u:uses.values())records.put(new JSONArray().put(u.id).put(u.start).put(u.ready).put(u.end).put(u.part));
         for(Chamber c:chambers)parts.put(new JSONObject().put("id",c.id).put("name",c.name)
+            .put("spare",c.spare).put("finish",c.finish).put("refits",new JSONArray(c.refits))
             .put("fitted",c.fitted).put("modified",c.modified).put("interval",c.interval)
             .put("cleans",new JSONArray(c.cleans)).put("undone",new JSONArray(c.undone)));
         return o.put("samples",samples).put("uses",records).put("chambers",parts).put("removed",new JSONArray(removed));
@@ -150,6 +187,7 @@ final class UsageLog {
             JSONArray a=uses.getJSONArray(i);
             Use u=new Use(id(a.getString(0)),time(a.getLong(1)),time(a.getLong(2)),time(a.getLong(3)));
             check(u.ready>=u.start&&(u.end==0||u.end>=u.ready));
+            if(a.length()>4&&!a.getString(4).isEmpty())u.part=id(a.getString(4));
             log.uses.put(u.id,u);
         }
         for(int i=0;i<deleted.length();i++)log.removed.add(id(deleted.getString(i)));
@@ -159,13 +197,25 @@ final class UsageLog {
             Chamber c=new Chamber();c.id=id(a.getString("id"));c.name=a.getString("name");
             c.fitted=time(a.getLong("fitted"));c.modified=time(a.getLong("modified"));c.interval=a.getInt("interval");
             check(c.fitted>=previous&&ids.add(c.id)&&!log.removed.contains(c.id)&&c.name.length()<=32&&c.interval>=0&&c.interval<=999);
+            c.spare=a.optBoolean("spare",false);check(!c.spare||c.fitted==0);
+            c.finish=a.optString("finish","");
+            check(Arrays.asList("","match","plasma","onyx","glacier").contains(c.finish));
+            if(a.has("refits")){
+                JSONArray fits=a.getJSONArray("refits");check(fits.length()<=10000);
+                for(int j=0;j<fits.length();j++){
+                    long t=time(fits.getLong(j));check(t>=c.fitted);c.refits.add(t);
+                }
+            }
             previous=c.fitted;
             JSONArray clean=a.getJSONArray("cleans"),undo=a.getJSONArray("undone");
             for(int j=0;j<clean.length();j++)c.cleans.add(time(clean.getLong(j)));
             for(int j=0;j<undo.length();j++)c.undone.add(time(undo.getLong(j)));
             c.cleans.removeAll(c.undone);
+            if(c.spare)check(c.refits.isEmpty()&&c.cleans.isEmpty());
             log.chambers.add(c);
         }
+        log.current();
+        for(Use use:log.uses.values())check(use.part.isEmpty()||ids.contains(use.part));
         return log;
     }
     void merge(UsageLog other){
@@ -182,11 +232,14 @@ final class UsageLog {
         for(Chamber c:other.chambers){
             Chamber mine=all.get(c.id);
             if(mine==null){all.put(c.id,c);continue;}
+            if(mine.spare&&!c.spare){mine.spare=false;mine.fitted=c.fitted;}
+            mine.refits.addAll(c.refits);check(mine.refits.size()<=10000);
             mine.cleans.addAll(c.cleans);mine.undone.addAll(c.undone);mine.cleans.removeAll(mine.undone);
-            if(c.modified>mine.modified){mine.interval=c.interval;mine.name=c.name;mine.fitted=c.fitted;mine.modified=c.modified;}
+            if(c.modified>mine.modified){mine.interval=c.interval;mine.name=c.name;mine.finish=c.finish;if(!c.spare)mine.fitted=c.fitted;mine.modified=c.modified;}
         }
         chambers.clear();for(Chamber c:all.values())if(!removed.contains(c.id))chambers.add(c);
-        chambers.sort(Comparator.comparingLong((Chamber c)->c.fitted).thenComparingLong(c->c.modified));
+        chambers.sort(Comparator.comparingLong((Chamber c)->c.spare?-1:c.fitted).thenComparingLong(c->c.modified));
         check(!chambers.isEmpty()&&uses.size()<=100000&&chambers.size()<=1000);
+        for(Use use:uses.values())if(removed.contains(use.part))use.part="";
     }
 }

@@ -18,7 +18,7 @@ final class ChamberCare {
         this.key=key;
         part=log.current().id;
         since=log.current().since();
-        count=log.count(since);
+        count=log.sinceClean(log.current());
     }
 
     // The whole record is replaced by a clean, undo, replacement, restore or session.
@@ -67,7 +67,7 @@ final class ChamberCare {
                     InsightStore.edit(owner,shown.key,log->{
                         UsageLog.Chamber current=log.current();
                         if(!current.id.equals(shown.part)||current.since()!=shown.since||!log.cleaningDue()||
-                                log.count(shown.since)!=shown.count)
+                                log.sinceClean(current)!=shown.count)
                             throw new IllegalStateException("Chamber record changed. Check it and try again.");
                         current.modified=System.currentTimeMillis();
                         current.cleans.add(current.modified);

@@ -277,6 +277,7 @@ public final class PeakService extends Service {
         publish();
         try {
             SessionBoost.Reading confirmed = new SessionBoost(boostIo,slot,state.elapsed).apply();
+            ReplayStore.boost(SystemClock.elapsedRealtime());
             state.deviceTarget=confirmed.target;
             state.total=confirmed.total;
             state.elapsed=confirmed.elapsed;
@@ -432,12 +433,19 @@ public final class PeakService extends Service {
         link.end();
         poll();
         this.state.busy = false;
+        this.state.stopUnconfirmed=Protocol.active(this.state.state);
         this.state.message = Protocol.active(this.state.state) ? "End acknowledged; device still reports an active cycle. Check the device." : "Device no longer reports an active heat cycle. Chamber may still be hot.";
         publish();
         schedulePoll();
     }
 
     public void m137lambda$onStartCommand$0$comzeuspeakwidgetPeakService(Intent intent,String action,int slot){
+        if(!LiveNotice.accepts(published,intent)){
+            if(END.equals(action))endQueued.set(false);
+            if(DISCONNECT.equals(action))connectionQueued.set(false);
+            if(state.connected&&!stopping)schedulePoll();
+            return;
+        }
         state.pending=action;publish();
         try {
             if(pollHealth.awaitingStart()&&!END.equals(action)&&!DISCONNECT.equals(action))return;
@@ -551,6 +559,13 @@ public final class PeakService extends Service {
             }
             String strRootMessage = rootMessage(e2);
             if (END.equals(str)) {
+                if(state.connected&&liveLink()){
+                    state.busy=false;
+                    state.stopUnconfirmed=true;
+                    state.message="Stop unconfirmed. Check the device and use its button if needed.";
+                    return;
+                }
+                main.post(()->Toast.makeText(this,"Stop unconfirmed. Check the device.",Toast.LENGTH_LONG).show());
                 strRootMessage = "Command not confirmed. Check the device and use its button to stop if needed. " + strRootMessage;
             }
             shutdown(strRootMessage);
@@ -667,18 +682,25 @@ public final class PeakService extends Service {
         publish();
     }
 
-    private Notification notification() {
-        String str;
-        Store.Snapshot snapshot = this.published;
-        PendingIntent activity = PendingIntent.getActivity(this, 1, new Intent(this, (Class<?>) MainActivity.class), 201326592);
-        PendingIntent foregroundService = PendingIntent.getForegroundService(this, 2, new Intent(this, (Class<?>) PeakService.class).setAction(END), 201326592);
-        PendingIntent foregroundService2 = PendingIntent.getForegroundService(this, 3, new Intent(this, (Class<?>) PeakService.class).setAction(DISCONNECT), 201326592);
-        if (snapshot.connected) {
-            str = Protocol.stateName(snapshot.state) + " • " + Store.formatTemp(snapshot.temp, Store.fahrenheit(this)) + " • " + (snapshot.battery >= 0 ? snapshot.battery + "%" : "Battery —");
-        } else {
-            str = snapshot.status;
+    private long lastNotice;
+    private String lastMode="";
+    private final Runnable refreshLater=()->refreshNotice(false);
+
+    private Notification notification(){
+        return LiveNotice.make(this,published,LiveNotice.locked(this));
+    }
+    void refreshNotice(boolean force){
+        if(stopping||instance!=this||getBaseContext()==null)return;
+        Store.Snapshot snap=published;
+        String mode=snap.noticeToken+snap.pending+snap.status+snap.state+snap.stopUnconfirmed+snap.awaitingStart;
+        long now=SystemClock.elapsedRealtime();
+        main.removeCallbacks(refreshLater);
+        if(!force&&mode.equals(lastMode)&&now-lastNotice<900){
+            main.postDelayed(refreshLater,900-(now-lastNotice));return;
         }
-        return new Notification.Builder(this, "connection").setSmallIcon(R.drawable.ic_puffco_mono).setContentTitle("Puffco+").setContentText(str).setContentIntent(activity).setOnlyAlertOnce(true).setOngoing(true).addAction(new Notification.Action.Builder((Icon) null, "End", foregroundService).build()).addAction(new Notification.Action.Builder((Icon) null, "Disconnect", foregroundService2).build()).build();
+        lastMode=mode;lastNotice=now;
+        getSystemService(NotificationManager.class).notify(41,notification());
+        if(LiveNotice.running(snap)&&snap.fresh())main.postDelayed(refreshLater,4500);
     }
 
     public void poll() throws Exception {
@@ -689,6 +711,7 @@ public final class PeakService extends Service {
             connectionEvent(Protocol.active(observation.state)?"start-observed":"start-unconfirmed","observation",null);
         }
         int previousState=this.state.state,previousSlot=this.state.selected;
+        if(!Protocol.active(observation.state)||!Protocol.active(previousState))state.stopUnconfirmed=false;
         boolean color=Protocol.active(observation.state)&&(!Protocol.active(previousState)||previousSlot!=observation.slot||this.state.activeLightSlot!=observation.slot);
         if(color){this.state.activeColor=0;this.state.activeLighting="Lighting data unavailable";this.state.activeLightSlot=observation.slot;}
         if(Protocol.active(previousState)&&!Protocol.active(observation.state))this.state.message="Heat cycle ended. Chamber may still be hot.";
@@ -704,7 +727,7 @@ public final class PeakService extends Service {
         // A battery/timer/appearance read cannot withhold an already validated temperature.
         // Preserve the last observed clock during this short batch; never extrapolate it.
         publish();
-        SessionRead.Extras extras=SessionRead.extras(io,observation,SystemClock.elapsedRealtime()>this.nextSlow,color);
+        SessionRead.Extras extras=SessionRead.extras(io,observation,SystemClock.elapsedRealtime()>this.nextSlow||Protocol.active(previousState)&&Protocol.idle(observation.state),color);
         this.state.elapsed=extras.elapsed;this.state.total=extras.total;this.state.deviceTarget=extras.target;
         if(extras.slowAttempted){this.state.battery=extras.battery;this.state.charging=extras.charging;this.nextSlow=SystemClock.elapsedRealtime()+30000;}
         if(extras.color!=null)try{this.state.activeColor=LightCodec.rgb(extras.color);this.state.activeLighting=LightCodec.description(extras.color);}catch(IllegalArgumentException unavailable){connectionEvent("optional-unavailable","color",unavailable);}
@@ -804,6 +827,14 @@ public final class PeakService extends Service {
             profile2.color = profile.color;
             profile2.lighting = profile.lighting;
             snapshot.profiles[i] = profile2;
+        }
+        snapshot.stopUnconfirmed=state.stopUnconfirmed&&LiveNotice.running(snapshot);
+        if(snapshot.connected){
+            Store.Snapshot prev=published;
+            boolean newCycle=prev.state!=7&&snapshot.state==7;
+            snapshot.noticeToken=prev.connected&&prev.deviceAddress.equals(snapshot.deviceAddress)
+                &&LiveNotice.running(prev)==LiveNotice.running(snapshot)&&!newCycle
+                ?prev.noticeToken:java.util.UUID.randomUUID().toString();
         }
         this.published = snapshot;
         this.main.post(new Runnable() {
@@ -906,6 +937,8 @@ public final class PeakService extends Service {
             shutdown(str + " Tap Reconnect in the app.");
             return;
         }
+        AnalyticsStore.disconnected(this);
+        traceState=-1;
         this.retryScheduled = true;
         this.connectionGeneration++;
         if (this.polling != null) {
@@ -1152,6 +1185,15 @@ public final class PeakService extends Service {
         });
     }
 
+    static boolean canManage(Context c){
+        PeakService service=instance;
+        if(service==null)return true;
+        Store.Snapshot s=service.published;
+        return !service.startQueued.get()&&!service.endQueued.get()&&!service.connectionQueued.get()
+            &&!s.awaitingStart&&!s.busy&&s.pending.isEmpty()&&!s.curveActive
+            &&(s.connected?ChamberCare.idle(s):!service.retryScheduled&&"Disconnected".equals(s.status));
+    }
+
     static Store.Snapshot snapshot(Context context) {
         PeakService peakService = instance;
         return peakService == null ? Store.cached(context) : peakService.published;
@@ -1216,6 +1258,7 @@ public final class PeakService extends Service {
         link.start();
         poll();
         this.state.busy = false;
+        this.state.stopUnconfirmed=false;
         this.state.message = Protocol.active(this.state.state) ? "Device reports an active heat cycle." : "Start acknowledged. Waiting for device state.";
         publish();
     }
@@ -1393,7 +1436,7 @@ public final class PeakService extends Service {
         if (this.stopping) {
             return;
         }
-        ((NotificationManager) getSystemService(NotificationManager.class)).notify(41, notification());
+        refreshNotice(false);
     }
 
     void m139lambda$recover$4$comzeuspeakwidgetPeakService() {
@@ -1485,8 +1528,8 @@ public final class PeakService extends Service {
             this.state.message = "A curve was interrupted. Check the device; it has not been resumed.";
             Store.prefs(this).edit().putBoolean("curve_journal", false).apply();
         }
-        publish();
         ((NotificationManager) getSystemService(NotificationManager.class)).createNotificationChannel(new NotificationChannel("connection", "Peak Pro connection", 2));
+        publish();
     }
 
     @Override
@@ -1501,6 +1544,7 @@ public final class PeakService extends Service {
             Store.prefs(this).edit().putBoolean("curve_journal", true).apply();
         }
         this.stopping = true;
+        main.removeCallbacks(refreshLater);
         if (instance == this) {
             instance = null;
         }
@@ -1521,6 +1565,10 @@ public final class PeakService extends Service {
         if (checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != 0) {
             stopSelf();
             return 2;
+        }
+        if(intent!=null&&!LiveNotice.accepts(published,intent)){
+            if(!published.connected&&ble==null&&!connectionQueued.get())stopSelf(i2);
+            return START_NOT_STICKY;
         }
         startForeground(41, notification());
         if (intent == null) {

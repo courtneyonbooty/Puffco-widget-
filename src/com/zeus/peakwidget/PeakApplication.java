@@ -16,11 +16,13 @@ public final class PeakApplication extends Application {
         AppIcons.restore(this);
         SmokeTexture.load(this);
         IntentFilter intentFilter = new IntentFilter();
+        intentFilter.addAction(Intent.ACTION_USER_PRESENT);
         intentFilter.addAction("android.intent.action.SCREEN_ON");
         intentFilter.addAction("android.intent.action.SCREEN_OFF");
         registerReceiver(new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
+                LiveNotice.refresh(context);
                 if (!"android.intent.action.SCREEN_OFF".equals(intent.getAction())) {
                     AppVisuals.refresh();
                     return;
