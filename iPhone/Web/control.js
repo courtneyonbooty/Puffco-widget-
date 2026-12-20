@@ -10,13 +10,21 @@ function validateArchive(x){
  check(x?.version===1&&typeof x.theme==='string'&&Object.hasOwn(themes,x.theme)&&typeof x.books==='object'&&x.books,'Choose a Puffco+ iPhone backup.');
  check(Array.isArray(x.curves)&&x.curves.length>0&&x.curves.length<=250&&new Set(x.curves.map(c=>c.id)).size===x.curves.length&&Array.isArray(x.favs)&&x.favs.length<=3);
  x.curves.forEach(validateCurve);
+ check(['split','pure','spectrum','thermal','smoked_glass','christmas'].includes(x.icon)&&!Array.isArray(x.books));
+ for(const field of ['f','details','motion','smoke','hold','lock'])check(typeof x[field]==='boolean');
+ check(x.favs.every(k=>typeof k==='string'&&(/^[0-3]$/.test(k)||x.curves.some(c=>c.id===k)))&&new Set(x.favs).size===x.favs.length);
+ const dateValue=v=>Number.isSafeInteger(v)&&v>0&&v<8640000000000000;
+ const level=v=>Number.isInteger(v)&&v>=0&&v<=100;
  check(Object.keys(x.books).length<=100);
  for(const [key,b] of Object.entries(x.books)){
   check(key.startsWith('device-')&&Array.isArray(b.parts)&&b.parts.length&&b.parts.length<=1000&&new Set(b.parts.map(c=>c.id)).size===b.parts.length&&Array.isArray(b.runs)&&b.runs.length<=2000&&Array.isArray(b.batt)&&b.batt.length<=26000);
-  for(const c of b.parts)check(typeof c.name==='string'&&c.name.length<=32&&/^[0-9a-f]{32}$/.test(c.id)&&['onyx','plasma','glacier'].includes(c.finish)&&Number.isInteger(c.limit)&&c.limit>=0&&c.limit<=999&&Number.isSafeInteger(c.uses)&&c.uses>=0&&Number.isSafeInteger(c.total)&&c.total>=c.uses&&Array.isArray(c.cleans)&&Array.isArray(c.fits));
+  check(['white','onyx','plasma','glacier'].includes(b.finish)&&b.batt.every(p=>Array.isArray(p)&&dateValue(p[0])&&level(p[1])&&(p[2]===null||typeof p[2]==='boolean')));
+  for(const c of b.parts)check(typeof c.name==='string'&&c.name.length<=32&&/^[0-9a-f]{32}$/.test(c.id)&&['onyx','plasma','glacier'].includes(c.finish)&&Number.isInteger(c.limit)&&c.limit>=0&&c.limit<=999&&Number.isSafeInteger(c.uses)&&c.uses>=0&&Number.isSafeInteger(c.total)&&c.total>=c.uses&&Array.isArray(c.cleans)&&c.cleans.every(dateValue)&&Array.isArray(c.fits)&&c.fits.every(dateValue));
   for(const list of [b.originals,b.profiles]){check(Array.isArray(list)&&(list.length===0||list.length===4));list.forEach((p,i)=>check(p.slot===i&&typeof p.name==='string'&&Number.isFinite(p.temp)&&p.temp>=100&&p.temp<=350&&Number.isInteger(p.time)&&p.time>=1&&p.time<=3600))}
   for(const r of b.runs){
-   check(/^[0-9a-f]{32}$/.test(r.id)&&Array.isArray(r.points)&&r.points.length<=1200&&Array.isArray(r.boosts)&&r.boosts.length<=120&&Number.isFinite(r.started));
+   check(/^[0-9a-f]{32}$/.test(r.id)&&Array.isArray(r.points)&&r.points.length<=1200&&Array.isArray(r.boosts)&&r.boosts.length<=120&&r.boosts.every(t=>Number.isFinite(t)&&t>=0&&t<=3600)&&dateValue(r.started));
+   check(typeof r.name==='string'&&r.name.length<=128&&(!r.end||dateValue(r.end))&&Number.isFinite(r.peak)&&r.peak>=0&&r.peak<=450);
+   check((r.battery==null||level(r.battery))&&(r.batteryEnd==null||level(r.batteryEnd))&&(r.ready==null||Number.isFinite(r.ready)&&r.ready>=0));
    let t=-1;for(const [s,v,u] of r.points){check(Number.isFinite(s)&&s>t&&s>=0&&s<=3600&&Number.isFinite(v)&&v>=0&&v<=450&&(u===null||Number.isFinite(u)&&u>=0&&u<=450));t=s}
   }
  }
@@ -30,7 +38,7 @@ let run=null, task='',runningCurve=null,waiting=0,armed=null,stopWanted=false,co
 let device='', snapshot={}, stealth=null, errorMessage='', stopUnknown=false;
 const live=()=>[7,8,9].includes(snapshot.phase), idle=()=>[5,6].includes(snapshot.phase), fresh=()=>Date.now()-snapshot.seen<8000;
 const hot=()=>live()||!!waiting||!!runningCurve;
-const canEdit=()=>!connecting&&!task&&!hot()&&!stopWanted&&(!link.ready||idle()&&fresh());
+const canEdit=()=>!connecting&&(!task||task==='poll')&&!hot()&&!stopWanted&&!stopUnknown&&(!link.ready||idle()&&fresh());
 const tick=()=>performance.now();
 const paths=(slot)=>'/u/app/hc/'+slot+'/';
 function save(){
@@ -70,7 +78,14 @@ async function readProfiles(g){
  guard(g);book.profiles=all;save()
 }
 async function command(name,work){
- if(task||connecting)return;
+ if(task==='poll'){
+  const epoch=link.epoch,slot=snapshot.slot,serial=run?.id,from=tab,deadline=tick()+1200;
+  while(task==='poll'&&tick()<deadline)await sleep(30);
+  if(task||connecting||!link.ready||epoch!==link.epoch||snapshot.slot!==slot||serial!==run?.id||from!==tab||document.hidden||modal.open||stopWanted){
+   notify('Device status changed. Check the controls and try again.');return
+  }
+ }
+ if(task||connecting){notify('Wait for the current action.');return}
  const g=link.epoch;task=name;errorMessage='';lastInteraction=Date.now();clearTimeout(timer);render();
  try{await work(g)}catch(e){errorMessage=e.message||String(e)}
  finally{task='';render();if(stopWanted)void stop();else schedule(150)}
@@ -82,7 +97,7 @@ async function connect(){
   check(!storageError,'Local storage is unavailable.');
   check(crypto.subtle,'Use a secure browser with Web Crypto.');
   const info=await link.open();
-  lastKey=info.key;device=info.name;data.last=lastKey;
+  stopUnknown=false;lastKey=info.key;device=info.name;data.last=lastKey;
   book=data.books[lastKey]??=freshBook();
   for(const r of book.runs)if(!r.end){r.end=Date.now();r.reason='App interrupted'}
   save();lastBattery=0;lastInteraction=Date.now();misses=0;
@@ -155,7 +170,8 @@ async function observe(g){
   if(runningCurve)await curveStep(g,s);
   keepAwake()
  }else if(idle()||phase===3||phase===4){
-  if(was){finish('Ended');runningCurve=null;stopUnknown=false;releaseAwake()}
+  stopUnknown=false;
+  if(was){finish('Ended');runningCurve=null;releaseAwake()}
   if(waiting&&tick()-waiting>5000){waiting=0;runningCurve=null;errorMessage='Start unconfirmed. Check the device before retrying.'}
   if(phase===5||phase===6)canRecord=true
  }
@@ -193,7 +209,9 @@ async function start(g,c){
   check(Math.abs(number(await read(P.target))-c.points[0][1])<=.2&&duration(await read(P.length))===p.time,'Live profile does not match.');
   check(number(await read(P.heat),0,20)<=.1&&number(await read(P.extra),0,60)<=.1,'Clear previous overrides on the device.')
  }
- await requireIdle(g,i);check(!due()&&!document.hidden&&fresh()&&!storageError,'Wait for a fresh reading.');
+ const stamp=Date.now(),initial=number(await read(P.temp),0,450);
+ await requireIdle(g,i);check(!due()&&!document.hidden&&Date.now()-stamp<4500&&!storageError,'Wait for a fresh reading.');
+ snapshot.temp=initial;snapshot.seen=stamp;
  waiting=tick();stopUnknown=false;
  if(c)runningCurve={curve:structuredClone(c),slot:i,start:waiting,initial:snapshot.temp,position:0,previous:waiting,sent:-2000};
  render();try{await safeWrite(g,P.mode,bytes(7))}catch(e){if(g===link.epoch)errorMessage='Checking Start on the same connection.'}
@@ -280,19 +298,19 @@ async function lamp(g,colour,mode,minutes){
  }
 }
 let lastPublished=0;
-function syncNative(){
+function syncNative(force=false){
  if(!bridge)return;
- const now=Date.now();if(live()&&now-lastPublished<1250&&!stopUnknown)return;lastPublished=now;
+ const now=Date.now();if(!force&&live()&&now-lastPublished<1250&&!stopUnknown)return;lastPublished=now;
  sendNative('state',{peer:device,live:live(),session:run?.id||'',temp:snapshot.temp??-1,battery:snapshot.battery??-1,left:remaining()??-1,show:data.lock,units:data.f,curve:!!runningCurve,colour:palette()[5],due:due()}).catch(()=>{})
 }
-function backgrounded(){if(runningCurve||task==='Start')void stop();releaseAwake()}
+function backgrounded(){cancelHold();if(runningCurve||task==='Start')void stop();releaseAwake()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)backgrounded();else{schedule(20);if(hot())keepAwake()}});
 window.addEventListener('pagehide',backgrounded);
 window.peakEvent=(event,value)=>{
  if(event==='reply')link.receive(new Uint8Array(value));
  else if(event==='lost')link.close('Bluetooth connection lost.');
  else if(event==='background')backgrounded();
- else if(event==='active')schedule(20);
+ else if(event==='active'){schedule(20);if(hot())syncNative(true)}
  else if(event==='route'&&Number.isInteger(value)&&value>=0&&value<5)changeTab(value);
  else if(event==='control'){tab=0;render()}
  else if(event==='stop'&&run&&value===run.id&&live())void stop()

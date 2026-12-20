@@ -64,9 +64,9 @@ async function act(key){
  switch(op){
  case 'tab':changeTab(i);return;
  case 'close':closeSheet();return;
- case 'connect':await connect();return;
+ case 'connect':closeSheet();await connect();return;
  case 'cancelConnect':disconnecting=true;link.close();return;
- case 'disconnect':check(!hot()&&!task,'Wait for idle.');closeSheet();disconnecting=true;link.close();return;
+ case 'disconnect':check(canEdit(),'Wait for idle.');closeSheet();disconnecting=true;link.close();return;
  case 'start':case 'startCurve':await command('Start',g=>start(g,op==='start'?null:c));return;
  case 'stop':await stop();return;
  case 'boost':await command('Boosting',boost);return;
@@ -106,7 +106,13 @@ async function act(key){
   check(scope[0]===lastKey&&scope[1]===snapshot.slot&&link.ready&&!due());let p={...book.profiles[snapshot.slot],temp:c.points[0][1],time:Math.ceil(c.points.at(-1)[0])};
   closeSheet();await command('Preparing',g=>saveProfile(g,p));return
  }
- case 'sub':sub=i;render();main.scrollTop=0;return;
+ case 'sub':{
+  const direction=Math.sign(i-sub);sub=i;render();main.scrollTop=0;
+  if(direction&&data.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   for(const el of [...main.children].slice(1))el.animate([{transform:'translateX('+(direction*20)+'px)',opacity:0},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'})
+  }
+  return
+ }
  case 'range':range=i;render();return;
  case 'older':historySize+=20;render();return;
  case 'exportHistory':await exportFile('PuffcoPlus-history.json',enc.encode(JSON.stringify(book.runs)));return;
@@ -137,9 +143,9 @@ async function act(key){
  case 'theme':data.theme=Object.keys(themes)[i];persist();syncNative();return;
  case 'icons':sheet('App icon','<div class="swatches">'+looks.map((a,i)=>btn('icon:'+i,'<img src="images/app_icon_'+a+'.png" alt="">'+cap(a).replaceAll('_',' '),a===data.icon?'picked':'')).join('')+'</div>');return;
  case 'icon':await sendNative('icon',{index:i});data.icon=looks[i];persist();return;
- case 'toggle':data[arg]=!data[arg];persist();syncNative();return;
+ case 'toggle':data[arg]=!data[arg];persist();syncNative(true);return;
  case 'widgets':sheet('Quick access','<p>Hold your Home Screen and add Puffco+. Tap its shortcut to open Control. Add Puffco+ in Control Centre on iOS 18 or later. Live Activities require permission. Only a confirmed session shows Stop.</p>','Done');return;
- case 'device':sheet('Device information',line('Peak Pro',esc(device||'Disconnected'))+line('Battery',link.ready&&snapshot.battery!=null?snapshot.battery+'%':'—')+
+ case 'device':sheet('Device information',(lastKey?'<img class="deviceArt" src="images/peak_pro_'+book.finish+'.png" alt="">':'')+line('Peak Pro',esc(device||'Disconnected'))+line('Battery',link.ready&&snapshot.battery!=null?snapshot.battery+'%':'—')+
  (lastKey?'<label>Device finish<select id="finish">'+opt([...finishes,'white'].map(cap),[...finishes,'white'].indexOf(book.finish))+'</select></label>':'')+
  (link.ready?btn('lighting','Stealth and Lantern','block',!canEdit())+btn('disconnect','Disconnect','block',!canEdit()):btn('help','How to connect','block')),'Done');return;
  case 'lighting':sheet('Device lighting',btn('stealth',stealth==null?'Read Stealth state':stealth?'Turn Stealth off':'Turn Stealth on','block')+
@@ -212,7 +218,7 @@ document.addEventListener('pointermove',e=>{
 for(const name of ['pointerup','pointercancel'])document.addEventListener(name,()=>{cancelHold();if(drag){drag=null;refreshPoints()}});
 document.addEventListener('input',e=>{
  let b=e.target;
- if(b.id==='seek'){pause();position=+b.value;updateGraph()}
+ if(b.id==='seek'){let seek=+b.value;pause();position=seek;updateGraph()}
  if(b.dataset.t!=null||b.dataset.y!=null){
   const i=+(b.dataset.t??b.dataset.y);draft.points[i][b.dataset.y!=null?1:0]=+b.value;
   try{validateCurve(draft);$('#editPlot').innerHTML=plot([draft.points],draft.points.at(-1)[0],true,null,[],200,315)}catch{}
@@ -221,7 +227,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
  const b=e.target;
  if(b.id==='chooseCurve'){curveId=data.curves[+b.value].id;render()}
- if(b.id==='finish'){book.finish=[...finishes,'white'][+b.value];save();render()}
+ if(b.id==='finish'){book.finish=[...finishes,'white'][+b.value];save();render();$('.deviceArt').src='images/peak_pro_'+book.finish+'.png'}
 });
 modal.addEventListener('cancel',()=>{restoreDoc=null;savedBytes=null});
 matchMedia('(prefers-color-scheme: light)').addEventListener('change',style);

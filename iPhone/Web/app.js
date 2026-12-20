@@ -54,7 +54,7 @@ function action(curve){
 function batteryLabel(){return link.ready&&snapshot.battery!=null?'<span class="bat">'+svg('battery')+snapshot.battery+'%</span>':''}
 function header(){
  let icon=looks.includes(data.icon)?data.icon:'split',brand=link.ready?'images/icon_'+(['white',...finishes].includes(book.finish)?book.finish:'neutral')+'.png':'images/app_icon_'+icon+'.png';
- return '<div class="brand"><img alt="" src="'+brand+'"><strong>'+esc(device||'Puffco+')+'</strong></div><span id="battery">'+batteryLabel()+'</span>'+btn(link.ready?'device':connecting?'cancelConnect':'connect',link.ready?svg('menu'):connecting?'Cancel':'Connect',link.ready?'square':'',false,link.ready?'Device controls':'')
+ return '<div class="brand"><img alt="" src="'+brand+'"><strong>'+esc(device||'Puffco+')+'</strong></div><span id="battery">'+batteryLabel()+'</span>'+(!link.ready&&!connecting&&tab<3?btn('help','Pairing help'):btn(link.ready?'device':connecting?'cancelConnect':'connect',link.ready?svg('menu'):connecting?'Cancel':'Connect',link.ready?'square':'',false,link.ready?'Device controls':''))
 }
 function favourites(){
  return '<div class="group tiles">'+data.favs.map(s=>{
@@ -64,7 +64,7 @@ function favourites(){
 }
 function control(){
  const p=book.profiles[snapshot.slot],partDue=link.ready&&due()&&!hot();
- return '<div class="control"><div><div class="dial"><div class="halo"></div><strong id="readout">—</strong></div><div class="count" id="counter"></div></div>'+
+ return '<div class="control"><div><div class="dial"><div class="halo"></div>'+(link.ready?'<strong id="readout">—</strong>':'<img class="standby" src="images/peak_pro_'+(lastKey?book.finish:'onyx')+'.png" alt="Peak Pro">')+'</div><div class="count" id="counter"></div></div>'+
  (data.details&&p?'<div class="meters"><div><small>Target</small><strong>'+degree(p.temp)+'</strong></div><div><small>Duration</small><strong>'+p.time+'s</strong></div></div>':'')+
  (partDue?tip('Cleaning due',esc(part().name)+' has reached its '+part().limit+' session limit. Clean it before the next start.'):!link.ready?'<div class="centre"><h1>'+(connecting?'Choose your Peak Pro':'Connect your Peak Pro')+'</h1><p>'+(bridge?'Turn on Bluetooth and put the device in pairing mode.':navigator.bluetooth?'Keep Bluefy open during a session. Close other Puffco connections first.':'On iPhone, open this link in Bluefy and allow Bluetooth. Safari can’t connect to your device here.')+'</p></div>':favourites())+
  '<div>'+action(false)+(snapshot.phase===8&&live()&&!runningCurve&&run?btn('boost','Boost · '+(data.f?'+10°F':'+5.6°C')+'  ·  +15s','block',busy()||stopWanted||!fresh()||stopUnknown):'')+'</div></div>'
@@ -103,7 +103,7 @@ function curveGraph(c){
 }
 function profiles(){
  let h='<div class="spread"><h1>Profiles</h1>'+btn('refresh','Refresh','',!link.ready||!canEdit())+'</div>';
- if(!book.profiles.length)return h+tip('Four device profiles','Connect to read your saved names, temperatures and durations.')+btn('connect','Connect','block primary',connecting||link.ready);
+ if(!book.profiles.length)return h+tip('Four device profiles',link.ready?'Refresh to read your saved profiles.':'Connect to read your saved names, temperatures and durations.')+(link.ready&&!hot()?'':action(false));
  return h+(!link.ready?'<p>Last saved profiles</p>':'')+'<div class="grid">'+book.profiles.map(p=>btn('slot:'+p.slot,esc(p.name)+'<small>'+degree(p.temp)+'</small><small>'+p.time+' seconds</small>',link.ready&&snapshot.slot===p.slot?'picked':'',!canEdit()||!link.ready)).join('')+'</div>'+
  book.profiles.map(p=>'<div class="line"><span class="grow">'+esc(p.name)+'</span>'+btn('fav:'+p.slot,data.favs.includes(String(p.slot))?'★':'☆','square',false,'Toggle favourite '+p.name)+btn('edit:'+p.slot,svg('edit'),'square',!link.ready||!canEdit(),'Edit '+p.name)+'</div>').join('')+action(false)
 }
@@ -162,7 +162,7 @@ function settings(){
  (bridge?row('lock','Live Activity on Lock Screen')+item('widgets','Widgets and Control Center'):'')+item('backups','Backups & restore')+
  '<h2>About</h2>'+item('help','Connection help & privacy')+'<p>Puffco+ · 0.23.0 · '+(bridge?'iPhone':'Browser')+'<br>Independent companion for Peak Pro.</p>'
 }
-function signature(){return [link.ready,snapshot.phase,snapshot.slot,!!runningCurve,!!waiting,!!stopWanted,stopUnknown,due(),!!busy(),!!errorMessage,!!run,!!fresh()].join('|')}
+function signature(){return [link.ready,snapshot.phase,snapshot.slot,!!runningCurve,!!waiting,!!stopWanted,stopUnknown,due(),!!busy(),errorMessage,!!run,!!fresh()].join('|')}
 function render(){
  style();renderKey=signature();let scroll=main.scrollTop;
  $('header').innerHTML=header();$('aside').hidden=!(errorMessage||storageError);$('aside').textContent=storageError?'Local storage unavailable. Restore a valid backup before use.':errorMessage;

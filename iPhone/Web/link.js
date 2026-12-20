@@ -28,7 +28,7 @@ function allowed(path,b){
  return number(b,100,350)>0;
 }
 function validateCurve(c){
- check(c&&typeof c.id==='string'&&c.id.length<=80&&typeof c.name==='string'&&c.name.trim()&&c.name.length<=40&&typeof c.hold==='boolean','Name the curve.');
+ check(c&&typeof c.id==='string'&&/^(builtin-[a-z-]+|[0-9a-f]{32})$/.test(c.id)&&typeof c.name==='string'&&c.name.trim()&&c.name.length<=40&&typeof c.hold==='boolean','Name the curve.');
  check(Array.isArray(c.points)&&c.points.length>=2&&c.points.length<=10&&c.points[0][0]===0&&c.points.at(-1)[0]>=15,'Use 2–10 points over 15–120 seconds.');
  let last=-1; for(const [t,y] of c.points){check(Number.isFinite(t)&&t>=last+.0009999&&t<=120&&Number.isFinite(y)&&y>=204.5&&y<=310,'Check point order and temperature.');last=t}
 }
@@ -50,7 +50,7 @@ class DeviceLink {
   const g=++this.epoch, uuids=catalog.uuids;
   try{
    if(bridge){
-    let info=await sendNative('connect');this.peer={id:info.id,name:info.name}
+    let info=await sendNative('connect');check(g===this.epoch,'Connection cancelled.');this.peer={id:info.id,name:info.name}
    }else{
     check(navigator.bluetooth?.requestDevice,'Open this address in Bluefy on iPhone. This browser has no Web Bluetooth.');
     const device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[uuids.SERVICE]});

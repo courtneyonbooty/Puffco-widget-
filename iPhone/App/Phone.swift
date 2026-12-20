@@ -84,12 +84,52 @@ final class PhoneHost:NSObject, ObservableObject, WKScriptMessageHandlerWithRepl
     }
     func webView(_ webView:WKWebView,decidePolicyFor action:WKNavigationAction,decisionHandler:@escaping(WKNavigationActionPolicy)->Void){
         guard let url=action.request.url,url.isFileURL,url.lastPathComponent=="index.html",
-              url.deletingLastPathComponent().standardizedFileURL==Bundle.main.bundleURL.appendingPathComponent("Web",isDirectory:true).standardizedFileURL else{
+              url.deletingLastPathComponent().resolvingSymlinksInPath().path==Bundle.main.bundleURL.appendingPathComponent("Web",isDirectory:true).resolvingSymlinksInPath().path else{
             decisionHandler(.cancel);return
         }
         decisionHandler(.allow)
     }
-    func webView(_ webView:WKWebView,didFinish navigation:WKNavigation!){loaded=true;if let nextRoute{route(nextRoute)}}
+    func webView(_ webView:WKWebView,didFinish navigation:WKNavigation!){
+        loaded=true
+        if let nextRoute{route(nextRoute)}
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--interface-test") {
+            let script = #"""
+            const assert=(x,n)=>{if(!x)throw new Error(n)};
+            const button=key=>document.querySelector('[data-do="'+key+'"]');
+            const tap=key=>{const b=button(key);assert(b&&!b.disabled,key);b.click()};
+            assert(window.webkit.messageHandlers.peak && crypto.subtle,"Missing bridge or crypto");
+            assert(document.querySelectorAll("nav button").length===5,"Navigation");
+            assert(button("connect")&&!button("start"),"Disconnected guard");
+            tap("tab:1");tap("editCurve");tap("pointAdd");
+            assert(document.querySelectorAll("[data-y]").length===7,"Edit points");tap("close");
+            tap("tab:2");assert(button("refresh").disabled,"Profiles");
+            tap("tab:3");tap("sub:1");tap("sub:2");tap("sub:0");
+            tap("tab:4");tap("themes");
+            const count=document.querySelectorAll('[data-do^="theme:"]').length;
+            assert(count>=20,"Palettes");tap("close");
+            tap("icons");assert(document.querySelectorAll('[data-do^="icon:"]').length===6,"Icons");tap("close");
+            tap("backups");
+            for(let i=0;i<20&&!button("setupAuto");i++)await new Promise(f=>setTimeout(f,100));
+            assert(button("setupAuto"),"Native schedule info");tap("close");
+            tap("tab:0");
+            assert(![...document.images].some(i=>i.complete&&!i.naturalWidth),"Image missing");
+            assert(document.body.scrollWidth<=window.innerWidth+2,"Horizontal overflow");
+            return "PASS five tabs, curve editing, disconnected controls, "+count+" themes, six icons, Web Crypto and native bridge";
+            """#
+            webView.callAsyncJavaScript(script,arguments:[:],in:nil,in:.page){ result in
+                let report:String
+                switch result {
+                case .success(let value): report=String(describing:value)
+                case .failure(let error): report="FAIL "+String(describing:error as NSError)+" "+(error as NSError).userInfo.description
+                }
+                let folder=FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0]
+                try? (report+"\n").write(to:folder.appendingPathComponent("Interface.txt"),atomically:true,encoding:.utf8)
+            }
+        }
+        #endif
+    }
+
     func webViewWebContentProcessDidTerminate(_ v:WKWebView){
         loaded=false;bluetooth.reset("Interface interrupted.");endLive()
         UIApplication.shared.isIdleTimerDisabled=false
