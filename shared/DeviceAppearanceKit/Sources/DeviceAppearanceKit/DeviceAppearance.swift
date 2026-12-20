@@ -72,7 +72,15 @@ public struct DevicePreviewAppearanceState {
 /// Pure port of the Android effect timelines; no CoreBluetooth dependency or commands.
 public enum DeviceLightTimeline {
     private static func mix(_ a: Int, _ b: Int, _ f: Double) -> Int {
-        let f = min(1, max(0, f)); return [16,8,0].reduce(0) { $0 | (Int((Double((a >> $1) & 255) * (1-f) + Double((b >> $1) & 255) * f).rounded()) << $1) }
+        let fraction = min(1.0, max(0.0, f))
+        var rgb = 0
+        for shift in [16, 8, 0] {
+            let first = Double((a >> shift) & 255)
+            let last = Double((b >> shift) & 255)
+            let channel = (first * (1 - fraction) + last * fraction).rounded()
+            rgb |= Int(channel) << shift
+        }
+        return rgb
     }
     private static func hue(_ value: Double) -> Int {
         let h = (value.truncatingRemainder(dividingBy: 1) + 1).truncatingRemainder(dividingBy: 1) * 6

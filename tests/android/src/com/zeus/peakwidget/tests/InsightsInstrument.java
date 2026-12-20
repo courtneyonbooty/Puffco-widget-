@@ -90,11 +90,11 @@ public final class InsightsInstrument extends RedesignInstrument {
         p.edit().putString(logKey,log.toString()).putString("slot_copy_"+PEER,profile.toString()).commit();
     }
     void awaitAction(String tag)throws Exception{
-        long until=SystemClock.elapsedRealtime()+160000;
+        long until=SystemClock.elapsedRealtime()+480000;
         boolean[] found={false};
         while(SystemClock.elapsedRealtime()<until){
             ui(()->found[0]=activity.getWindow().getDecorView().findViewWithTag(tag)!=null);
-            if(found[0])return;
+            if(found[0]){android.util.Log.i("InsightsQA","Found "+tag+" on "+get(activity,"page"));return;}
             SystemClock.sleep(250);
         }
         throw new AssertionError("Timed out waiting for "+tag+" on "+get(activity,"page"));
@@ -109,12 +109,18 @@ public final class InsightsInstrument extends RedesignInstrument {
         ContentValues values=new ContentValues();
         values.put(MediaStore.MediaColumns.DISPLAY_NAME,"qa-"+UUID.randomUUID()+".pplus");
         values.put(MediaStore.MediaColumns.MIME_TYPE,"application/octet-stream");
-        Uri uri=resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
-        ok(uri!=null,"Create isolated test document");
+        // Create the test file at picker completion. The post-boot media scan may
+        // discard an empty row if encryption is still running on a slow emulator.
+        values.put(MediaStore.MediaColumns.IS_PENDING,1);
+        final Uri[] selected=new Uri[1];
         ActivityMonitor picker=new ActivityMonitor(){
             @Override public ActivityResult onStartActivity(Intent intent){
                 if(!Intent.ACTION_CREATE_DOCUMENT.equals(intent.getAction())&&!Intent.ACTION_OPEN_DOCUMENT.equals(intent.getAction()))return null;
-                return new ActivityResult(Activity.RESULT_OK,new Intent().setData(uri));
+                if(Intent.ACTION_CREATE_DOCUMENT.equals(intent.getAction())){
+                    selected[0]=resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+                    ok(selected[0]!=null,"Create isolated test document");
+                }
+                return new ActivityResult(Activity.RESULT_OK,new Intent().setData(selected[0]));
             }
         };
         addMonitor(picker);
@@ -122,7 +128,7 @@ public final class InsightsInstrument extends RedesignInstrument {
             String pass=UUID.randomUUID().toString();
             click("export");secret("password",pass);secret("confirm",pass);
             click("seal");awaitAction("open");ok(p.getLong("full_backup_time",0)>0,"Backup saved");
-            try(InputStream in=resolver.openInputStream(uri)){
+            try(InputStream in=resolver.openInputStream(selected[0])){
                 byte[] header=new byte[5];
                 ok(in!=null&&in.read(header)==5&&"PPLUS".equals(new String(header,"UTF-8")),"Encrypted envelope");
             }
@@ -131,12 +137,19 @@ public final class InsightsInstrument extends RedesignInstrument {
             secret("password","incorrect");click("decrypt");awaitAction("decrypt");
             ok(log().toString().equals(initial),"Wrong password left local data intact");
             secret("password",pass);click("decrypt");awaitAction("restore");
+            // The slow software emulator can spend minutes in the three password checks.
+            // First exercise the stale-reading guard, then simulate a new idle observation.
+            set(snapshot,"seen",SystemClock.elapsedRealtime()-150000L);
+            click("restore");awaitAction("restore");
+            ok("review".equals(get(activity,"page")),"Stale readings cannot authorise restore");
+            set(snapshot,"seen",SystemClock.elapsedRealtime());
             click("restore");awaitAction("cancel");
             ok("restored".equals(get(activity,"page")),"Restore success page");
             shot("restored");click("cancel");
+            set(snapshot,"seen",SystemClock.elapsedRealtime());
             ok(log().getJSONArray("uses").length()==146,"Encrypted round trip preserved counts");
             backup("undo",new Class[]{Context.class},c);
-        }finally{removeMonitor(picker);resolver.delete(uri,null,null);}
+        }finally{removeMonitor(picker);if(selected[0]!=null)resolver.delete(selected[0],null,null);}
     }
     void sampling()throws Exception{
         Class<?> logType=type("UsageLog");

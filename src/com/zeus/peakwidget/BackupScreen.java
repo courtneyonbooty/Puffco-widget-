@@ -29,10 +29,121 @@ final class BackupScreen {
     private String fileName="",slotKey;
     private JSONObject currentCopy;
     private boolean saved;
+    private static final int FOLDER=314;
+    private void folderRow(){
+        String label=AutoBackup.prefs(a).getString("label","Choose");
+        TextView value=a.single(label,14,a.p.secondary,false);value.setMaxWidth(a.dp(160));
+        LinearLayout row=a.row();a.grow(row,a.txt("Folder",15,a.p.ink,false));row.addView(value);row.addView(a.chevron(),a.lp(18,18));
+        a.add(row,0,52);a.mark(row,"autoFolder");
+    }
+    private void schedulePage(String page)throws Exception{
+        boolean enabled=AutoBackup.enabled(a),access=AutoBackup.permission(a);
+        SharedPreferences settings=AutoBackup.prefs(a);
+        JSONArray records=AutoBackup.history(a);
+        if(page.equals("autoCopies")){
+            a.head("Backup history");
+            a.stamp(records.length()+" of 5 copies",settings.getString("label","No folder selected"),0);
+            if(records.length()==0)a.note("No automatic backups have been verified here yet.",16);
+            for(int i=0;i<records.length();i++){
+                JSONObject item=records.getJSONObject(i);
+                a.item(a.when(item.getLong("time")),(i==0?"Latest verified":"Verified")+" · Encrypted file","copy:"+i,false);
+                a.line(0);
+            }
+            a.note("Only automatic copies made by this installation in this folder are rotated.",16);return;
+        }
+        if(page.equals("autoSetup")){
+            a.head(enabled?"Change password":"Set up backups");
+            a.note("You’ll need the same password to restore these files on another phone. Puffco+ can’t reset it.",15);
+            if(enabled)a.note("Older files still need their original password.",10);
+            if(!access){
+                a.labelValue("Frequency",AutoBackup.interval(a),52,"autoRate");a.line(0);
+                a.note("Choose a folder for the encrypted files, then set a recovery password.",16);
+                a.action("Choose folder",true,"autoFolder",15);
+            }else{
+                a.labelValue("Frequency",AutoBackup.interval(a),52,null);a.line(0);
+                a.labelValue("Folder",settings.getString("label","Selected"),52,null);a.line(0);
+                a.section("Recovery password",18);
+                password=secret("Password");confirm=secret("Confirm password");
+                a.note("Use at least 8 characters. Android Keystore protects the saved password on this phone.",12);
+                a.action(enabled?"Save password":"Enable backups",true,"autoSave",15);
+            }
+            a.action("Cancel",false,"back",8);
+            return;
+        }
+        a.head("Automatic backups");
+        String error=settings.getString("error","");
+        boolean missing=!access&&!AutoBackup.tree(a).isEmpty();
+        a.stamp(missing?"Folder unavailable":records.length()==0?"No automatic copies yet":"Last backup",
+            missing?"Choose a folder to resume":records.length()==0?"Use a folder and recovery password":a.when(records.getJSONObject(0).getLong("time"))+" · Encrypted file",records.length()>0&&!missing?1:0);
+        if(!error.isEmpty())a.note(error,12);
+        LinearLayout row=a.row(),labels=a.col();
+        labels.addView(a.txt("Back up automatically",16,a.p.ink,true));
+        a.add(labels,a.secondary(enabled?(missing?"Paused":AutoBackup.interval(a)+" · When idle"):"Off"),3,-2);
+        a.grow(row,labels);
+        Switch toggle=Ui.switchControl(a);toggle.setChecked(enabled);toggle.setClickable(false);toggle.setFocusable(false);
+        toggle.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(toggle,a.lp(-2,48));a.add(row,12,62);a.mark(row,"autoToggle");
+        row.setContentDescription("Automatic backups, "+(enabled?"on":"off"));
+        a.section("Schedule",12);
+        a.labelValue("Frequency",AutoBackup.interval(a),51,"autoRate");a.line(0);
+        folderRow();a.line(0);
+        a.labelValue("Recovery password",enabled?"Set":"Set up",51,"autoSetup");
+        a.section("Saved copies",16);
+        a.labelValue("Backup history",records.length()+" of 5",51,"autoCopies");a.line(0);
+        a.jumpRow("What’s included?","autoContents",51);
+        a.note("Keep the last five verified backups. Manual copies stay untouched.",12);
+        a.action(!enabled?"Set up backups":missing?"Choose folder":"Back up now",true,!enabled?"autoSetup":missing?"autoFolder":"autoNow",15);
+    }
+    private void automatic(String id)throws Exception{
+        if(id.startsWith("copy:")){
+            JSONObject item=AutoBackup.history(a).getJSONObject(Integer.parseInt(id.substring(5)));
+            new AppDialog.Builder(a).setTitle("Backup details").setMessage(item.getString("name")+"\n"+a.when(item.getLong("time"))+
+                "\nVerified after saving · "+Math.max(1,item.getLong("size")/1024)+" KB\n\nTo restore, use Restore from file and enter the original recovery password.")
+                .setPositiveButton("Done",null).show();return;
+        }
+        switch(id){
+            case "auto":case "autoSetup":case "autoCopies":a.go(id);break;
+            case "autoToggle":
+                if(!AutoBackup.enabled(a)){a.go("autoSetup");break;}
+                new AppDialog.Builder(a).setTitle("Turn off automatic backups?")
+                    .setMessage("The schedule and saved password will be removed. Existing files stay in your folder.")
+                    .setNegativeButton("Cancel",null).setPositiveButton("Turn off",(dialog,which)->
+                        async("Stopping backups…",()->AutoBackup.disable(a),a::render)).show();break;
+            case "autoRate":
+                new AppDialog.Builder(a).setTitle("Backup frequency").setSingleChoiceItems(new String[]{"Daily","Weekly"},AutoBackup.days(a)==7?1:0,(d,i)->{
+                    d.dismiss();async("Updating schedule…",()->AutoBackup.frequency(a,i==0?1:7),a::render);
+                }).setNegativeButton("Cancel",null).show();break;
+            case "autoFolder":
+                a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION|Intent.FLAG_GRANT_READ_URI_PERMISSION|
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PREFIX_URI_PERMISSION),FOLDER);break;
+            case "autoSave":{
+                if(password.length()<8){password.setError("Use at least 8 characters.");password.requestFocus();break;}
+                if(!TextUtils.equals(password.getText(),confirm.getText())){confirm.setError("Passwords don’t match.");confirm.requestFocus();break;}
+                char[] pass=chars(password);password.setText("");confirm.setText("");
+                async("Protecting your password…",()->AutoBackup.enable(a,pass),()->{a.onBackPressed();a.toast("Automatic backups enabled");});
+                break;
+            }
+            case "autoContents":
+                new AppDialog.Builder(a).setTitle("What’s included?").setMessage(
+                    "Settings and appearance\nCurves and favourites\nHistory, saved replays, battery and chamber records\nComplete device profile copies\n\nPairing, passwords, folder access and live commands stay out of the file. Android may defer a run until the device is idle.")
+                    .setPositiveButton("Done",null).show();break;
+            case "autoNow":
+                if(!PeakService.canManage(a)){a.toast("Finish the session or disconnect first.");break;}
+                async("Creating and verifying backup…",()->{
+                    try{AutoBackup.run(a,new java.util.concurrent.atomic.AtomicBoolean());}
+                    catch(AutoBackup.Deferred wait){throw new IllegalStateException("Backup deferred. Wait for the device to be idle.");}
+                },()->{a.render();a.toast("Automatic copy verified");});break;
+        }
+    }
+
     BackupScreen(InsightsActivity activity){a=activity;}
-    boolean handles(String page){return Arrays.asList("backups","slots","export","unlock","review","restored").contains(page);}
+    boolean handles(String page){return Arrays.asList("backups","auto","autoCopies","autoSetup","slots","export","unlock","review","restored").contains(page);}
     void recoverPending(Object retained){if(retained instanceof byte[])pending=(byte[])retained;}
-    void clearDraft(){file=null;incoming=null;pending=null;password=confirm=null;Arrays.fill(chosen,true);}
+    void clearDraft(){
+        if(password!=null)password.getText().clear();
+        if(confirm!=null)confirm.getText().clear();
+        file=null;incoming=null;pending=null;password=confirm=null;Arrays.fill(chosen,true);}
     private JSONObject profiles()throws JSONException{
         JSONObject profiles=new JSONObject();
         for(Map.Entry<String,?> e:a.prefs.getAll().entrySet())if(BackupData.slotKey(e.getKey()))profiles.put(e.getKey(),new JSONObject(e.getValue().toString()));
@@ -41,6 +152,7 @@ final class BackupScreen {
     void draw(String page)throws Exception{
         switch(page){
             case "backups":home();break;
+            case "auto":case "autoCopies":case "autoSetup":schedulePage(page);break;
             case "slots":deviceProfiles();break;
             case "export":form(true);break;
             case "unlock":form(false);break;
@@ -52,7 +164,8 @@ final class BackupScreen {
         a.head("Backups & restore");
         long last=a.prefs.getLong("full_backup_time",0);
         a.stamp(saved?"Backup saved":"Last backup",last>0?a.when(last)+"  ·  Encrypted file":"No full backup yet",saved?1:0);
-        a.section("Full backup",21);
+        a.labelValue("Automatic backups",AutoBackup.enabled(a)?AutoBackup.permission(a)?AutoBackup.interval(a):"Paused":"Off",54,"auto");a.line(0);
+        a.section("Full backup",15);
         a.item(BackupData.CATEGORIES[0],"Theme, icon, units and widget settings",null,false);a.line(0);
         int curves=CurveProgramStore.custom(a).size(),favs=FavouriteItems.list(a).size();
         a.item(BackupData.CATEGORIES[1],curves+" custom curve"+(curves==1?"":"s")+" and "+favs+" favourite"+(favs==1?"":"s"),null,false);a.line(0);
@@ -205,6 +318,7 @@ final class BackupScreen {
         char[] out=new char[view.length()];view.getText().getChars(0,out.length,out,0);return out;
     }
     void click(String id)throws Exception{
+        if(id.startsWith("auto")||id.startsWith("copy:")){automatic(id);return;}
         if(id.startsWith("select")){int i=Integer.parseInt(id.substring(6));chosen[i]=!chosen[i];a.render();return;}
         switch(id){
             case "legacy":a.startActivity(new Intent(a,CurvesActivity.class).putExtra("page","backups"));break;
@@ -250,6 +364,11 @@ final class BackupScreen {
         if(result!=Activity.RESULT_OK||data==null||data.getData()==null){pending=null;a.render();return;}
         Uri uri=data.getData();
         if(!"content".equals(uri.getScheme())){a.toast("Choose an Android document provider.");a.render();return;}
+        if(request==FOLDER){
+            async("Checking folder…",()->AutoBackup.folder(a,uri,data.getFlags()),()->{
+                if(a.page.equals("backups"))a.go("auto");else a.render();
+            });return;
+        }
         if(request==CREATE){
             byte[] bytes=pending;pending=null;
             if(bytes==null){a.render();a.toast("Create the backup again.");return;}

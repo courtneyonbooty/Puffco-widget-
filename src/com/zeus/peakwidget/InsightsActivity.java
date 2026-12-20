@@ -21,6 +21,8 @@ public final class InsightsActivity extends Activity {
     int accent;
     LinearLayout root, body, nav;
     ScrollView scroll;
+    final ReplayPanel replay=new ReplayPanel(this);
+    private final ChamberPanel rotation=new ChamberPanel(this);
     private final SessionsPanel sessions=new SessionsPanel(this);
     private LinearLayout sections;
     private AnalyticsPager pager;
@@ -153,12 +155,23 @@ public final class InsightsActivity extends Activity {
         if(circle)icon.setBackground(Ui.shape(this,p.surface,28,p.line));
         return icon;
     }
+    String chamberLabel(UsageLog.Chamber c,String finish){
+        String label=log.label(c);
+        if("neutral".equals(finish))return label;
+        String colour=titleOf(finish);
+        if(label.equalsIgnoreCase(colour)){
+            if(c!=part)return label;
+            String type=log.type==2?"3DXL":log.type==3?"3D":log.type==1?"Classic":"";
+            return type.isEmpty()?label:type+" · "+label;
+        }
+        return label+" · "+colour;
+    }
     void chamberHeader(){
         LinearLayout r=row(),l=col();
         View art=illustration(finish,true,true);
         r.addView(art,lp(56,56));if(!key.isEmpty())mark(art,"pickicon");
         art.setContentDescription("Choose chamber icon");
-        String label=log.label(part)+(finish.equals("neutral")?"":" · "+titleOf(finish));
+        String label=chamberLabel(part,finish);
         l.addView(single(label,18,p.ink,true));
         add(l,single(deviceTitle(),14,p.secondary,false),4,-2);
         inset(l,12,0,0,0);grow(r,l);
@@ -236,19 +249,19 @@ public final class InsightsActivity extends Activity {
     private final BackupScreen backups=new BackupScreen(this);
     private Store.Snapshot state;
     SharedPreferences prefs;
-    private String page,key="",address="",choice,draftFinish;
+    String page,key="",address="",choice,draftFinish;
     private String undo="",undoId="",recordId,signature="";
     private long fitted,undoTime;
     private String newName;
     private int period,draftPeriod,level;
-    private UsageLog log;
-    private UsageLog.Chamber part;
+    UsageLog log;
+    UsageLog.Chamber part;
     private boolean settings;
     private final Runnable refresh=new Runnable(){
         public void run(){
             if(page.equals("sessions")){
                 if(!pager.sliding())sessions.refresh();
-            }else if(!backups.busy&&(pager==null||!pager.sliding())&&Arrays.asList("battery","week","chamber","info","slots","history","charging").contains(page)){
+            }else if(!backups.busy&&(pager==null||!pager.sliding())&&Arrays.asList("battery","week","chamber","info","slots","history","charging","rotation","partDetails").contains(page)){
                 Store.Snapshot live=PeakService.snapshot(InsightsActivity.this);
                 if(!signature.equals(signature(live))){
                     int offset=scroll.getScrollY();render();if(displayed<0)restoreScroll(offset);
@@ -297,14 +310,14 @@ public final class InsightsActivity extends Activity {
         if(!settings){
             if(displayed>=0&&scroll.isLaidOut())positions[displayed]=scroll.getScrollY();
             b.putIntArray("positions",positions);
-            b.putString("section",displayed>=0?page:page.equals("charging")?(weekly?"week":"battery"):"chamber");
+            b.putString("section",displayed>=0?page:page.equals("replay")?"sessions":page.equals("charging")?(weekly?"week":"battery"):"chamber");
             b.putBoolean("weekly",weekly);b.putInt("days",sessions.days);b.putString("export",sessions.exported);
         }
         b.putString("undo",undo);b.putString("undoId",undoId);b.putLong("undoTime",undoTime);
     }
     @Override public Object onRetainNonConfigurationInstance(){return backups.pending;}
     @Override protected void onResume(){super.onResume();timer.post(refresh);}
-    @Override protected void onPause(){timer.removeCallbacks(refresh);if(pager!=null)pager.settle();super.onPause();}
+    @Override protected void onPause(){replay.pause();timer.removeCallbacks(refresh);if(pager!=null)pager.settle();super.onPause();}
     @Override protected void onActivityResult(int req,int code,Intent data){super.onActivityResult(req,code,data);if(req==1)sessions.onActivityResult(req,code,data);else backups.result(req,code,data);}
     @Override public void finish(){
         super.finish();
@@ -314,7 +327,7 @@ public final class InsightsActivity extends Activity {
         if(backups.busy){toast("Please wait for the operation to finish");return;}
         if(stack.isEmpty()){if(fromMain&&displayed>0)go("sessions");else finish();return;}
         String next=stack.pop();
-        if(next.equals("backups"))backups.clearDraft();
+        if(next.equals("backups")||page.equals("autoSetup"))backups.clearDraft();
         page=next;render();
     }
     void go(String next){
@@ -334,6 +347,7 @@ public final class InsightsActivity extends Activity {
         if(displayed>=0&&scroll.isLaidOut())positions[displayed]=scroll.getScrollY();
         if(index==1)weekly=page.equals("week");
         if(index!=0)sessions.release();
+        if(!page.equals("replay"))replay.pause();
         boolean install=root==null||settings;
         if(install){
             root=col();root.setBackgroundColor(p.bg);
@@ -353,12 +367,13 @@ public final class InsightsActivity extends Activity {
         try{
             if(backups.busy){head("Backups & restore");note(backups.progress,24);add(new ProgressBar(this),20,48);}
             else if(index==0)sessions.build(body);
+            else if(page.equals("replay"))replay.draw();
             else if(backups.handles(page))backups.draw(page);
             else{
                 log=InsightStore.load(this,key);part=log.current();
                 housing=prefs.getString("device_appearance_"+key,"neutral");
                 if(!DeviceAppearancePolicy.valid(housing))housing="neutral";
-                choice=prefs.getString(InsightStore.ICON+key,"match");
+                choice=part.finish.isEmpty()?prefs.getString(InsightStore.ICON+key,"match"):part.finish;
                 finish=choice.equals("match")?housing:choice;
                 if(!Arrays.asList("plasma","onyx","glacier").contains(finish))finish="neutral";
                 switch(page){
@@ -366,6 +381,7 @@ public final class InsightsActivity extends Activity {
                     case "charging":charging();break;
                     case "chamber":chamber();break;
                     case "history":history();break;
+                    case "rotation":case "partDetails":case "partEditor":rotation.draw();break;
                     case "confirmclean":confirmClean();break;
                     case "replace":replace();break;
                     case "reminder":reminder();break;
@@ -402,8 +418,8 @@ public final class InsightsActivity extends Activity {
         return d.equals(today)?"Today":d.equals(today.minusDays(1))?"Yesterday":date(ms,d.getYear()==today.getYear()?"d MMM":"d MMM yyyy");
     }
     String when(long t){return day(t)+", "+date(t,"HH:mm");}
-    private String deviceTitle(){return state.connected?DeviceLabel.readable(state.device):key.isEmpty()?"No device connected":"Saved device · Offline";}
-    private void mark(View v,String action){
+    String deviceTitle(){return state.connected?DeviceLabel.readable(state.device):key.isEmpty()?"No device connected":"Saved device · Offline";}
+    void mark(View v,String action){
         if(action==null||action.isEmpty())return;
         v.setTag(action);v.setFocusable(true);
         if(!(v instanceof Button)){
@@ -422,19 +438,25 @@ public final class InsightsActivity extends Activity {
         if(key.isEmpty()||!key.equals(InsightStore.key(InsightStore.address(this,live)))||settings&&!live.connected)
             throw new IllegalStateException("Connect this device and try again.");
     }
-    private void change(InsightStore.Change edit){
+    void change(InsightStore.Change edit){
         requireSameDevice();
+        if(!PeakService.canManage(this))throw new IllegalStateException("Wait for the device to be idle before editing a chamber.");
         InsightStore.edit(this,key,l->{
             if(!l.current().id.equals(part.id))throw new IllegalStateException("Chamber changed. Open it again.");
             edit.apply(l);l.current().modified=System.currentTimeMillis();
         });
         ChamberCare.changed(this,key);
     }
+    void selectedPart(){
+        undo="";stack.clear();stack.push("chamber");page="rotation";render();
+    }
     private void click(String id)throws Exception{
         if(backups.busy)return;
         if(id.startsWith("tab")){openTab(Integer.parseInt(id.substring(3)));return;}
         if(id.equals("back")){onBackPressed();return;}
         if(backups.handles(page)){backups.click(id);return;}
+        if(id.startsWith("replay:")){replay.click(id.substring(7));return;}
+        if(id.startsWith("part:")){rotation.click(id.substring(5));return;}
         if(id.startsWith("pick")){
             requireSameDevice();
             if(id.equals("pickicon")||id.equals("pickbase")){
@@ -452,6 +474,7 @@ public final class InsightsActivity extends Activity {
             case "allmetrics":new AppDialog.Builder(this).setTitle("Hardware metrics").setMessage(state.metrics).setNegativeButton("Close",null).show();break;
             case "savepick":
                 requireSameDevice();if(!key.equals(recordId))throw new IllegalStateException("Device changed. Open the picker again.");
+                if(page.equals("pickicon"))change(l->l.current().finish=draftFinish);
                 prefs.edit().putString((page.equals("pickicon")?InsightStore.ICON:"device_appearance_")+key,draftFinish).apply();
                 PeakWidget.updateAll(this);onBackPressed();break;
             case "refresh":
@@ -465,13 +488,18 @@ public final class InsightsActivity extends Activity {
                 change(l->{
                     if(!l.current().id.equals(undoId))throw new IllegalStateException("This record has changed.");
                     if(undo.equals("clean")&&!l.current().cleans.isEmpty()&&l.current().since()==undoTime)l.current().undo();
-                    else if(undo.equals("replace")&&l.chambers.size()>1&&l.current().cleans.isEmpty()){l.removed.add(l.current().id);l.chambers.remove(l.chambers.size()-1);}
+                    else if(undo.equals("replace")&&l.chambers.size()>1&&l.current().cleans.isEmpty()&&l.current().refits.isEmpty()&&l.lifetime(l.current())==0){
+                        l.removed.add(l.current().id);l.chambers.remove(l.current());
+                    }
                     else throw new IllegalStateException("This record has changed.");
                 });undo="";render();break;
             case "reminder":requireSameDevice();if(!page.equals("replace"))recordId=key;draftPeriod=page.equals("replace")?period:part.interval;go(id);break;
             case "apply":
                 requireSameDevice();if(!key.equals(recordId))throw new IllegalStateException("Device changed.");
-                if("replace".equals(stack.peek()))period=draftPeriod;else change(l->l.current().interval=draftPeriod);
+                if("replace".equals(stack.peek()))period=draftPeriod;else change(l->{
+                    if(l.cleaningDue()&&draftPeriod!=l.current().interval)throw new IllegalStateException("Clean this chamber before changing its interval.");
+                    l.current().interval=draftPeriod;
+                });
                 onBackPressed();break;
             case "replace":
                 requireSameDevice();recordId=key;period=part.interval;newName=log.label(part);fitted=0;go(id);break;
@@ -483,7 +511,10 @@ public final class InsightsActivity extends Activity {
                 UsageLog.Chamber next=new UsageLog.Chamber();next.name=newName.trim();next.interval=period;
                 next.fitted=fitted==0?System.currentTimeMillis():fitted;
                 change(l->{
-                    if(next.fitted<=l.current().since()||l.chambers.size()>=1000)throw new IllegalArgumentException("Choose a date after the previous fitting and clean.");
+                    if(next.fitted<=Math.max(l.current().since(),l.current().lastFit())||l.chambers.size()>=1000)throw new IllegalArgumentException("Choose a date after the previous fitting and clean.");
+                    if(l.current().finish.isEmpty())l.current().finish=choice;
+                    next.finish=choice;
+                    for(UsageLog.Use u:l.uses.values())if(u.ready>=next.fitted&&u.part.equals(l.current().id))u.part=next.id;
                     l.chambers.add(next);
                 });
                 undo="replace";undoId=next.id;go("chamber");break;
@@ -559,7 +590,7 @@ public final class InsightsActivity extends Activity {
     String interval(int n){return n==0?"Off":"Every "+n+(n==1?" session":" sessions");}
     private void chamber(){
         chamberHeader();
-        int count=log.count(part.since()),limit=part.interval;
+        int count=log.sinceClean(part),limit=part.interval;
         boolean empty=key.isEmpty(),cleaned=undo.equals("clean"),fresh=undo.equals("replace");
         String since=part.cleans.isEmpty()?(part.fitted==0?"Sessions tracked":"Sessions since fitting"):"Sessions since cleaning";
         add(txt(since,17,p.ink,true),16,28);
@@ -583,9 +614,10 @@ public final class InsightsActivity extends Activity {
         if(cleaned&&count==0)reminder="Cleaning logged "+when(part.since());
         add(secondary(reminder),8,22);
         action(cleaned?"Undo cleaning":fresh?"Undo replacement":"Mark as cleaned",undo.isEmpty(),undo.isEmpty()?"confirmclean":"undo",16).setEnabled(!empty);
-        section("This chamber",16);
-        labelValue("Fitted",part.fitted==0?"Set date":date(part.fitted,"d MMM yyyy"),50,empty?null:"fitted");line(0);
-        labelValue("Recorded sessions",empty?"—":""+log.count(part.fitted),50,null);line(0);
+        if(!empty){labelValue("My chambers",""+log.chambers.size(),52,"part:list");line(0);}
+        section("This chamber",12);
+        labelValue("Fitted",part.lastFit()==0?"Set date":date(part.lastFit(),"d MMM yyyy"),50,empty||!part.refits.isEmpty()?null:"fitted");line(0);
+        labelValue("Recorded sessions",empty?"—":""+log.lifetime(part),50,null);line(0);
         labelValue("Last cleaned",part.cleans.isEmpty()?"—":date(part.since(),"d MMM yyyy"),50,null);line(0);
         labelValue("Reminder",empty?"—":interval(part.interval),52,empty?null:"reminder");line(0);
         jumpRow("Chamber history","history",52);
@@ -594,12 +626,14 @@ public final class InsightsActivity extends Activity {
         head("Chamber history");chamberHeader();
         for(int i=log.chambers.size()-1;i>=0;i--){
             UsageLog.Chamber c=log.chambers.get(i);
-            long end=c==part?Long.MAX_VALUE:log.chambers.get(i+1).fitted;
+
+            if(c.spare)continue;
             section(c==part?"Cleaning log":"Previous chamber",16);
-            if(c!=part){pair(log.label(c),log.count(c.fitted,end)+" sessions",(c.fitted==0?"First record":day(c.fitted))+" – "+day(end),64);line(0);}
+            if(c!=part){pair(log.label(c),log.lifetime(c)+" sessions","Last fitted · "+day(c.lastFit()),64);line(0);}
+            for(long at:c.refits.descendingSet()){pair("Fitted again",day(at),log.label(c),60);line(0);}
             for(long t:c.cleans.descendingSet()){
                 Long prev=c.cleans.lower(t);
-                int n=log.count(prev==null?c.fitted:prev,t);
+                int n=log.forPart(c,prev==null?c.fitted:prev,t);
                 pair("Cleaned",day(t),n+(n==1?" session":" sessions")+(prev==null?" since fitting":" since previous clean"),65);line(0);
             }
             if(c.fitted!=0){pair("Fitted",day(c.fitted),"Tracking started",65);line(0);}
@@ -609,13 +643,13 @@ public final class InsightsActivity extends Activity {
     private void confirmClean(){
         head("Record cleaning");chamberHeader();section("Mark this chamber as cleaned?",22);
         note("Puffco+ will log today’s clean and restart the reminder. Your session history stays intact.",7);
-        labelValue(part.cleans.isEmpty()?"Tracked sessions":"Since cleaning",log.count(part.since())+" → 0",57,null);line(0);
-        labelValue("Total sessions",""+log.count(part.fitted),54,null);line(0);
+        labelValue(part.cleans.isEmpty()?"Tracked sessions":"Since cleaning",log.sinceClean(part)+" → 0",57,null);line(0);
+        labelValue("Total sessions",""+log.lifetime(part),54,null);line(0);
         labelValue("Next reminder",part.interval==0?"Off":"In "+part.interval+" sessions",54,null);
         action("Mark as cleaned",true,"clean",24);action("Cancel",false,"back",10);
     }
     private void replace(){
-        head("Replace chamber");note("The current chamber and its "+log.count(part.fitted)+" recorded sessions will stay in Chamber history.",21);
+        head("Replace chamber");note("The current chamber and its "+log.lifetime(part)+" recorded sessions will stay in Chamber history.",21);
         section("New chamber",24);
         labelValue("Name",newName,56,"name");line(0);
         labelValue("Fitted",fitted==0?"Today":day(fitted),56,"date");line(0);
@@ -633,6 +667,7 @@ public final class InsightsActivity extends Activity {
                 if(replacement)fitted=at;
                 else change(l->{
                     UsageLog.Chamber c=l.current();
+                    if(!c.refits.isEmpty()||l.due(c))throw new IllegalStateException("Fitting date locked for this chamber.");
                     if(!c.cleans.isEmpty()&&at>c.cleans.first()||l.chambers.size()>1&&at<=l.chambers.get(l.chambers.size()-2).since())
                         throw new IllegalArgumentException("Choose a date between the previous record and first clean.");
                     c.fitted=at;

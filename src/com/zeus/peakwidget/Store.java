@@ -52,6 +52,8 @@ final class Store {
         int charging = -1;
         String lighting = "Lighting data unavailable";
         String pending = "";
+        String noticeToken = "";
+        boolean stopUnconfirmed;
         int stealth = -1;
         String curveStatus = "";
         String curveName = "";
@@ -132,6 +134,11 @@ final class Store {
 
     static int[] favourites(Context context) {
         return Favourites.parse(prefs(context).getString("favourites", "0,1,2"));
+    }
+
+    static String measuredTemp(float celsius, boolean fahrenheit) {
+        if(!Float.isFinite(celsius))return "—";
+        return String.format(java.util.Locale.UK,"%.1f°%s",fahrenheit?celsius*1.8f+32:celsius,fahrenheit?"F":"C");
     }
 
     static String formatTemp(float f, boolean z) {

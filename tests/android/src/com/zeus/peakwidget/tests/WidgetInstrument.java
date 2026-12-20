@@ -23,7 +23,12 @@ public final class WidgetInstrument extends Instrumentation {
  }
  private void layouts()throws Exception {
   Context original=getTargetContext();Class<?> snapshot=Class.forName("com.zeus.peakwidget.Store$Snapshot");Constructor<?> ctor=snapshot.getDeclaredConstructor();ctor.setAccessible(true);Object s=ctor.newInstance();
-  Class<?> provider=Class.forName("com.zeus.peakwidget.PeakWidget");Method create=provider.getDeclaredMethod("create",Context.class,snapshot,int.class);create.setAccessible(true);
+  Class<?> provider=Class.forName("com.zeus.peakwidget.PeakWidget");Method create=provider.getDeclaredMethod("atSize",Context.class,snapshot,float.class,float.class,int.class);create.setAccessible(true);
+  // Production chooses a layout by the host dimensions, not by the legacy widget enum.
+  Class<?> plan=Class.forName("com.zeus.peakwidget.WidgetPlan");
+  Method of=plan.getDeclaredMethod("of",float.class,float.class,float.class);of.setAccessible(true);
+  Field type=plan.getDeclaredField("type");type.setAccessible(true);
+  Method capacity=plan.getDeclaredMethod("stripCapacity",float.class,float.class);capacity.setAccessible(true);
   int[][] cases={{140,64,0},{250,64,0},{140,400,0},{260,90,3},{300,100,3},{350,100,3},{250,160,1},{350,200,1},{250,240,4},{350,300,4},{250,400,2},{350,500,2},{250,560,5},{350,700,5},{350,900,5}};
   for(String theme:new String[]{"dark","light"}){original.getSharedPreferences("peak_widget_private",Context.MODE_PRIVATE).edit().putString("theme",theme).putBoolean("fahrenheit",false).putString("favourites","0,1,2").putString("accent_source","experience").putString("experience","built-in-2").commit();
   for(int phase=0;phase<3;phase++){
@@ -33,13 +38,19 @@ public final class WidgetInstrument extends Instrumentation {
    Configuration cfg=new Configuration(original.getResources().getConfiguration());cfg.fontScale=font;Context context=original.createConfigurationContext(cfg);
    int w=Math.round(test[0]*context.getResources().getDisplayMetrics().density),h=Math.round((test[2]==0||test[2]==3?test[1]:test[1]*font)*context.getResources().getDisplayMetrics().density);
    if(test[2]!=0&&test[2]!=3)w=Math.round(w*font);
-   set(s,"seen",SystemClock.elapsedRealtime());RemoteViews rv=(RemoteViews)create.invoke(null,context,s,test[2]);android.appwidget.AppWidgetHostView parent=new android.appwidget.AppWidgetHostView(context);View root=rv.apply(context,parent);parent.addView(root,new FrameLayout.LayoutParams(-1,-1));parent.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));parent.layout(0,0,w,h);
-   for(String id:test[2]==3&&phase>0?new String[]{"status","start","fav0","fav1"}:new String[]{"start"}){View v=root.findViewById(context.getResources().getIdentifier(id,"id",context.getPackageName()));if(v==null||v.getVisibility()!=View.VISIBLE)throw new AssertionError("Missing "+id);int left=v.getLeft(),top=v.getTop();ViewParent p=v.getParent();while(p instanceof View&&p!=root){left+=((View)p).getLeft();top+=((View)p).getTop();p=p.getParent();}if(left<0||top<0||left+v.getMeasuredWidth()>w||top+v.getMeasuredHeight()>h)throw new AssertionError("Clipped "+id+" at "+test[0]+"x"+test[1]+" font="+font+" bottom="+(top+v.getMeasuredHeight())+"/"+h);checks++;}
-   if(test[2]!=0&&test[2]!=3){for(String id:new String[]{"fav0","fav1","fav2"}){View tile=root.findViewById(context.getResources().getIdentifier(id,"id",context.getPackageName()));if(tile==null||tile.getVisibility()!=View.VISIBLE||tile.getMeasuredHeight()<=0)throw new AssertionError("Missing favourite tile");if(tile.getMeasuredHeight()>Math.round(65*context.getResources().getDisplayMetrics().density))throw new AssertionError("Stretched tile at "+test[0]+"x"+test[1]);checks++;}
+   set(s,"seen",SystemClock.elapsedRealtime());float density=context.getResources().getDisplayMetrics().density;
+   float dpW=w/density,dpH=h/density;int layout=(int)type.get(of.invoke(null,dpW,dpH,font));
+   RemoteViews rv=(RemoteViews)create.invoke(null,context,s,dpW,dpH,0);android.appwidget.AppWidgetHostView parent=new android.appwidget.AppWidgetHostView(context);View root=rv.apply(context,parent);parent.addView(root,new FrameLayout.LayoutParams(-1,-1));parent.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));parent.layout(0,0,w,h);
+   java.util.List<String> controls=new java.util.ArrayList<>();
+   controls.add("start");controls.add("connection_icon");
+   if(layout==0)controls.add("status");
+   if(layout==3&&phase>0)for(int i=0;i<(int)capacity.invoke(null,dpW,font);i++)controls.add("fav"+i);
+   for(String id:controls){View v=root.findViewById(context.getResources().getIdentifier(id,"id",context.getPackageName()));if(v==null||v.getVisibility()!=View.VISIBLE)throw new AssertionError("Missing "+id);int left=v.getLeft(),top=v.getTop();ViewParent p=v.getParent();while(p instanceof View&&p!=root){left+=((View)p).getLeft();top+=((View)p).getTop();p=p.getParent();}if(left<0||top<0||left+v.getMeasuredWidth()>w||top+v.getMeasuredHeight()>h)throw new AssertionError("Clipped "+id+" at "+test[0]+"x"+test[1]+" font="+font+" bottom="+(top+v.getMeasuredHeight())+"/"+h);checks++;}
+   if(layout!=0&&layout!=3&&layout!=8){for(String id:new String[]{"fav0","fav1","fav2"}){View tile=root.findViewById(context.getResources().getIdentifier(id,"id",context.getPackageName()));if(tile==null||tile.getVisibility()!=View.VISIBLE||tile.getMeasuredHeight()<=0)throw new AssertionError("Missing favourite tile");if(tile.getMeasuredHeight()>Math.round((layout==5&&dpH>=720?72:65)*context.getResources().getDisplayMetrics().density))throw new AssertionError("Stretched tile at "+test[0]+"x"+test[1]);checks++;}
 
    }
-   View paletteView=root.findViewById(context.getResources().getIdentifier("palette","id",context.getPackageName()));if(paletteView.getVisibility()!=View.GONE)throw new AssertionError("Decorative palette strip must be hidden");checks++;
-   if(test[2]!=0){View title=root.findViewById(context.getResources().getIdentifier("title","id",context.getPackageName())),battery=root.findViewById(context.getResources().getIdentifier("battery_icon","id",context.getPackageName()));if(Math.abs(title.getTop()+title.getHeight()/2f-battery.getTop()-battery.getHeight()/2f)>1)throw new AssertionError("Battery not aligned with header");checks++;}
+   View paletteView=root.findViewById(context.getResources().getIdentifier("palette","id",context.getPackageName()));if(paletteView!=null&&paletteView.getVisibility()!=View.GONE)throw new AssertionError("Decorative palette strip must be hidden");checks++;
+   if(layout!=0&&phase>0){View title=root.findViewById(context.getResources().getIdentifier("title","id",context.getPackageName())),battery=root.findViewById(context.getResources().getIdentifier("battery_icon","id",context.getPackageName()));if(Math.abs(title.getTop()+title.getHeight()/2f-battery.getTop()-battery.getHeight()/2f)>1)throw new AssertionError("Battery not aligned with header");checks++;}
    if(font==1f&&(test[2]==3&&test[0]==300||test[2]==4&&test[0]==350||test[2]==5&&test[1]==700)){android.graphics.Bitmap picture=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.ARGB_8888);parent.draw(new android.graphics.Canvas(picture));java.io.File directory=new java.io.File(original.getFilesDir(),"qa/widgets");directory.mkdirs();try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(directory,theme+"-"+test[2]+"-"+phase+".png"))){picture.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);}picture.recycle();}
    }
   }

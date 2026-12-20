@@ -58,7 +58,7 @@ final class InsightStore {
                 if(attempted&&s.battery>=0)l.record(new UsageLog.Reading(now,s.battery,s.charging,run));
                 if(counted!=null&&l.addUse(counted.id,counted.started,counted.ready)){
                     UsageLog.Chamber part=l.current();
-                    notify[0]=part.interval>0&&l.count(part.since())==part.interval;
+                    notify[0]=part.interval>0&&l.sinceClean(part)==part.interval;
                 }
                 if(finished!=null){
                     UsageLog.Use u=l.uses.get(finished.id);

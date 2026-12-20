@@ -76,7 +76,7 @@ final class BackupData {
             for(FavouriteItems.Item f:FavouriteItems.list(c))favourites.put(new JSONObject().put("slot",f.slot).put("curveId",f.curveId));
             JSONArray recent=new JSONArray(Store.prefs(c).getString("curve_recent_ids","[]"));
             root.put("settings",settings).put("curves",curves).put("favourites",favourites).put("recent",recent)
-                .put("sessions",new JSONObject(AnalyticsStore.document(c))).put("tracking",tracking).put("profiles",profiles);
+                .put("sessions",new JSONObject(AnalyticsStore.document(c))).put("replays",ReplayStore.export(c)).put("tracking",tracking).put("profiles",profiles);
             return root;
         }
     }
@@ -132,6 +132,7 @@ final class BackupData {
         require("puffco-plus-sessions".equals(doc.getString("schema"))&&doc.getInt("version")==1);
         JSONArray sessions=doc.getJSONArray("sessions");require(sessions.length()<=SessionLedger.LIMIT);
         for(int i=0;i<sessions.length();i++)validateSession(sessions.getJSONObject(i));
+        ReplayStore.validate(data,sessions);
     }
     static int additions(Context c,JSONObject data)throws Exception{
         HashSet<String> ids=new HashSet<>();for(CurveProgram p:CurveProgramStore.custom(c))ids.add(p.id);
@@ -232,6 +233,7 @@ final class BackupData {
             if(!edit.commit()){AnalyticsStore.invalidate();throw new IOException("Unable to commit preferences. Use the recovery copy.");}
             if(selected[2]){
                 AnalyticsStore.invalidate();
+                ReplayStore.restore(c,d,recovery);
                 Store.Snapshot now=PeakService.snapshot(c);
                 if(now.readable()&&Protocol.idle(now.state))AnalyticsStore.observe(c,now);
             }
