@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   device:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -17,9 +17,10 @@ jobs:
           set -e
           test -c /dev/kvm
           sudo setfacl -m u:"$(whoami)":rw /dev/kvm
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "emulator" "system-images;android-31;google_apis;x86_64" > /dev/null
-          echo no | avdmanager create avd -n Verify -k "system-images;android-31;google_apis;x86_64" --device pixel_4
-          adb start-server
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "emulator" "system-images;android-31;google_apis;x86_64" > /dev/null
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n Verify -k "system-images;android-31;google_apis;x86_64" --device pixel_4
+          "$ANDROID_HOME/platform-tools/adb" start-server
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           nohup "$ANDROID_HOME/emulator/emulator" -avd Verify -no-window -no-snapshot -gpu swiftshader_indirect -no-audio -no-boot-anim -no-metrics -camera-front none -camera-back none </dev/null > "$RUNNER_TEMP/emulator.log" 2>&1 &
       - name: Build with an ephemeral test identity
         run: |
