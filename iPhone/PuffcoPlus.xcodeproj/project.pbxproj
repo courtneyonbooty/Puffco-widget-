@@ -1,0 +1,334 @@
+// !$*UTF8*$!
+{
+archiveVersion = 1;
+classes = {
+};
+objectVersion = 56;
+objects = {
+523E0E19194820FAE2138F04 = {
+isa = PBXFileReference;
+explicitFileType = "wrapper.app-extension";
+includeInIndex = 0;
+path = PuffcoWidgets.appex;
+sourceTree = BUILT_PRODUCTS_DIR;
+};
+92F07089E032AB1A7E3186DA = {
+isa = PBXFileReference;
+lastKnownFileType = sourcecode.swift;
+path = "Shared/Session.swift";
+sourceTree = "<group>";
+};
+F42C4AAC7FC3A02442A37121 = {
+isa = PBXBuildFile;
+fileRef = 92F07089E032AB1A7E3186DA;
+};
+A7E442E2175E12D52668B990 = {
+isa = PBXFileReference;
+lastKnownFileType = sourcecode.swift;
+path = "Widgets/PuffcoWidgets.swift";
+sourceTree = "<group>";
+};
+35655B3AC52CF322BEB46480 = {
+isa = PBXBuildFile;
+fileRef = A7E442E2175E12D52668B990;
+};
+713717561A5E2302E7C6AB75 = {
+isa = PBXSourcesBuildPhase;
+files = (F42C4AAC7FC3A02442A37121, 35655B3AC52CF322BEB46480, );
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+40804A7B47D9D6D2A415F4BA = {
+isa = PBXFrameworksBuildPhase;
+files = ();
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+314D03A3169468BB854D6B7D = {
+isa = PBXResourcesBuildPhase;
+files = ();
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+9EFEE74191656EC719F43B82 = {
+isa = XCBuildConfiguration;
+name = Debug;
+buildSettings = {
+PRODUCT_NAME = PuffcoWidgets;
+PRODUCT_BUNDLE_IDENTIFIER = "$(PUFFCO_BASE_ID).widgets";
+INFOPLIST_FILE = "Widgets/Info.plist";
+GENERATE_INFOPLIST_FILE = NO;
+LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+SKIP_INSTALL = YES;
+APPLICATION_EXTENSION_API_ONLY = YES;
+};
+};
+3CB23B2E1B24E8DE91F3F456 = {
+isa = XCBuildConfiguration;
+name = Release;
+buildSettings = {
+PRODUCT_NAME = PuffcoWidgets;
+PRODUCT_BUNDLE_IDENTIFIER = "$(PUFFCO_BASE_ID).widgets";
+INFOPLIST_FILE = "Widgets/Info.plist";
+GENERATE_INFOPLIST_FILE = NO;
+LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+SKIP_INSTALL = YES;
+APPLICATION_EXTENSION_API_ONLY = YES;
+};
+};
+2830921FD7F52041F887CB3B = {
+isa = XCConfigurationList;
+buildConfigurations = (9EFEE74191656EC719F43B82, 3CB23B2E1B24E8DE91F3F456, );
+defaultConfigurationIsVisible = 0;
+defaultConfigurationName = Release;
+};
+78511D9D75B9549E36B23C2F = {
+isa = PBXNativeTarget;
+name = PuffcoWidgets;
+buildConfigurationList = 2830921FD7F52041F887CB3B;
+buildPhases = (713717561A5E2302E7C6AB75, 40804A7B47D9D6D2A415F4BA, 314D03A3169468BB854D6B7D, );
+buildRules = ();
+dependencies = ();
+productName = PuffcoWidgets;
+productReference = 523E0E19194820FAE2138F04;
+productType = "com.apple.product-type.app-extension";
+};
+61CF7F0BAD0A8268B427E7E4 = {
+isa = PBXFileReference;
+explicitFileType = wrapper.application;
+includeInIndex = 0;
+path = PuffcoPlus.app;
+sourceTree = BUILT_PRODUCTS_DIR;
+};
+B88B9C9A6FE01214AC868B14 = {
+isa = PBXBuildFile;
+fileRef = 92F07089E032AB1A7E3186DA;
+};
+B0648D60B5F7B5D11FC693A1 = {
+isa = PBXFileReference;
+lastKnownFileType = sourcecode.swift;
+path = "Core/Model.swift";
+sourceTree = "<group>";
+};
+5BEB9B407F33D551E4445696 = {
+isa = PBXBuildFile;
+fileRef = B0648D60B5F7B5D11FC693A1;
+};
+8333B6B18819AF7469B0B4A7 = {
+isa = PBXFileReference;
+lastKnownFileType = sourcecode.swift;
+path = "Core/Wire.swift";
+sourceTree = "<group>";
+};
+0DD0EA592E798B7CEAF3705F = {
+isa = PBXBuildFile;
+fileRef = 8333B6B18819AF7469B0B4A7;
+};
+D4E13624E90B3F5E878A71C7 = {
+isa = PBXFileReference;
+lastKnownFileType = sourcecode.swift;
+path = "App/Bluetooth.swift";
+sourceTree = "<group>";
+};
+4C2E55ED23C4E50ECFF7ADAC = {
+isa = PBXBuildFile;
+fileRef = D4E13624E90B3F5E878A71C7;
+};
+3A6A1C360FDD4C67E1F04652 = {
+isa = PBXFileReference;
+lastKnownFileType = sourcecode.swift;
+path = "App/Phone.swift";
+sourceTree = "<group>";
+};
+E8E1201707AC331F4AF21C23 = {
+isa = PBXBuildFile;
+fileRef = 3A6A1C360FDD4C67E1F04652;
+};
+A8323A2A9B34AE7E0CBE8181 = {
+isa = PBXFileReference;
+lastKnownFileType = folder;
+path = Web;
+sourceTree = "<group>";
+};
+6E112CEDA8E32314ADE06234 = {
+isa = PBXBuildFile;
+fileRef = A8323A2A9B34AE7E0CBE8181;
+};
+4545F5318A0046043187F2EB = {
+isa = PBXFileReference;
+lastKnownFileType = folder.assetcatalog;
+path = "Resources/Assets.xcassets";
+sourceTree = "<group>";
+};
+A3CDF12975D2B20CAD02BA75 = {
+isa = PBXBuildFile;
+fileRef = 4545F5318A0046043187F2EB;
+};
+4809B2BA7042E0185252EA8C = {
+isa = PBXSourcesBuildPhase;
+files = (B88B9C9A6FE01214AC868B14, 5BEB9B407F33D551E4445696, 0DD0EA592E798B7CEAF3705F, 4C2E55ED23C4E50ECFF7ADAC, E8E1201707AC331F4AF21C23, );
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+AA019297E4A4BC20E16EA1A6 = {
+isa = PBXFrameworksBuildPhase;
+files = ();
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+613497521AD7ADA7CDA109B3 = {
+isa = PBXResourcesBuildPhase;
+files = (6E112CEDA8E32314ADE06234, A3CDF12975D2B20CAD02BA75, );
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+D799BAE6088A90139B415FCC = {
+isa = PBXContainerItemProxy;
+containerPortal = 98F54143AB4E86B28C3AFEE0;
+proxyType = 1;
+remoteGlobalIDString = 78511D9D75B9549E36B23C2F;
+remoteInfo = PuffcoWidgets;
+};
+DE58E2B17C19600779694943 = {
+isa = PBXTargetDependency;
+target = 78511D9D75B9549E36B23C2F;
+targetProxy = D799BAE6088A90139B415FCC;
+};
+CFFF27C96089B93150F3553B = {
+isa = PBXBuildFile;
+fileRef = 523E0E19194820FAE2138F04;
+settings = {
+ATTRIBUTES = (RemoveHeadersOnCopy, );
+};
+};
+F84E2E2DADD87384FB55F258 = {
+isa = PBXCopyFilesBuildPhase;
+name = "Embed App Extensions";
+dstPath = "";
+dstSubfolderSpec = 13;
+files = (CFFF27C96089B93150F3553B, );
+buildActionMask = 2147483647;
+runOnlyForDeploymentPostprocessing = 0;
+};
+1C8D45003AD215CB77603AA2 = {
+isa = XCBuildConfiguration;
+name = Debug;
+buildSettings = {
+PRODUCT_NAME = PuffcoPlus;
+PRODUCT_BUNDLE_IDENTIFIER = "$(PUFFCO_BASE_ID)";
+INFOPLIST_FILE = "App/Info.plist";
+GENERATE_INFOPLIST_FILE = NO;
+LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = (Pure, Thermal, SmokedGlass, Christmas, Spectrum, );
+ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+};
+};
+87443044A4F80654E6EC29EE = {
+isa = XCBuildConfiguration;
+name = Release;
+buildSettings = {
+PRODUCT_NAME = PuffcoPlus;
+PRODUCT_BUNDLE_IDENTIFIER = "$(PUFFCO_BASE_ID)";
+INFOPLIST_FILE = "App/Info.plist";
+GENERATE_INFOPLIST_FILE = NO;
+LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES = (Pure, Thermal, SmokedGlass, Christmas, Spectrum, );
+ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+};
+};
+6AF22765582304AA6305E577 = {
+isa = XCConfigurationList;
+buildConfigurations = (1C8D45003AD215CB77603AA2, 87443044A4F80654E6EC29EE, );
+defaultConfigurationIsVisible = 0;
+defaultConfigurationName = Release;
+};
+A473BAD89044B145F51B220C = {
+isa = PBXNativeTarget;
+name = PuffcoPlus;
+buildConfigurationList = 6AF22765582304AA6305E577;
+buildPhases = (4809B2BA7042E0185252EA8C, AA019297E4A4BC20E16EA1A6, 613497521AD7ADA7CDA109B3, F84E2E2DADD87384FB55F258, );
+buildRules = ();
+dependencies = (DE58E2B17C19600779694943, );
+productName = PuffcoPlus;
+productReference = 61CF7F0BAD0A8268B427E7E4;
+productType = "com.apple.product-type.application";
+};
+FBDC4F23F93125BBEEAE800C = {
+isa = PBXGroup;
+children = (523E0E19194820FAE2138F04, 61CF7F0BAD0A8268B427E7E4, );
+name = Products;
+sourceTree = "<group>";
+};
+DC76E9F0C0006E8F919E0C51 = {
+isa = PBXGroup;
+children = (92F07089E032AB1A7E3186DA, A7E442E2175E12D52668B990, B0648D60B5F7B5D11FC693A1, 8333B6B18819AF7469B0B4A7, D4E13624E90B3F5E878A71C7, 3A6A1C360FDD4C67E1F04652, A8323A2A9B34AE7E0CBE8181, 4545F5318A0046043187F2EB, FBDC4F23F93125BBEEAE800C, );
+sourceTree = "<group>";
+};
+92EA6E1B8284FA560CC126D9 = {
+isa = XCBuildConfiguration;
+name = Debug;
+buildSettings = {
+CLANG_ENABLE_MODULES = YES;
+SWIFT_VERSION = 5.0;
+IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+SDKROOT = iphoneos;
+SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+TARGETED_DEVICE_FAMILY = 1;
+MARKETING_VERSION = 0.23.0;
+CURRENT_PROJECT_VERSION = 45;
+CODE_SIGN_STYLE = Automatic;
+SUPPORTS_MACCATALYST = NO;
+PUFFCO_BASE_ID = com.zeus.puffcoplus.phone;
+SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+DEBUG_INFORMATION_FORMAT = dwarf;
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+};
+};
+07549590EF85DEABD000E993 = {
+isa = XCBuildConfiguration;
+name = Release;
+buildSettings = {
+CLANG_ENABLE_MODULES = YES;
+SWIFT_VERSION = 5.0;
+IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+SDKROOT = iphoneos;
+SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+TARGETED_DEVICE_FAMILY = 1;
+MARKETING_VERSION = 0.23.0;
+CURRENT_PROJECT_VERSION = 45;
+CODE_SIGN_STYLE = Automatic;
+SUPPORTS_MACCATALYST = NO;
+PUFFCO_BASE_ID = com.zeus.puffcoplus.phone;
+SWIFT_OPTIMIZATION_LEVEL = "-O";
+DEBUG_INFORMATION_FORMAT = dwarf;
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+};
+};
+779A56CB45FF6FA817AB9B9F = {
+isa = XCConfigurationList;
+buildConfigurations = (92EA6E1B8284FA560CC126D9, 07549590EF85DEABD000E993, );
+defaultConfigurationIsVisible = 0;
+defaultConfigurationName = Release;
+};
+98F54143AB4E86B28C3AFEE0 = {
+isa = PBXProject;
+attributes = {
+BuildIndependentTargetsInParallel = YES;
+LastUpgradeCheck = 1640;
+};
+buildConfigurationList = 779A56CB45FF6FA817AB9B9F;
+compatibilityVersion = "Xcode 14.0";
+developmentRegion = en;
+hasScannedForEncodings = 0;
+knownRegions = (en, Base, );
+mainGroup = DC76E9F0C0006E8F919E0C51;
+productRefGroup = FBDC4F23F93125BBEEAE800C;
+projectDirPath = "";
+projectRoot = "";
+targets = (A473BAD89044B145F51B220C, 78511D9D75B9549E36B23C2F, );
+};
+};
+rootObject = 98F54143AB4E86B28C3AFEE0;
+}
