@@ -67,7 +67,9 @@ jobs:
           }
           check_suite Feature
           check_suite Insights
-          check_suite Widget -e layoutsOnly true
+          signer=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs dist/PeakWidget-0.23.0.apk | awk '/certificate SHA-256 digest/ {print $NF}')
+          test "${#signer}" = 64
+          check_suite Widget -e layoutsOnly true -e expectedTestSigner "$signer"
           check_suite AnalyticsFlow
           check_suite StartRecovery
           check_suite BleCallbacks

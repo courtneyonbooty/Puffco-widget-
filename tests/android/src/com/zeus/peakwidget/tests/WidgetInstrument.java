@@ -1,8 +1,8 @@
 package com.zeus.peakwidget.tests;
 import android.app.*;import android.content.*;import android.content.res.Configuration;import android.content.pm.*;import android.os.*;import android.view.*;import android.widget.*;import java.lang.reflect.*;
 public final class WidgetInstrument extends Instrumentation {
- private int checks;private Throwable failure;private boolean dataOnly,layoutsOnly;
- @Override public void onCreate(Bundle args){super.onCreate(args);dataOnly=args!=null&&"true".equals(args.getString("dataOnly"));layoutsOnly=args!=null&&"true".equals(args.getString("layoutsOnly"));start();}
+ private int checks;private Throwable failure;private boolean dataOnly,layoutsOnly;private String testSigner;
+ @Override public void onCreate(Bundle args){super.onCreate(args);testSigner=args==null?null:args.getString("expectedTestSigner");dataOnly=args!=null&&"true".equals(args.getString("dataOnly"));layoutsOnly=args!=null&&"true".equals(args.getString("layoutsOnly"));start();}
  @Override public void onStart(){Bundle result=new Bundle();try{if(dataOnly){experienceData();result.putString("stream","PASS: "+checks+" native Experience persistence/selection checks\n");finish(Activity.RESULT_OK,result);return;}
   runOnMainSync(()->{try{layouts();}catch(Throwable e){failure=e;}});if(failure!=null)throw new RuntimeException(failure);appScreens();lightingScreens();if(!layoutsOnly){curveData();curveScreens();}
   Context c=getTargetContext();Class<?> updater=Class.forName("com.zeus.peakwidget.UpdateController");Method cert=updater.getDeclaredMethod("requireCertificate",PackageInfo.class);cert.setAccessible(true);
@@ -13,7 +13,16 @@ public final class WidgetInstrument extends Instrumentation {
   if(archive==null||archive.signingInfo==null||!archive.packageName.equals(c.getPackageName()))throw new AssertionError("Archive signing information unavailable");checks++;
   Class<?> policy=Class.forName("com.zeus.peakwidget.UpdatePolicy");Field pinned=policy.getDeclaredField("CERT");pinned.setAccessible(true);String expected=(String)pinned.get(null);
   byte[] digest=java.security.MessageDigest.getInstance("SHA-256").digest(archive.signingInfo.getApkContentsSigners()[0].toByteArray());StringBuilder hex=new StringBuilder();for(byte b:digest)hex.append(String.format(java.util.Locale.ROOT,"%02x",b&255));
-  if(!expected.equals(hex.toString()))throw new AssertionError("Signing pin mismatch");checks++;
+  if(testSigner==null){
+   if(!expected.equals(hex.toString()))throw new AssertionError("Signing pin mismatch");
+  }else{
+   // This CI branch uses a new test-only identity each run. Prove the app pin rejects it.
+   if(testSigner.equals(expected)||!testSigner.equals(hex.toString()))throw new AssertionError("Test signing identity mismatch");
+   Method matches=policy.getDeclaredMethod("hashEquals",String.class,byte[].class);matches.setAccessible(true);
+   if((boolean)matches.invoke(null,expected,digest))throw new AssertionError("Temporary test identity accepted by updater");
+   checks++;
+  }
+  checks++;
   ProviderInfo[] providers=c.getPackageManager().getPackageInfo(c.getPackageName(),PackageManager.GET_PROVIDERS).providers;boolean safe=false;for(ProviderInfo p:providers)if("com.zeus.peakwidget.updates".equals(p.authority))safe=!p.exported&&p.grantUriPermissions;
   if(!safe)throw new AssertionError("Unsafe APK provider");checks++;
   result.putString("stream","PASS: "+checks+" Android layout/signing checks\n");finish(Activity.RESULT_OK,result);
