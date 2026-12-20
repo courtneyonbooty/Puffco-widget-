@@ -18,9 +18,15 @@ jobs:
           test -c /dev/kvm
           sudo setfacl -m u:"$(whoami)":rw /dev/kvm
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "emulator" "system-images;android-31;google_apis;x86_64" > /dev/null
+          export ANDROID_USER_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n Verify -k "system-images;android-31;google_apis;x86_64" --device pixel_4
           "$ANDROID_HOME/platform-tools/adb" start-server
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          avd=$(find "$HOME" -name Verify.ini -print -quit)
+          test -n "$avd"
+          export ANDROID_AVD_HOME="$(dirname "$avd")"
+          "$ANDROID_HOME/emulator/emulator" -list-avds |grep Verify
           nohup "$ANDROID_HOME/emulator/emulator" -avd Verify -no-window -no-snapshot -gpu swiftshader_indirect -no-audio -no-boot-anim -no-metrics -camera-front none -camera-back none </dev/null > "$RUNNER_TEMP/emulator.log" 2>&1 &
       - name: Build with an ephemeral test identity
         run: |
@@ -34,7 +40,7 @@ jobs:
       - name: Test each Android surface
         run: |
           set -eu
-          timeout 120 adb wait-for-device || { tail -30 "$RUNNER_TEMP/emulator.log";exit 1; }
+          timeout 45 adb wait-for-device || { tail -30 "$RUNNER_TEMP/emulator.log";exit 1; }
           for i in {1..120};do
             if adb shell getprop sys.boot_completed | grep -q 1;then break;fi
             sleep 2
